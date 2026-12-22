@@ -13,7 +13,10 @@ internal static class Program
     {
         string baseDir = ResolveProjectRoot();
         if (args.Length > 0 && args[0] == "--self-test")
-            return RunSelfTest(baseDir);
+        {
+            string? logPath = args.Length > 1 ? args[1] : null;
+            return RunSelfTest(baseDir, logPath);
+        }
 
         ApplicationConfiguration.Initialize();
         Application.Run(new MainForm(baseDir));
@@ -34,31 +37,50 @@ internal static class Program
         return AppContext.BaseDirectory;
     }
 
-    private static int RunSelfTest(string baseDir)
+    private static int RunSelfTest(string baseDir, string? logPath)
     {
+        var sb = new System.Text.StringBuilder();
+        void Log(string msg)
+        {
+            sb.AppendLine(msg);
+            try { Console.WriteLine(msg); } catch { }
+        }
+        void Err(string msg)
+        {
+            sb.AppendLine("ERROR: " + msg);
+            try { Console.Error.WriteLine(msg); } catch { }
+        }
+        void Flush()
+        {
+            if (!string.IsNullOrEmpty(logPath))
+            {
+                try { File.WriteAllText(logPath, sb.ToString(), System.Text.Encoding.UTF8); } catch { }
+            }
+        }
+
         try
         {
-            Console.WriteLine($"BaseDir: {baseDir}");
+            Log($"BaseDir: {baseDir}");
             var engine = new JudgeEngine(baseDir);
             var health = engine.GetHealth();
-            Console.WriteLine($"Health: g++={health.GppAvailable} ({health.GppVersion}), MSVC={health.MsvcAvailable}");
+            Log($"Health: g++={health.GppAvailable} ({health.GppVersion}), MSVC={health.MsvcAvailable}");
 
             using (var doc = JsonDocument.Parse(engine.GetCurriculumJson()))
             {
                 int units = doc.RootElement.GetProperty("units").GetArrayLength();
-                Console.WriteLine($"Curriculum loaded: {units} units");
-                if (units != 10) { Console.Error.WriteLine($"Expected 10 units, got {units}"); return 1; }
+                Log($"Curriculum loaded: {units} units");
+                if (units != 10) { Err($"Expected 10 units, got {units}"); Flush(); return 1; }
             }
 
             var problems = engine.GetProblems();
-            Console.WriteLine($"Problems loaded: {problems.Count}");
-            if (problems.Count != 72) { Console.Error.WriteLine($"Expected 72 problems, got {problems.Count}"); return 2; }
+            Log($"Problems loaded: {problems.Count}");
+            if (problems.Count != 72) { Err($"Expected 72 problems, got {problems.Count}"); Flush(); return 2; }
 
             var (peStatus, _) = JudgeEngine.CompareOutputs("1  2  3\n", "1 2 3\n");
-            if (peStatus != "PE") { Console.Error.WriteLine($"PE detection failed: {peStatus}"); return 3; }
-            Console.WriteLine("PE detection test: PASS");
+            if (peStatus != "PE") { Err($"PE detection failed: {peStatus}"); Flush(); return 3; }
+            Log("PE detection test: PASS");
 
-            if (!health.GppAvailable && !health.MsvcAvailable) { Console.Error.WriteLine("No compiler found"); return 4; }
+            if (!health.GppAvailable && !health.MsvcAvailable) { Err("No compiler found"); Flush(); return 4; }
 
             int gppPassed = 0;
             bool msvc140401A = false;
@@ -70,13 +92,13 @@ internal static class Program
                     if (health.MsvcAvailable)
                     {
                         var rM = engine.Submit(p.Id, "cpp_msvc", detail.ReferenceCode);
-                        Console.WriteLine($"  140401A (cpp_msvc) -> {rM.Verdict} [{rM.Passed}/{rM.Total}]");
-                        if (rM.Verdict != "AC") return 10;
+                        Log($"  140401A (cpp_msvc) -> {rM.Verdict} [{rM.Passed}/{rM.Total}]");
+                        if (rM.Verdict != "AC") { Flush(); return 10; }
                         msvc140401A = true;
                     }
                     else
                     {
-                        Console.WriteLine("  140401A (cpp_msvc) -> SKIP (MSVC not installed on runner)");
+                        Log("  140401A (cpp_msvc) -> SKIP (MSVC not installed on runner)");
                     }
                     continue;
                 }
@@ -85,21 +107,23 @@ internal static class Program
                     var r = engine.Submit(p.Id, "cpp_gpp", detail.ReferenceCode);
                     if (r.Verdict != "AC" || r.Passed != r.Total)
                     {
-                        Console.Error.WriteLine($"FAILED {p.Id}: {r.Verdict} [{r.Passed}/{r.Total}] {r.CompileError}");
+                        Err($"FAILED {p.Id}: {r.Verdict} [{r.Passed}/{r.Total}] {r.CompileError}");
+                        Flush();
                         return 11;
                     }
                     gppPassed++;
                 }
             }
-            Console.WriteLine($"g++ problems passed: {gppPassed}/71");
+            Log($"g++ problems passed: {gppPassed}/71");
 
             var mini = engine.JudgeMini("cpp_gpp", "#include <iostream>\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b<<'\\n';}",
                 new List<MiniCaseInput> { new() { Input = "3 4\n", Output = "7\n" } });
-            if (mini.Verdict != "AC") { Console.Error.WriteLine($"JudgeMini failed: {mini.Verdict}"); return 12; }
-            Console.WriteLine("JudgeMini test: PASS");
-            Console.WriteLine($"\nSELF-TEST PASSED: {gppPassed}/71 g++ AC, 140401A MSVC={(msvc140401A ? "AC" : "SKIP")}, PE PASS, JudgeMini PASS!");
+            if (mini.Verdict != "AC") { Err($"JudgeMini failed: {mini.Verdict}"); Flush(); return 12; }
+            Log("JudgeMini test: PASS");
+            Log($"\nSELF-TEST PASSED: {gppPassed}/71 g++ AC, 140401A MSVC={(msvc140401A ? "AC" : "SKIP")}, PE PASS, JudgeMini PASS!");
+            Flush();
             return 0;
         }
-        catch (Exception ex) { Console.Error.WriteLine(ex); return 99; }
+        catch (Exception ex) { Err(ex.ToString()); Flush(); return 99; }
     }
 }

@@ -47,15 +47,21 @@ jobs:
 
       - name: Run CPPLearningAcademy.exe --self-test from extracted zip
         shell: pwsh
+        timeout-minutes: 5
         run: |
           $testDir = Join-Path $env:RUNNER_TEMP 'cpplearn_verify'
           if (Test-Path $testDir) { Remove-Item $testDir -Recurse -Force }
           Expand-Archive -Path 'releases/CPPLearningAcademy-Windows-x64.zip' -DestinationPath $testDir -Force
           $exe = Join-Path $testDir 'CPPLearningAcademy\CPPLearningAcademy.exe'
           $wd = Join-Path $testDir 'CPPLearningAcademy'
-          $p = Start-Process -FilePath $exe -ArgumentList '--self-test' -WorkingDirectory $wd -Wait -PassThru -RedirectStandardOutput 'selftest.out.txt' -RedirectStandardError 'selftest.err.txt'
-          Get-Content 'selftest.out.txt'
-          if (Test-Path 'selftest.err.txt') { Get-Content 'selftest.err.txt' }
+          $logFile = Join-Path $testDir 'selftest.log'
+          $p = Start-Process -FilePath $exe -ArgumentList @('--self-test', $logFile) -WorkingDirectory $wd -PassThru
+          if (-not $p.WaitForExit(240000)) {
+            try { $p.Kill($true) } catch {}
+            if (Test-Path $logFile) { Get-Content $logFile }
+            throw 'Self-test timed out after 240s'
+          }
+          if (Test-Path $logFile) { Get-Content $logFile }
           if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
 
       - name: Determine release tag
