@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bgBadge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2a2019"/>
+      <stop offset="100%" stop-color="#181310"/>
+    </linearGradient>
+    <radialGradient id="lampHalo" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#f5c982" stop-opacity="0.95"/>
+      <stop offset="48%" stop-color="#d98a42" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#d98a42" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="archStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f2c480"/>
+      <stop offset="100%" stop-color="#b96728"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="14" width="100" height="100" rx="24" fill="url(#bgBadge)" stroke="url(#archStroke)" stroke-width="3"/>
+  <circle cx="64" cy="60" r="36" fill="url(#lampHalo)"/>
+  <path d="M40 94 V60 A24 24 0 0 1 88 60 V94" fill="none" stroke="#efe4d4" stroke-opacity="0.32" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M48 68 L64 40 L80 68 Z" fill="#d98a42" stroke="#f7dbb0" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="64" cy="70" r="5" fill="#fff2d6"/>
+  <line x1="64" y1="75" x2="64" y2="90" stroke="#e7b272" stroke-width="3" stroke-linecap="round"/>
+  <line x1="50" y1="90" x2="78" y2="90" stroke="#e7b272" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="44" cy="44" r="2.2" fill="#f5c982" fill-opacity="0.85"/>
+  <circle cx="85" cy="40" r="1.8" fill="#f5c982" fill-opacity="0.7"/>
+</svg>

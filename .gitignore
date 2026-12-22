@@ -1,0 +1,10 @@
+desktop/bin/
+desktop/obj/
+publish_win/
+releases/
+CPPLearningAcademy.exe
+*.out.txt
+*.err.txt
+.dev_progress.json
+.DS_Store
+Thumbs.db
