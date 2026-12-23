@@ -34,7 +34,7 @@ public sealed class MainForm : Form
         Directory.CreateDirectory(dataRoot);
         _progressFile = Path.Combine(dataRoot, "progress.json");
 
-        Text = "Amber C++ Academy — 琥珀書房・C++ 循序漸進 72 題互動學院 v1.0.0";
+        Text = "Amber C++ Academy — 琥珀書房・C++ 循序漸進 72 題互動學院 v1.1.0";
         Width = 1400;
         Height = 880;
         MinimumSize = new Size(1024, 660);
@@ -101,6 +101,14 @@ public sealed class MainForm : Form
                 _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = true, data = new { theme } }));
                 return;
             }
+            if (action == "export_backup")
+            {
+                string filename = payload.TryGetProperty("filename", out var fn) ? (fn.GetString() ?? "amber-cpp-backup.json") : "amber-cpp-backup.json";
+                string content = payload.TryGetProperty("content", out var ct) ? (ct.GetString() ?? "{}") : "{}";
+                var res = ExportBackupDialog(filename, content);
+                _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = true, data = res }));
+                return;
+            }
             if (action == "curriculum")
             {
                 _webView.CoreWebView2.PostWebMessageAsJson($"{{\"id\":{id},\"ok\":true,\"data\":{_engine.GetCurriculumJson()}}}");
@@ -149,5 +157,21 @@ public sealed class MainForm : Form
         if (payload.TryGetProperty("progress", out var prog))
             File.WriteAllText(_progressFile, prog.GetRawText(), new UTF8Encoding(false));
         return new { saved = true };
+    }
+
+    private object ExportBackupDialog(string filename, string content)
+    {
+        using var dlg = new SaveFileDialog
+        {
+            Title = "匯出學習紀錄與程式碼備份",
+            Filter = "JSON 備份檔 (*.json)|*.json|所有檔案 (*.*)|*.*",
+            DefaultExt = "json",
+            FileName = filename,
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)
+        };
+        if (dlg.ShowDialog(this) != DialogResult.OK)
+            return new { saved = false, cancelled = true, path = "" };
+        File.WriteAllText(dlg.FileName, content, new UTF8Encoding(false));
+        return new { saved = true, cancelled = false, path = dlg.FileName };
     }
 }

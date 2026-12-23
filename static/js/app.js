@@ -1,5 +1,7 @@
 // Amber C++ Learning Academy — Main App Controller (10 Units, 18 Lessons, 72 Problems).
 (() => {
+  const CODE_PREFIX = "cpplearn_code_";
+  const BACKUP_APP_ID = "cpp-learning-academy";
   const DEFAULT_PROGRESS = {
     xp: 0,
     dailyXp: 0,
@@ -8,9 +10,11 @@
     completedNodes: [],
     solvedProblems: [],
     mistakes: [],
+    savedCodes: {},
     freeExplore: true,
     theme: "dark"
   };
+  let saveCodeTimer = null;
 
   function todayKey() {
     const d = new Date();
@@ -236,6 +240,13 @@
       problemList: problems,
       healthInfo: health,
       getSolvedSet: () => new Set(progress.solvedProblems),
+      getSavedCode: (pid) => (progress.savedCodes && typeof progress.savedCodes[pid] === "string") ? progress.savedCodes[pid] : null,
+      onSaveCode: (pid, code) => {
+        if (!progress.savedCodes || typeof progress.savedCodes !== "object") progress.savedCodes = {};
+        progress.savedCodes[pid] = code;
+        if (saveCodeTimer) clearTimeout(saveCodeTimer);
+        saveCodeTimer = setTimeout(() => persist(), 400);
+      },
       onAc: (pid) => {
         if (!progress.solvedProblems.includes(pid)) {
           progress.solvedProblems.push(pid);
@@ -340,9 +351,181 @@
     });
   }
 
+  function collectAllSavedCodes() {
+    const merged = { ...(progress.savedCodes && typeof progress.savedCodes === "object" ? progress.savedCodes : {}) };
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(CODE_PREFIX)) {
+          const pid = k.slice(CODE_PREFIX.length);
+          const v = localStorage.getItem(k);
+          if (typeof v === "string" && v.length > 0 && !(pid in merged)) merged[pid] = v;
+        }
+      }
+    } catch {}
+    return merged;
+  }
+
+  function buildBackupObject() {
+    const savedCodes = collectAllSavedCodes();
+    progress.savedCodes = savedCodes;
+    return {
+      format: "amber-academy-backup-v1",
+      app: BACKUP_APP_ID,
+      exportedAt: new Date().toISOString(),
+      progress: { ...progress, savedCodes },
+      savedCodes
+    };
+  }
+
+  function applyImportedBackup(rawObj, mode = "merge") {
+    if (!rawObj || typeof rawObj !== "object") throw new Error("備份格式無效（非 JSON 物件）");
+    const impProg = rawObj.progress && typeof rawObj.progress === "object" ? rawObj.progress : rawObj;
+    const impCodes = {
+      ...(impProg.savedCodes && typeof impProg.savedCodes === "object" ? impProg.savedCodes : {}),
+      ...(rawObj.savedCodes && typeof rawObj.savedCodes === "object" ? rawObj.savedCodes : {})
+    };
+
+    if (mode === "replace") {
+      progress = {
+        ...DEFAULT_PROGRESS,
+        ...impProg,
+        savedCodes: { ...impCodes }
+      };
+      try {
+        const toDel = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(CODE_PREFIX)) toDel.push(k);
+        }
+        toDel.forEach((k) => localStorage.removeItem(k));
+      } catch {}
+    } else {
+      const mergedCodes = { ...collectAllSavedCodes(), ...impCodes };
+      const nodeSet = new Set([...(progress.completedNodes || []), ...(impProg.completedNodes || [])]);
+      const solvedSet = new Set([...(progress.solvedProblems || []), ...(impProg.solvedProblems || [])]);
+      const seenM = new Set();
+      const mergedMistakes = [...(progress.mistakes || []), ...(impProg.mistakes || [])].filter((m) => {
+        const key = `${m.nodeId}|${m.prompt}|${m.time || ""}`;
+        if (seenM.has(key)) return false;
+        seenM.add(key);
+        return true;
+      }).slice(0, 80);
+      progress = {
+        ...DEFAULT_PROGRESS,
+        ...progress,
+        xp: Math.max(Number(progress.xp || 0), Number(impProg.xp || 0)),
+        dailyXp: Math.max(Number(progress.dailyXp || 0), Number(impProg.dailyXp || 0)),
+        streak: Math.max(Number(progress.streak || 1), Number(impProg.streak || 1)),
+        completedNodes: [...nodeSet],
+        solvedProblems: [...solvedSet],
+        mistakes: mergedMistakes,
+        savedCodes: mergedCodes
+      };
+    }
+
+    Object.entries(progress.savedCodes || {}).forEach(([pid, code]) => {
+      if (typeof code === "string") {
+        try { localStorage.setItem(CODE_PREFIX + pid, code); } catch {}
+      }
+    });
+
+    persist();
+    applyTheme(progress.theme);
+    updateHud();
+    if (currentView === "path") renderPath();
+    if (currentView === "mistakes") renderMistakes();
+    window.JudgeUI.renderProblemList();
+    window.JudgeUI.reloadCurrentEditor();
+  }
+
+  function openBackupModal() {
+    const codes = collectAllSavedCodes();
+    const codeCount = Object.keys(codes).length;
+    document.getElementById("modalTitle").textContent = "備份與跨平台遷移紀錄（Windows ↔ Mac）";
+    document.getElementById("modalBody").innerHTML = `
+      <div class="spec-box" style="margin-top:0">
+        <h4>目前本機紀錄摘要</h4>
+        <div>已完成課程：<strong>${(progress.completedNodes || []).length}</strong> 堂｜已 AC 題目：<strong>${(progress.solvedProblems || []).length}</strong> 題｜已儲存程式碼：<strong>${codeCount}</strong> 份｜XP：<strong>${progress.xp}</strong></div>
+      </div>
+      <div class="spec-box">
+        <h4>步驟 1：匯出完整紀錄（含做過題目、進度、錯題本與全部程式碼）</h4>
+        <div class="toolbar-group mt-sm" style="flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="bkExportBtn">⬇ 匯出 .json 備份檔</button>
+          <button class="btn btn-ghost btn-sm" id="bkCopyBtn">📋 複製備份 JSON</button>
+        </div>
+        <div class="tiny mt-xs" id="bkExportStatus" style="color:var(--fg-dim)">Windows 可自訂儲存位置；macOS 會自動存至「下載項目 (~/Downloads)」。</div>
+      </div>
+      <div class="spec-box">
+        <h4>步驟 2：在另一台電腦匯入紀錄</h4>
+        <div class="toolbar-group mt-sm" style="flex-wrap:wrap;margin-bottom:8px">
+          <label class="tiny"><input type="radio" name="bkMode" value="merge" checked /> 合併還原（推薦，保留兩邊進度）</label>
+          <label class="tiny"><input type="radio" name="bkMode" value="replace" /> 完全覆蓋本機紀錄</label>
+        </div>
+        <input type="file" id="bkFileInput" accept=".json,application/json" class="mb-sm" style="width:100%;font-size:12.5px" />
+        <textarea id="bkPasteArea" class="stdin-area" placeholder="或在此直接貼上複製的 JSON 備份內容…"></textarea>
+        <div class="toolbar-group mt-sm">
+          <button class="btn btn-success btn-sm" id="bkImportPasteBtn">✔ 匯入貼上的 JSON</button>
+        </div>
+        <div class="tiny mt-xs" id="bkImportStatus" style="color:var(--fg-dim)"></div>
+      </div>`;
+    document.getElementById("modalBackdrop").classList.remove("hidden");
+
+    const esc = window.CodeEditor.escHtml;
+    document.getElementById("bkExportBtn").onclick = async () => {
+      const data = buildBackupObject();
+      persist();
+      const dateStr = todayKey();
+      const filename = `amber-cpp-backup-${dateStr}.json`;
+      const res = await window.Bridge.exportBackup(filename, JSON.stringify(data, null, 2));
+      const st = document.getElementById("bkExportStatus");
+      if (res && res.saved) {
+        st.innerHTML = `✔ 已匯出完整紀錄（含 ${Object.keys(data.savedCodes).length} 份程式碼）至：<code class="inline-code">${esc(res.path || filename)}</code>`;
+        toast("已匯出完整備份檔！");
+      } else if (res && res.cancelled) {
+        st.textContent = "已取消匯出。";
+      }
+    };
+    document.getElementById("bkCopyBtn").onclick = async () => {
+      const txt = JSON.stringify(buildBackupObject());
+      try {
+        await navigator.clipboard.writeText(txt);
+        document.getElementById("bkExportStatus").textContent = "✔ 已複製備份 JSON 至剪貼簿！";
+        toast("已複製備份 JSON！");
+      } catch {
+        document.getElementById("bkPasteArea").value = txt;
+        document.getElementById("bkExportStatus").textContent = "無法直接寫入剪貼簿，已填入下方文字框供手動複製。";
+      }
+    };
+    const getMode = () => (document.querySelector('input[name="bkMode"]:checked')?.value || "merge");
+    const runImportText = (text) => {
+      const st = document.getElementById("bkImportStatus");
+      try {
+        const obj = JSON.parse(text);
+        applyImportedBackup(obj, getMode());
+        st.innerHTML = `✔ 還原成功！目前 AC <strong>${progress.solvedProblems.length}</strong> 題、程式碼 <strong>${Object.keys(progress.savedCodes || {}).length}</strong> 份。`;
+        toast("學習紀錄與程式碼已還原！");
+      } catch (err) {
+        st.innerHTML = `<span style="color:var(--error)">匯入失敗：${esc(err.message)}</span>`;
+      }
+    };
+    document.getElementById("bkFileInput").addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const text = await f.text();
+      runImportText(text);
+    });
+    document.getElementById("bkImportPasteBtn").onclick = () => {
+      const txt = document.getElementById("bkPasteArea").value.trim();
+      if (!txt) { document.getElementById("bkImportStatus").textContent = "請先貼上 JSON 或選擇 .json 檔案！"; return; }
+      runImportText(txt);
+    };
+  }
+
   async function init() {
     document.querySelectorAll(".nav-btn").forEach((b) => { b.onclick = () => switchView(b.dataset.view); });
     document.getElementById("themeToggleBtn").onclick = () => { applyTheme(progress.theme === "dark" ? "light" : "dark"); persist(); };
+    document.getElementById("backupBtn").onclick = openBackupModal;
     document.getElementById("modeToggleBtn").onclick = () => {
       progress.freeExplore = !progress.freeExplore;
       updateHud(); persist();
@@ -364,6 +547,12 @@
       try { const ls = localStorage.getItem("cpplearn_progress"); if (ls) progress = { ...DEFAULT_PROGRESS, ...JSON.parse(ls) }; } catch {}
     }
     if (progress.lastDate !== todayKey()) { progress.dailyXp = 0; progress.lastDate = todayKey(); }
+    if (!progress.savedCodes || typeof progress.savedCodes !== "object") progress.savedCodes = {};
+    // Backfill any pre-existing localStorage code into progress.savedCodes for seamless migration.
+    const mergedCodes = collectAllSavedCodes();
+    if (Object.keys(mergedCodes).length > Object.keys(progress.savedCodes).length) {
+      progress.savedCodes = mergedCodes;
+    }
     applyTheme(progress.theme);
     updateHud();
 
@@ -373,8 +562,14 @@
     problems = pRes.problems || [];
     problemsMap = new Map(problems.map((p) => [p.id, p]));
 
+    if (health.clang_available && (health.platform === "macos" || !health.gpp_available)) window.Bridge.defaultLanguage = "cpp_clang";
+    else if (health.gpp_available) window.Bridge.defaultLanguage = "cpp_gpp";
+    else if (health.msvc_available) window.Bridge.defaultLanguage = "cpp_msvc";
+
     const pill = document.getElementById("compilerPill");
-    if (health.gpp_available && health.msvc_available) { pill.textContent = "g++ / MSVC"; pill.classList.remove("warn"); }
+    if (health.clang_available && health.gpp_available) { pill.textContent = "Clang++ / g++"; pill.classList.remove("warn"); }
+    else if (health.clang_available) { pill.textContent = "Clang++ 就緒"; pill.classList.remove("warn"); }
+    else if (health.gpp_available && health.msvc_available) { pill.textContent = "g++ / MSVC"; pill.classList.remove("warn"); }
     else if (health.gpp_available) { pill.textContent = "g++ 就緒"; pill.classList.remove("warn"); }
     else if (health.msvc_available) { pill.textContent = "MSVC 就緒"; pill.classList.remove("warn"); }
     else { pill.textContent = "未偵測編譯器"; pill.classList.add("warn"); }

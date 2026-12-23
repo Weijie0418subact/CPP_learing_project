@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.1.0'
 
 permissions:
   contents: write
@@ -64,15 +64,185 @@ jobs:
           if (Test-Path $logFile) { Get-Content $logFile }
           if ($p.ExitCode -ne 0) { throw "Self-test failed with exit code $($p.ExitCode)" }
 
+      - name: Upload Windows assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-assets
+          path: |
+            releases/CPPLearningAcademy-Windows-x64.zip
+            publish_win/CPPLearningAcademy.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Universal macOS .app (arm64 + x86_64)
+        run: |
+          mkdir -p dist_mac/CPPLearningAcademy.app/Contents/MacOS
+          mkdir -p dist_mac/CPPLearningAcademy.app/Contents/Resources
+
+          swiftc -swift-version 5 -O -target arm64-apple-macos12.0 \
+            mac/Main.swift -framework Cocoa -framework WebKit \
+            -o dist_mac/CPPLearningAcademy-arm64
+
+          swiftc -swift-version 5 -O -target x86_64-apple-macos12.0 \
+            mac/Main.swift -framework Cocoa -framework WebKit \
+            -o dist_mac/CPPLearningAcademy-x86_64
+
+          lipo -create \
+            dist_mac/CPPLearningAcademy-arm64 \
+            dist_mac/CPPLearningAcademy-x86_64 \
+            -output dist_mac/CPPLearningAcademy.app/Contents/MacOS/CPPLearningAcademy
+
+          rm -f dist_mac/CPPLearningAcademy-arm64 dist_mac/CPPLearningAcademy-x86_64
+          chmod 755 dist_mac/CPPLearningAcademy.app/Contents/MacOS/CPPLearningAcademy
+
+          python3 - << 'PYEOF'
+          import textwrap
+          plist = textwrap.dedent("""\
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleName</key>
+              <string>CPPLearningAcademy</string>
+              <key>CFBundleDisplayName</key>
+              <string>Amber C++ Academy</string>
+              <key>CFBundleIdentifier</key>
+              <string>com.weijie.cpplearningacademy</string>
+              <key>CFBundleVersion</key>
+              <string>1.1.0</string>
+              <key>CFBundleShortVersionString</key>
+              <string>1.1.0</string>
+              <key>CFBundlePackageType</key>
+              <string>APPL</string>
+              <key>CFBundleExecutable</key>
+              <string>CPPLearningAcademy</string>
+              <key>LSMinimumSystemVersion</key>
+              <string>12.0</string>
+              <key>NSHighResolutionCapable</key>
+              <true/>
+              <key>NSAppTransportSecurity</key>
+              <dict>
+                  <key>NSAllowsLocalNetworking</key>
+                  <true/>
+              </dict>
+          </dict>
+          </plist>
+          """)
+          with open("dist_mac/CPPLearningAcademy.app/Contents/Info.plist", "w", encoding="utf-8", newline="\n") as f:
+              f.write(plist)
+          PYEOF
+
+          cp mac/mac_server.py dist_mac/CPPLearningAcademy.app/Contents/Resources/mac_server.py
+          chmod 755 dist_mac/CPPLearningAcademy.app/Contents/Resources/mac_server.py
+          cp -R static dist_mac/CPPLearningAcademy.app/Contents/Resources/static
+          cp -R data dist_mac/CPPLearningAcademy.app/Contents/Resources/data
+          cp mac/start_mac.command dist_mac/start_mac.command
+          chmod 755 dist_mac/start_mac.command
+
+      - name: Regenerate macOS-native outputs for P11/1312-B09/140401A and verify all 72 problems with clang++
+        run: |
+          python3 -X utf8 - << 'PYEOF'
+          import json, os, sys
+          res_dir = os.path.abspath("dist_mac/CPPLearningAcademy.app/Contents/Resources")
+          sys.path.insert(0, res_dir)
+          import mac_server
+
+          prob_path = os.path.join(res_dir, "data", "problems.json")
+          with open(prob_path, "r", encoding="utf-8") as f:
+              problems = json.load(f)
+
+          mac_regen = {"P11", "1312-B09", "140401A"}
+          for p in problems:
+              if p["id"] in mac_regen:
+                  for tc in p["testcases"]:
+                      r = mac_server.run_custom("cpp_clang", p["reference_code"], tc["input"])
+                      assert r["status"] == "OK", (p["id"], r)
+                      tc["output"] = r["stdout"]
+                  for idx, s in enumerate(p.get("samples", [])):
+                      if idx < len(p["testcases"]):
+                          s["output"] = p["testcases"][idx]["output"]
+                  if p["id"] == "140401A":
+                      p["note"] = "macOS 版已依據 Apple Clang++ (libc++) 的 vector 擴容策略產生標準測資。"
+                  else:
+                      p["note"] = "macOS 版已依據 macOS C 標準函式庫之 srand()/rand() 序列產生標準測資。"
+
+          with open(prob_path, "w", encoding="utf-8", newline="\n") as f:
+              json.dump(problems, f, ensure_ascii=False, indent=2)
+
+          for p in problems:
+              r = mac_server.judge_cases("cpp_clang", p["reference_code"], p["testcases"], p.get("time_limit_sec", 2.0))
+              assert r["verdict"] == "AC" and r["passed"] == len(p["testcases"]), f"{p['id']} failed: {r}"
+          print(f"ALL {len(problems)}/{len(problems)} problems PASSED AC on macOS clang++!")
+          PYEOF
+
+      - name: Ad-hoc codesign and run CPPLearningAcademy.app --self-test
+        run: |
+          codesign --force --deep --sign - dist_mac/CPPLearningAcademy.app
+          ./dist_mac/CPPLearningAcademy.app/Contents/MacOS/CPPLearningAcademy --self-test
+
+      - name: Package CPPLearningAcademy-macOS.zip
+        run: |
+          python3 - << 'PYEOF'
+          import textwrap
+          txt = textwrap.dedent("""\
+          Amber C++ Learning Academy — macOS 版 (Universal: Apple Silicon & Intel)
+          ========================================================================
+
+          【啟動方式】
+          1. 若尚未安裝 C++ 編譯器，請先於「終端機」執行一次：
+             xcode-select --install
+          2. 雙擊 CPPLearningAcademy.app 即可開啟原生深色視窗！
+
+          【若 macOS 顯示「無法打開」或「無法驗證開發者」】
+          請在解壓縮後的資料夾開啟「終端機」執行：
+            xattr -cr CPPLearningAcademy.app start_mac.command
+          之後即可直接雙擊開啟（或到「系統設定 → 隱私權與安全性 → 仍要打開」）。
+          若想改用瀏覽器開啟，也可直接雙擊 start_mac.command。
+
+          【Windows → Mac 紀錄遷移（含做過題目與全部程式碼）】
+          1. 在 Windows 版更新至 v1.1.0 後，點擊左下角「📦 備份／遷移紀錄」→「匯出 .json 備份檔」。
+          2. 將該 .json 檔傳到 Mac（AirDrop / 雲端 / USB）。
+          3. 在 Mac 版點擊左下角「📦 備份／遷移紀錄」→ 選擇該 .json 檔匯入即可！
+          """)
+          with open("dist_mac/README_MAC.txt", "w", encoding="utf-8", newline="\n") as f:
+              f.write(txt)
+          PYEOF
+          (cd dist_mac && zip -ry ../CPPLearningAcademy-macOS.zip CPPLearningAcademy.app start_mac.command README_MAC.txt)
+
+      - name: Upload macOS zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-assets
+          path: CPPLearningAcademy-macOS.zip
+
+  release:
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows assets
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-assets
+          path: release_assets
+
+      - name: Download macOS assets
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-assets
+          path: release_assets
+
       - name: Determine release tag
         id: meta
-        shell: pwsh
         run: |
-          if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
-            "tag=${{ github.event.inputs.tag }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          } else {
-            "tag=${{ github.ref_name }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          }
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -82,17 +252,19 @@ jobs:
           body: |
             ## Amber C++ Learning Academy（琥珀書房・C++ 循序漸進 72 題互動學院）${{ steps.meta.outputs.tag }}
 
-            參考 **Amber Study 琥珀書房** 雙主題與 `simpleCPPExamJudge` 全系列 **72 題題庫（360 組測資）**，從基礎骨架、型別、條件迴圈、格式化、字串處理一路教到自訂函式、傳參考/指標、`vector` 容器與 STL 進階工具！
+            ### v1.1.0 雙平台升級亮點
+            - **新增 macOS Universal 原生版本（Apple Silicon & Intel）**：內建 `WKWebView` 視窗與 `clang++` 離線評測核心，macOS 端 72 題全部通過 `clang++` 實測（已針對 `P11`、`1312-B09`、`140401A` 產生 macOS 原生標準測資）。
+            - **新增一鍵「📦 備份／遷移紀錄」**：支援 Windows ↔ Mac 完整遷移 **XP、連續天數、已完成課程、已 AC 題目、錯題本與每一題打過的 C++ 程式碼**！
 
-            ### 下載與啟動（Windows x64）
-            1. 下載 `CPPLearningAcademy-Windows-x64.zip` 並完整解壓縮（保留 `CPPLearningAcademy.exe`、`static/`、`data/` 在同一資料夾）。
-            2. 雙擊 **`CPPLearningAcademy.exe`** 即可啟動桌面版視窗！
-            3. 環境需求：Windows 10/11（內建 WebView2）、[.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) 與本機 C++ 編譯器（MSYS2 `g++` 或 Visual Studio `MSVC cl.exe`）。
+            ### 雙平台下載
+            - **Windows x64**：下載 `CPPLearningAcademy-Windows-x64.zip` 並完整解壓縮後雙擊 `CPPLearningAcademy.exe`（或單獨下載 `CPPLearningAcademy.exe` 覆蓋舊版，保留原本 `static/`、`data/`）。
+            - **macOS (Universal)**：下載 `CPPLearningAcademy-macOS.zip` 解壓縮後雙擊 `CPPLearningAcademy.app`；首次開啟若被 Gatekeeper 擋下，請在終端機執行 `xattr -cr CPPLearningAcademy.app start_mac.command`。
 
-            ### 核心亮點
-            - **10 大單元（Unit 0 ~ Unit 9）** × **18 堂互動微課程 + 18 個即時 C++ 微實作** + **全部 72 題實戰題組**
-            - **10 套量身打造的互動視覺化實驗室**（溢位/歐幾里得除法、除盡因數、`<iomanip>` 預覽、`bitset<8>`、ASCII 字串、HTML 標籤狀態機、傳值/傳參考/指標、`vector` 操作、`size`/`capacity` 2× vs 1.5×、雙指標反轉）
-            - 內建搜尋／單元篩選／`140401A` MSVC 自動切換、AC / PE / WA / CE / RE / TLE 評測、XP / 等級 / 連續學習 / 錯題複習本
+            ### Windows → Mac 遷移步驟
+            1. Windows 先下載新版 `CPPLearningAcademy-Windows-x64.zip` 覆蓋開啟（舊紀錄與程式碼會自動保留！）。
+            2. 點擊左下角 **「📦 備份／遷移紀錄」→「匯出 .json 備份檔」**。
+            3. 將 `.json` 檔傳到 Mac 後，在 Mac 版同樣點 **「📦 備份／遷移紀錄」** 選擇檔案匯入即可無縫接續！
           files: |
-            releases/CPPLearningAcademy-Windows-x64.zip
-            publish_win/CPPLearningAcademy.exe
+            release_assets/CPPLearningAcademy-Windows-x64.zip
+            release_assets/CPPLearningAcademy.exe
+            release_assets/CPPLearningAcademy-macOS.zip

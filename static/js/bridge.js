@@ -1,4 +1,4 @@
-// Unified RPC bridge: supports WebView2 postMessage AND dev_server HTTP fallback.
+// Unified RPC bridge: supports WebView2 postMessage AND macOS/browser HTTP fallback.
 window.Bridge = (() => {
   const isWebView2 = Boolean(
     window.chrome && window.chrome.webview && typeof window.chrome.webview.postMessage === "function"
@@ -38,8 +38,28 @@ window.Bridge = (() => {
     return json.data;
   }
 
+  async function exportBackup(filename, content) {
+    try {
+      const res = await call("export_backup", { filename, content });
+      if (res && (res.saved || res.cancelled)) return res;
+    } catch {
+      // Fallback to browser Blob download
+    }
+    const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return { saved: true, cancelled: false, path: filename };
+  }
+
   return {
     isDesktop: isWebView2,
+    defaultLanguage: "cpp_gpp",
     call,
     getHealth: () => call("health"),
     getCurriculum: () => call("curriculum"),
@@ -50,6 +70,7 @@ window.Bridge = (() => {
     judgeMini: (language, code, cases) => call("judge_mini", { language, code, cases }),
     loadProgress: () => call("load_progress"),
     saveProgress: (progress) => call("save_progress", { progress }),
+    exportBackup,
     setTheme: (theme) => call("set_theme", { theme })
   };
 })();

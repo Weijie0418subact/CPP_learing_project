@@ -17,11 +17,33 @@ window.JudgeUI = (() => {
   let callbacks = {};
 
   function getSavedCode(id, fallback) {
+    if (callbacks.getSavedCode) {
+      const fromProg = callbacks.getSavedCode(id);
+      if (typeof fromProg === "string") return fromProg;
+    }
     try { const s = localStorage.getItem(`cpplearn_code_${id}`); return s !== null ? s : fallback; }
     catch { return fallback; }
   }
   function saveCode(id, code) {
     try { localStorage.setItem(`cpplearn_code_${id}`, code); } catch {}
+    if (callbacks.onSaveCode) callbacks.onSaveCode(id, code);
+  }
+
+  function populateLangSelect() {
+    const sel = rootEl && rootEl.querySelector("#jLangSelect");
+    if (!sel) return;
+    const opts = [];
+    if (health && health.clang_available) opts.push(`<option value="cpp_clang">C++17 (Clang++)</option>`);
+    if (health && health.gpp_available) opts.push(`<option value="cpp_gpp">C++17 (g++)</option>`);
+    if (health && health.msvc_available) opts.push(`<option value="cpp_msvc">C++17 (MSVC cl.exe)</option>`);
+    if (!opts.length) {
+      opts.push(`<option value="cpp_clang">C++17 (Clang++)</option>`);
+      opts.push(`<option value="cpp_gpp">C++17 (g++)</option>`);
+    }
+    sel.innerHTML = opts.join("");
+    if (window.Bridge.defaultLanguage && [...sel.options].some((o) => o.value === window.Bridge.defaultLanguage)) {
+      sel.value = window.Bridge.defaultLanguage;
+    }
   }
 
   function renderLayout() {
@@ -126,6 +148,7 @@ window.JudgeUI = (() => {
     });
 
     setupResizers();
+    populateLangSelect();
   }
 
   function setupResizers() {
@@ -201,6 +224,10 @@ window.JudgeUI = (() => {
     if (sel) {
       if (currentDetail.preferred_compiler === "cpp_msvc" && health && health.msvc_available) {
         sel.value = "cpp_msvc";
+      } else if (window.Bridge.defaultLanguage && [...sel.options].some((o) => o.value === window.Bridge.defaultLanguage)) {
+        sel.value = window.Bridge.defaultLanguage;
+      } else if (health && health.clang_available) {
+        sel.value = "cpp_clang";
       } else if (health && health.gpp_available) {
         sel.value = "cpp_gpp";
       } else if (health && health.msvc_available) {
@@ -360,19 +387,26 @@ window.JudgeUI = (() => {
     renderConsole();
   }
 
-  async function mount(container, { problemList, healthInfo, onAc, onFail, getSolvedSet }) {
+  async function mount(container, { problemList, healthInfo, onAc, onFail, getSolvedSet, getSavedCode: gsc, onSaveCode: osc }) {
     rootEl = container;
     problems = problemList;
     health = healthInfo;
-    callbacks = { onAc, onFail, getSolvedSet };
+    callbacks = { onAc, onFail, getSolvedSet, getSavedCode: gsc, onSaveCode: osc };
     if (!initialized) { renderLayout(); initialized = true; }
+    else populateLangSelect();
     renderProblemList();
     if (!currentId && problems.length > 0) await selectProblem(problems[0].id);
+  }
+
+  function reloadCurrentEditor() {
+    if (initialized && currentDetail && !showingRef) {
+      editor.setValue(getSavedCode(currentDetail.id, currentDetail.starter_code));
+    }
   }
 
   async function openProblem(id) {
     if (initialized) await selectProblem(id);
   }
 
-  return { mount, openProblem, renderProblemList };
+  return { mount, openProblem, renderProblemList, reloadCurrentEditor };
 })();

@@ -314,7 +314,7 @@ window.Exercises = (() => {
           const resEl = inner.querySelector("#lesMiniResult");
           resEl.innerHTML = `<span class="pill">正在使用本機 g++ 編譯並執行 ${step.testcases.length} 筆測資…</span>`;
           try {
-            const res = await window.Bridge.judgeMini("cpp_gpp", code, step.testcases);
+            const res = await window.Bridge.judgeMini(window.Bridge.defaultLanguage || "cpp_gpp", code, step.testcases);
             if (res.verdict === "AC") {
               miniPassed = true;
               checked = true;
