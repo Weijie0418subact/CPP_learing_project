@@ -235,6 +235,11 @@ jobs:
           name: macos-assets
           path: release_assets
 
+      - name: Flatten asset paths
+        run: |
+          find release_assets -mindepth 2 -type f -exec mv -f {} release_assets/ \;
+          ls -lh release_assets/
+
       - name: Determine release tag
         id: meta
         run: |
