@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.1.0'
+        default: 'v1.2.0'
 
 permissions:
   contents: write
@@ -113,9 +113,9 @@ jobs:
               <key>CFBundleIdentifier</key>
               <string>com.weijie.cpplearningacademy</string>
               <key>CFBundleVersion</key>
-              <string>1.1.0</string>
+              <string>1.2.0</string>
               <key>CFBundleShortVersionString</key>
-              <string>1.1.0</string>
+              <string>1.2.0</string>
               <key>CFBundlePackageType</key>
               <string>APPL</string>
               <key>CFBundleExecutable</key>
@@ -203,10 +203,11 @@ jobs:
           之後即可直接雙擊開啟（或到「系統設定 → 隱私權與安全性 → 仍要打開」）。
           若想改用瀏覽器開啟，也可直接雙擊 start_mac.command。
 
-          【Windows → Mac 紀錄遷移（含做過題目與全部程式碼）】
-          1. 在 Windows 版更新至 v1.1.0 後，點擊左下角「📦 備份／遷移紀錄」→「匯出 .json 備份檔」。
-          2. 將該 .json 檔傳到 Mac（AirDrop / 雲端 / USB）。
-          3. 在 Mac 版點擊左下角「📦 備份／遷移紀錄」→ 選擇該 .json 檔匯入即可！
+          【Windows ↔ Mac 雲端自動同步（GitHub Private Gist）】
+          1. 點擊左下角「☁️ 雲端同步／備份」→「前往 GitHub 產生 Token（已預勾 gist 權限）」。
+          2. 貼上 Token 連線後，會自動備份到你的私密 Gist（僅自己可見），包含所有進度與寫過的程式碼。
+          3. 在另一台電腦貼上同一把 Token，會自動偵測雲端備份並以時間戳記智慧合併！
+          （亦保留離線 .json 檔案匯出／匯入功能）
           """)
           with open("dist_mac/README_MAC.txt", "w", encoding="utf-8", newline="\n") as f:
               f.write(txt)
@@ -257,18 +258,15 @@ jobs:
           body: |
             ## Amber C++ Learning Academy（琥珀書房・C++ 循序漸進 72 題互動學院）${{ steps.meta.outputs.tag }}
 
-            ### v1.1.0 雙平台升級亮點
-            - **新增 macOS Universal 原生版本（Apple Silicon & Intel）**：內建 `WKWebView` 視窗與 `clang++` 離線評測核心，macOS 端 72 題全部通過 `clang++` 實測（已針對 `P11`、`1312-B09`、`140401A` 產生 macOS 原生標準測資）。
-            - **新增一鍵「📦 備份／遷移紀錄」**：支援 Windows ↔ Mac 完整遷移 **XP、連續天數、已完成課程、已 AC 題目、錯題本與每一題打過的 C++ 程式碼**！
+            ### v1.2.0 雲端同步升級亮點
+            - **新增 GitHub Private Gist 雲端備份與自動同步（Windows ↔ Mac）**：點擊左下角 **「☁️ 雲端同步／備份」**，貼上僅含 `gist` 權限的 GitHub Token 即可將 **XP、連續天數、已完成課程、已 AC 題目、錯題本與全部程式碼** 加密同步至你的私密 Gist（僅本人可見）。
+            - **自動尋找既有雲端備份 + 智慧合併**：換到另一台電腦（如 Mac）貼上同一把 Token 會自動找到先前的私密 Gist，並依每題程式碼的最後修改時間戳記智慧合併、絕不互蓋。
+            - **本機金鑰安全保護 + 自動防快取**：Windows 以系統 DPAPI 加密保存 Token、macOS 設為 `0600` 權限（絕不混入備份檔）；並加入 WebView2 啟動版本參數避免升級後遇到舊畫面快取。
+            - **完整保留離線 `.json` 匯出／匯入** 與 macOS Universal 原生版本（72 題 `clang++` 全數通過 AC）。
 
             ### 雙平台下載
-            - **Windows x64**：下載 `CPPLearningAcademy-Windows-x64.zip` 並完整解壓縮後雙擊 `CPPLearningAcademy.exe`（或單獨下載 `CPPLearningAcademy.exe` 覆蓋舊版，保留原本 `static/`、`data/`）。
+            - **Windows x64**：下載 `CPPLearningAcademy-Windows-x64.zip` 完整解壓縮（包含 `CPPLearningAcademy.exe`、`static/`、`data/`），雙擊 `CPPLearningAcademy.exe` 即可（本機舊紀錄與程式碼會自動保留！）。
             - **macOS (Universal)**：下載 `CPPLearningAcademy-macOS.zip` 解壓縮後雙擊 `CPPLearningAcademy.app`；首次開啟若被 Gatekeeper 擋下，請在終端機執行 `xattr -cr CPPLearningAcademy.app start_mac.command`。
-
-            ### Windows → Mac 遷移步驟
-            1. Windows 先下載新版 `CPPLearningAcademy-Windows-x64.zip` 覆蓋開啟（舊紀錄與程式碼會自動保留！）。
-            2. 點擊左下角 **「📦 備份／遷移紀錄」→「匯出 .json 備份檔」**。
-            3. 將 `.json` 檔傳到 Mac 後，在 Mac 版同樣點 **「📦 備份／遷移紀錄」** 選擇檔案匯入即可無縫接續！
           files: |
             release_assets/CPPLearningAcademy-Windows-x64.zip
             release_assets/CPPLearningAcademy.exe

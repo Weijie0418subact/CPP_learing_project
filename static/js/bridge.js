@@ -71,6 +71,12 @@ window.Bridge = (() => {
     loadProgress: () => call("load_progress"),
     saveProgress: (progress) => call("save_progress", { progress }),
     exportBackup,
+    getCloudStatus: () => call("cloud_status"),
+    saveCloudConfig: (cfg) => call("cloud_save_config", cfg || {}),
+    disconnectCloud: () => call("cloud_disconnect"),
+    cloudPull: () => call("cloud_pull"),
+    cloudPush: (content) => call("cloud_push", { content }),
+    openUrl: (url) => call("open_url", { url }).catch(() => { window.open(url, "_blank"); }),
     setTheme: (theme) => call("set_theme", { theme })
   };
 })();

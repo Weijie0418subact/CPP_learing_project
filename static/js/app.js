@@ -2,6 +2,7 @@
 (() => {
   const CODE_PREFIX = "cpplearn_code_";
   const BACKUP_APP_ID = "cpp-learning-academy";
+  const GH_TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=Amber-CPP-Academy-Cloud-Sync";
   const DEFAULT_PROGRESS = {
     xp: 0,
     dailyXp: 0,
@@ -11,10 +12,14 @@
     solvedProblems: [],
     mistakes: [],
     savedCodes: {},
+    codeUpdatedAt: {},
     freeExplore: true,
     theme: "dark"
   };
   let saveCodeTimer = null;
+  let autoCloudTimer = null;
+  let cloudSyncBusy = false;
+  let cloudState = { configured: false, username: "", gistId: "", gistUrl: "", autoSync: true, lastSyncAt: "", tokenMasked: "" };
 
   function todayKey() {
     const d = new Date();
@@ -200,6 +205,7 @@
               } else {
                 addXp(15, `複習「${dn.title}」`);
               }
+              scheduleAutoCloudSync(1200);
               switchView("path");
             }
           });
@@ -243,9 +249,14 @@
       getSavedCode: (pid) => (progress.savedCodes && typeof progress.savedCodes[pid] === "string") ? progress.savedCodes[pid] : null,
       onSaveCode: (pid, code) => {
         if (!progress.savedCodes || typeof progress.savedCodes !== "object") progress.savedCodes = {};
+        if (!progress.codeUpdatedAt || typeof progress.codeUpdatedAt !== "object") progress.codeUpdatedAt = {};
         progress.savedCodes[pid] = code;
+        progress.codeUpdatedAt[pid] = Date.now();
         if (saveCodeTimer) clearTimeout(saveCodeTimer);
-        saveCodeTimer = setTimeout(() => persist(), 400);
+        saveCodeTimer = setTimeout(() => {
+          persist();
+          scheduleAutoCloudSync(5000);
+        }, 400);
       },
       onAc: (pid) => {
         if (!progress.solvedProblems.includes(pid)) {
@@ -255,6 +266,7 @@
           toast(`再次 AC 通過 ${pid}！`);
         }
         updateHud(); persist();
+        scheduleAutoCloudSync(1200);
       },
       onFail: (detail, verdict) => {
         progress.mistakes.unshift({
@@ -369,12 +381,14 @@
   function buildBackupObject() {
     const savedCodes = collectAllSavedCodes();
     progress.savedCodes = savedCodes;
+    if (!progress.codeUpdatedAt || typeof progress.codeUpdatedAt !== "object") progress.codeUpdatedAt = {};
     return {
       format: "amber-academy-backup-v1",
       app: BACKUP_APP_ID,
       exportedAt: new Date().toISOString(),
-      progress: { ...progress, savedCodes },
-      savedCodes
+      progress: { ...progress, savedCodes, codeUpdatedAt: { ...progress.codeUpdatedAt } },
+      savedCodes,
+      codeUpdatedAt: { ...progress.codeUpdatedAt }
     };
   }
 
@@ -385,12 +399,17 @@
       ...(impProg.savedCodes && typeof impProg.savedCodes === "object" ? impProg.savedCodes : {}),
       ...(rawObj.savedCodes && typeof rawObj.savedCodes === "object" ? rawObj.savedCodes : {})
     };
+    const impTimes = {
+      ...(impProg.codeUpdatedAt && typeof impProg.codeUpdatedAt === "object" ? impProg.codeUpdatedAt : {}),
+      ...(rawObj.codeUpdatedAt && typeof rawObj.codeUpdatedAt === "object" ? rawObj.codeUpdatedAt : {})
+    };
 
     if (mode === "replace") {
       progress = {
         ...DEFAULT_PROGRESS,
         ...impProg,
-        savedCodes: { ...impCodes }
+        savedCodes: { ...impCodes },
+        codeUpdatedAt: { ...impTimes }
       };
       try {
         const toDel = [];
@@ -401,7 +420,39 @@
         toDel.forEach((k) => localStorage.removeItem(k));
       } catch {}
     } else {
-      const mergedCodes = { ...collectAllSavedCodes(), ...impCodes };
+      const localCodes = collectAllSavedCodes();
+      const localTimes = (progress.codeUpdatedAt && typeof progress.codeUpdatedAt === "object") ? progress.codeUpdatedAt : {};
+      const mergedCodes = {};
+      const mergedTimes = {};
+      const allPids = new Set([...Object.keys(localCodes), ...Object.keys(impCodes)]);
+      allPids.forEach((pid) => {
+        const lc = localCodes[pid];
+        const rc = impCodes[pid];
+        const lt = Number(localTimes[pid] || 0);
+        const rt = Number(impTimes[pid] || 0);
+        if (typeof lc === "string" && typeof rc === "string") {
+          if (lc === rc) {
+            mergedCodes[pid] = lc;
+            mergedTimes[pid] = Math.max(lt, rt);
+          } else if (rt > lt) {
+            mergedCodes[pid] = rc;
+            mergedTimes[pid] = rt;
+          } else if (lt > rt) {
+            mergedCodes[pid] = lc;
+            mergedTimes[pid] = lt;
+          } else {
+            mergedCodes[pid] = rc.length >= lc.length ? rc : lc;
+            mergedTimes[pid] = Math.max(lt, rt);
+          }
+        } else if (typeof rc === "string") {
+          mergedCodes[pid] = rc;
+          mergedTimes[pid] = rt;
+        } else if (typeof lc === "string") {
+          mergedCodes[pid] = lc;
+          mergedTimes[pid] = lt;
+        }
+      });
+
       const nodeSet = new Set([...(progress.completedNodes || []), ...(impProg.completedNodes || [])]);
       const solvedSet = new Set([...(progress.solvedProblems || []), ...(impProg.solvedProblems || [])]);
       const seenM = new Set();
@@ -415,12 +466,15 @@
         ...DEFAULT_PROGRESS,
         ...progress,
         xp: Math.max(Number(progress.xp || 0), Number(impProg.xp || 0)),
-        dailyXp: Math.max(Number(progress.dailyXp || 0), Number(impProg.dailyXp || 0)),
+        dailyXp: progress.lastDate === impProg.lastDate
+          ? Math.max(Number(progress.dailyXp || 0), Number(impProg.dailyXp || 0))
+          : Number(progress.dailyXp || 0),
         streak: Math.max(Number(progress.streak || 1), Number(impProg.streak || 1)),
         completedNodes: [...nodeSet],
         solvedProblems: [...solvedSet],
         mistakes: mergedMistakes,
-        savedCodes: mergedCodes
+        savedCodes: mergedCodes,
+        codeUpdatedAt: mergedTimes
       };
     }
 
@@ -439,26 +493,135 @@
     window.JudgeUI.reloadCurrentEditor();
   }
 
-  function openBackupModal() {
+  function formatSyncTime(iso) {
+    if (!iso) return "尚未同步";
+    try { return new Date(iso).toLocaleString(); } catch { return iso; }
+  }
+
+  function updateCloudButtonLabel() {
+    const lbl = document.getElementById("backupBtnLabel");
+    if (!lbl) return;
+    if (cloudSyncBusy) lbl.textContent = "☁️ 雲端同步中…";
+    else if (cloudState && cloudState.configured) lbl.textContent = `☁️ 雲端已連線 (@${cloudState.username || "GitHub"})`;
+    else lbl.textContent = "☁️ 雲端同步／備份";
+  }
+
+  async function refreshCloudStatus() {
+    try {
+      const st = await window.Bridge.getCloudStatus();
+      if (st && typeof st === "object") cloudState = st;
+    } catch {}
+    updateCloudButtonLabel();
+    return cloudState;
+  }
+
+  function scheduleAutoCloudSync(delayMs = 3000) {
+    if (!cloudState || !cloudState.configured || !cloudState.autoSync) return;
+    if (autoCloudTimer) clearTimeout(autoCloudTimer);
+    autoCloudTimer = setTimeout(() => {
+      syncCloudNow({ silent: true, direction: "both" }).catch(() => {});
+    }, delayMs);
+  }
+
+  async function syncCloudNow({ silent = false, direction = "both" } = {}) {
+    if (cloudSyncBusy) return null;
+    if (!cloudState || !cloudState.configured) {
+      if (!silent) toast("尚未連線 GitHub 雲端備份");
+      return null;
+    }
+    cloudSyncBusy = true;
+    updateCloudButtonLabel();
+    try {
+      let pulled = false;
+      const beforeAc = (progress.solvedProblems || []).length;
+      const beforeCodes = Object.keys(collectAllSavedCodes()).length;
+      if (direction === "both" || direction === "pull") {
+        const pullRes = await window.Bridge.cloudPull();
+        if (pullRes && pullRes.found && pullRes.backup) {
+          applyImportedBackup(pullRes.backup, "merge");
+          pulled = true;
+        }
+      }
+      if (direction === "both" || direction === "push") {
+        const data = buildBackupObject();
+        persist();
+        await window.Bridge.cloudPush(JSON.stringify(data, null, 2));
+      }
+      await refreshCloudStatus();
+      const afterAc = (progress.solvedProblems || []).length;
+      const afterCodes = Object.keys(progress.savedCodes || {}).length;
+      const summary = direction === "pull"
+        ? (pulled ? `已從雲端拉取並合併（AC ${afterAc} 題、程式碼 ${afterCodes} 份）` : "雲端尚無備份檔")
+        : `雲端同步完成（AC ${afterAc} 題、程式碼 ${afterCodes} 份）`;
+      if (!silent || afterAc > beforeAc || afterCodes > beforeCodes) {
+        toast(`☁️ ${summary}`);
+      }
+      return { ok: true, summary, pulled };
+    } catch (err) {
+      if (!silent) toast(`雲端同步失敗：${err.message}`);
+      throw err;
+    } finally {
+      cloudSyncBusy = false;
+      updateCloudButtonLabel();
+    }
+  }
+
+  async function openBackupModal() {
+    await refreshCloudStatus();
     const codes = collectAllSavedCodes();
     const codeCount = Object.keys(codes).length;
-    document.getElementById("modalTitle").textContent = "備份與跨平台遷移紀錄（Windows ↔ Mac）";
+    const esc = window.CodeEditor.escHtml;
+    document.getElementById("modalTitle").textContent = "☁️ 雲端同步（GitHub Private Gist）與本機備份";
+
+    const cloudHtml = cloudState.configured ? `
+      <div class="spec-box" style="border-color:var(--primary)">
+        <h4>☁️ GitHub Private Gist 雲端同步（已連線）</h4>
+        <div class="tiny" style="line-height:1.7">
+          帳號：<strong>@${esc(cloudState.username || "GitHub")}</strong>（Token：<code class="inline-code">${esc(cloudState.tokenMasked || "••••")}</code>）<br/>
+          私密備份 Gist：${cloudState.gistUrl ? `<a href="#" id="cloudOpenGistLink" style="color:var(--primary)">${esc(cloudState.gistId)} ↗</a>` : `<span style="color:var(--fg-dim)">首次上傳時自動建立私密 Gist</span>`}<br/>
+          最後同步：<strong>${esc(formatSyncTime(cloudState.lastSyncAt))}</strong>
+        </div>
+        <div class="toolbar-group mt-sm" style="flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="cloudSyncBothBtn">🔄 立即雙向同步</button>
+          <button class="btn btn-ghost btn-sm" id="cloudPullOnlyBtn">⬇ 僅從雲端拉取合併</button>
+          <button class="btn btn-ghost btn-sm" id="cloudPushOnlyBtn">⬆ 強制上傳本機</button>
+          <button class="btn btn-ghost btn-sm" id="cloudDisconnectBtn" style="color:var(--error)">中斷連線</button>
+        </div>
+        <label class="tiny mt-sm" style="display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="cloudAutoSyncChk" ${cloudState.autoSync ? "checked" : ""} />
+          <span>自動同步（開啟 App 時自動拉取合併，AC 過關與寫完程式碼後自動備份至雲端）</span>
+        </label>
+        <div class="tiny mt-xs" id="cloudStatusMsg" style="color:var(--fg-dim)"></div>
+      </div>` : `
+      <div class="spec-box" style="border-color:var(--primary)">
+        <h4>☁️ GitHub Private Gist 雲端同步（Windows ↔ Mac 免費自動同步）</h4>
+        <div class="tiny" style="color:var(--fg-muted);line-height:1.65;margin-bottom:8px">
+          將你的進度、XP、錯題本與全部程式碼加密備份到你 GitHub 帳號底下的<strong>私密 Gist（只有你看得到）</strong>。換到 Mac 或另一台 Windows 時，只要貼上同一把 Token 就會<strong>自動找到雲端備份並合併</strong>！
+        </div>
+        <div class="toolbar-group mb-sm" style="flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" id="cloudOpenTokenPageBtn">🔑 1. 前往 GitHub 產生 Token（已預勾 gist 權限）</button>
+        </div>
+        <div class="toolbar-group" style="flex-wrap:wrap;gap:8px">
+          <input type="password" id="cloudTokenInput" placeholder="2. 貼上 ghp_... 或 github_pat_... Token" style="flex:1;min-width:220px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg-deep);color:var(--fg);font-size:12.5px" />
+          <button class="btn btn-primary btn-sm" id="cloudConnectBtn">☁️ 連線並同步</button>
+        </div>
+        <div class="tiny mt-xs" id="cloudStatusMsg" style="color:var(--fg-dim)">Token 只會加密保存在本機電腦，絕不會寫入備份檔或上傳到網路。</div>
+      </div>`;
+
     document.getElementById("modalBody").innerHTML = `
       <div class="spec-box" style="margin-top:0">
         <h4>目前本機紀錄摘要</h4>
         <div>已完成課程：<strong>${(progress.completedNodes || []).length}</strong> 堂｜已 AC 題目：<strong>${(progress.solvedProblems || []).length}</strong> 題｜已儲存程式碼：<strong>${codeCount}</strong> 份｜XP：<strong>${progress.xp}</strong></div>
       </div>
+      ${cloudHtml}
       <div class="spec-box">
-        <h4>步驟 1：匯出完整紀錄（含做過題目、進度、錯題本與全部程式碼）</h4>
+        <h4>📦 本機檔案匯出／匯入（離線手動遷移備用）</h4>
         <div class="toolbar-group mt-sm" style="flex-wrap:wrap">
-          <button class="btn btn-primary btn-sm" id="bkExportBtn">⬇ 匯出 .json 備份檔</button>
+          <button class="btn btn-ghost btn-sm" id="bkExportBtn">⬇ 匯出 .json 備份檔</button>
           <button class="btn btn-ghost btn-sm" id="bkCopyBtn">📋 複製備份 JSON</button>
         </div>
-        <div class="tiny mt-xs" id="bkExportStatus" style="color:var(--fg-dim)">Windows 可自訂儲存位置；macOS 會自動存至「下載項目 (~/Downloads)」。</div>
-      </div>
-      <div class="spec-box">
-        <h4>步驟 2：在另一台電腦匯入紀錄</h4>
-        <div class="toolbar-group mt-sm" style="flex-wrap:wrap;margin-bottom:8px">
+        <div class="tiny mt-xs mb-sm" id="bkExportStatus" style="color:var(--fg-dim)">Windows 可自訂儲存位置；macOS 會自動存至「下載項目 (~/Downloads)」。</div>
+        <div class="toolbar-group" style="flex-wrap:wrap;margin-bottom:8px">
           <label class="tiny"><input type="radio" name="bkMode" value="merge" checked /> 合併還原（推薦，保留兩邊進度）</label>
           <label class="tiny"><input type="radio" name="bkMode" value="replace" /> 完全覆蓋本機紀錄</label>
         </div>
@@ -471,7 +634,69 @@
       </div>`;
     document.getElementById("modalBackdrop").classList.remove("hidden");
 
-    const esc = window.CodeEditor.escHtml;
+    const setCloudMsg = (html) => {
+      const el = document.getElementById("cloudStatusMsg");
+      if (el) el.innerHTML = html;
+    };
+
+    if (cloudState.configured) {
+      const gistLink = document.getElementById("cloudOpenGistLink");
+      if (gistLink) gistLink.onclick = (e) => { e.preventDefault(); window.Bridge.openUrl(cloudState.gistUrl); };
+      document.getElementById("cloudSyncBothBtn").onclick = async () => {
+        setCloudMsg("⏳ 正在雙向同步中（拉取合併 → 上傳）…");
+        try {
+          const r = await syncCloudNow({ silent: false, direction: "both" });
+          openBackupModal();
+          setTimeout(() => setCloudMsg(`✔ ${esc(r?.summary || "雙向同步完成！")}`), 30);
+        } catch (err) { setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`); }
+      };
+      document.getElementById("cloudPullOnlyBtn").onclick = async () => {
+        setCloudMsg("⏳ 正在從雲端拉取並合併…");
+        try {
+          const r = await syncCloudNow({ silent: false, direction: "pull" });
+          openBackupModal();
+          setTimeout(() => setCloudMsg(`✔ ${esc(r?.summary || "拉取完成！")}`), 30);
+        } catch (err) { setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`); }
+      };
+      document.getElementById("cloudPushOnlyBtn").onclick = async () => {
+        setCloudMsg("⏳ 正在上傳本機紀錄至雲端…");
+        try {
+          const r = await syncCloudNow({ silent: false, direction: "push" });
+          openBackupModal();
+          setTimeout(() => setCloudMsg(`✔ ${esc(r?.summary || "上傳完成！")}`), 30);
+        } catch (err) { setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`); }
+      };
+      document.getElementById("cloudAutoSyncChk").onchange = async (e) => {
+        try {
+          cloudState = await window.Bridge.saveCloudConfig({ autoSync: Boolean(e.target.checked) });
+          updateCloudButtonLabel();
+          setCloudMsg(cloudState.autoSync ? "✔ 已啟用自動雲端同步" : "已關閉自動同步（仍可隨時手動同步）");
+        } catch (err) { setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`); }
+      };
+      document.getElementById("cloudDisconnectBtn").onclick = async () => {
+        cloudState = await window.Bridge.disconnectCloud();
+        updateCloudButtonLabel();
+        toast("已中斷 GitHub 雲端連線（本機進度與雲端 Gist 均保留）");
+        openBackupModal();
+      };
+    } else {
+      document.getElementById("cloudOpenTokenPageBtn").onclick = () => window.Bridge.openUrl(GH_TOKEN_URL);
+      document.getElementById("cloudConnectBtn").onclick = async () => {
+        const tk = (document.getElementById("cloudTokenInput").value || "").trim();
+        if (!tk) { setCloudMsg(`<span style="color:var(--error)">請先貼上 GitHub Personal Access Token！</span>`); return; }
+        setCloudMsg("⏳ 正在驗證 Token 並尋找雲端私密備份…");
+        try {
+          cloudState = await window.Bridge.saveCloudConfig({ token: tk, autoSync: true });
+          updateCloudButtonLabel();
+          setCloudMsg(`✔ 驗證成功（@${esc(cloudState.username)}），正在執行首次雙向同步…`);
+          await syncCloudNow({ silent: false, direction: "both" });
+          openBackupModal();
+        } catch (err) {
+          setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`);
+        }
+      };
+    }
+
     document.getElementById("bkExportBtn").onclick = async () => {
       const data = buildBackupObject();
       persist();
@@ -575,6 +800,13 @@
     else { pill.textContent = "未偵測編譯器"; pill.classList.add("warn"); }
 
     renderPath();
+
+    // Non-blocking cloud status check & startup auto-sync
+    refreshCloudStatus().then((st) => {
+      if (st && st.configured && st.autoSync) {
+        syncCloudNow({ silent: true, direction: "both" }).catch(() => {});
+      }
+    }).catch(() => {});
   }
 
   document.addEventListener("DOMContentLoaded", init);

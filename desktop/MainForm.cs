@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -22,6 +23,7 @@ public sealed class MainForm : Form
 
     private readonly string _baseDir;
     private readonly JudgeEngine _engine;
+    private readonly CloudSyncService _cloud;
     private readonly WebView2 _webView;
     private readonly string _progressFile;
 
@@ -33,8 +35,9 @@ public sealed class MainForm : Form
         string dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CPPLearningAcademy");
         Directory.CreateDirectory(dataRoot);
         _progressFile = Path.Combine(dataRoot, "progress.json");
+        _cloud = new CloudSyncService(dataRoot);
 
-        Text = "Amber C++ Academy — 琥珀書房・C++ 循序漸進 72 題互動學院 v1.1.0";
+        Text = "Amber C++ Academy — 琥珀書房・C++ 循序漸進 72 題互動學院 v1.2.0";
         Width = 1400;
         Height = 880;
         MinimumSize = new Size(1024, 660);
@@ -75,7 +78,7 @@ public sealed class MainForm : Form
             core.Settings.AreDefaultContextMenusEnabled = true;
             core.SetVirtualHostNameToFolderMapping("cppacademy.local", Path.Combine(_baseDir, "static"), CoreWebView2HostResourceAccessKind.Allow);
             core.WebMessageReceived += OnWebMessageReceived;
-            _webView.Source = new Uri("https://cppacademy.local/index.html");
+            _webView.Source = new Uri("https://cppacademy.local/index.html?v=1.2.0");
         }
         catch (Exception ex)
         {
@@ -143,8 +146,27 @@ public sealed class MainForm : Form
             payload.TryGetProperty("cases", out var cs) ? (JsonSerializer.Deserialize<List<MiniCaseInput>>(cs.GetRawText()) ?? new()) : new()),
         "load_progress" => LoadProgress(),
         "save_progress" => SaveProgress(payload),
+        "cloud_status" => _cloud.GetStatus(),
+        "cloud_save_config" => _cloud.SaveConfig(
+            payload.TryGetProperty("token", out var tk) ? tk.GetString() : null,
+            payload.TryGetProperty("gistId", out var gi) ? gi.GetString() : null,
+            payload.TryGetProperty("autoSync", out var au) && (au.ValueKind == JsonValueKind.True || au.ValueKind == JsonValueKind.False) ? au.GetBoolean() : null),
+        "cloud_disconnect" => _cloud.Disconnect(),
+        "cloud_pull" => _cloud.Pull(),
+        "cloud_push" => _cloud.Push(payload.TryGetProperty("content", out var cc) ? (cc.GetString() ?? "{}") : "{}"),
+        "open_url" => OpenExternalUrl(payload.TryGetProperty("url", out var u) ? (u.GetString() ?? "") : ""),
         _ => throw new InvalidOperationException($"未知的動作: {action}")
     };
+
+    private static object OpenExternalUrl(string url)
+    {
+        if (!string.IsNullOrWhiteSpace(url) && (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            return new { opened = true };
+        }
+        return new { opened = false };
+    }
 
     private object? LoadProgress()
     {

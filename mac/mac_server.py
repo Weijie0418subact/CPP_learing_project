@@ -2,6 +2,7 @@
 """Zero-dependency local HTTP + C++ Judge server for Amber C++ Learning Academy (macOS)."""
 
 import argparse
+import datetime
 import json
 import mimetypes
 import os
@@ -9,12 +10,17 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+import urllib.error
+import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 APP_DATA_NAME = "CPPLearningAcademy"
+GIST_FILE_NAME = "amber-cpp-learning-progress.json"
+GIST_DESCRIPTION = "Amber C++ Academy — Cloud Progress Backup (Private)"
 MATCH_MODE = "relaxed"  # Matches JudgeEngine.cs trailing-space-tolerant AC + token-level PE
 
 def resolve_root() -> str:
@@ -40,6 +46,298 @@ with open(os.path.join(DATA_DIR, "curriculum.json"), "r", encoding="utf-8") as _
 PROGRESS_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", APP_DATA_NAME)
 os.makedirs(PROGRESS_DIR, exist_ok=True)
 PROGRESS_FILE = os.path.join(PROGRESS_DIR, "progress.json")
+CLOUD_CONFIG_FILE = os.path.join(PROGRESS_DIR, "cloud_sync.json")
+CLOUD_LOCK = threading.Lock()
+
+
+def _utc_now_iso() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _mask_token(token: str) -> str:
+    if not token:
+        return ""
+    if len(token) <= 10:
+        return "••••" + token[-min(4, len(token)):]
+    return token[:4] + "••••••••" + token[-4:]
+
+
+def _load_cloud_cfg() -> dict:
+    if not os.path.isfile(CLOUD_CONFIG_FILE):
+        return {"token": "", "username": "", "gistId": "", "gistUrl": "", "autoSync": True, "lastSyncAt": "", "lastSyncSummary": ""}
+    try:
+        with open(CLOUD_CONFIG_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+            if isinstance(d, dict):
+                return {
+                    "token": str(d.get("token", "")),
+                    "username": str(d.get("username", "")),
+                    "gistId": str(d.get("gistId", "")),
+                    "gistUrl": str(d.get("gistUrl", "")),
+                    "autoSync": bool(d.get("autoSync", True)),
+                    "lastSyncAt": str(d.get("lastSyncAt", "")),
+                    "lastSyncSummary": str(d.get("lastSyncSummary", "")),
+                }
+    except Exception:
+        pass
+    return {"token": "", "username": "", "gistId": "", "gistUrl": "", "autoSync": True, "lastSyncAt": "", "lastSyncSummary": ""}
+
+
+def _save_cloud_cfg(cfg: dict):
+    tmp = CLOUD_CONFIG_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cfg, f, ensure_ascii=False, indent=2)
+    try:
+        os.chmod(tmp, 0o600)
+    except Exception:
+        pass
+    os.replace(tmp, CLOUD_CONFIG_FILE)
+    try:
+        os.chmod(CLOUD_CONFIG_FILE, 0o600)
+    except Exception:
+        pass
+
+
+def _gh_request(method: str, url: str, token: str, body_obj=None):
+    data = json.dumps(body_obj, ensure_ascii=False).encode("utf-8") if body_obj is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Authorization", f"Bearer {token}")
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    req.add_header("User-Agent", "AmberCPPAcademy/1.2.0")
+    if data is not None:
+        req.add_header("Content-Type", "application/json; charset=utf-8")
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            return resp.status, dict(resp.headers.items()), raw
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", errors="replace") if e.fp else ""
+        return e.code, dict(e.headers.items()) if e.headers else {}, raw
+    except urllib.error.URLError as e:
+        raise ValueError(f"無法連線至 GitHub：{e.reason}")
+
+
+def _gh_ensure_ok(status: int, raw: str):
+    if 200 <= status < 300:
+        return
+    if status == 401:
+        raise ValueError("GitHub Token 無效或已過期（401 Unauthorized），請重新貼上有效 Token。")
+    if status == 403:
+        raise ValueError("GitHub 權限不足（403 Forbidden），請確認 Token 已勾選 gist 權限。")
+    msg = f"GitHub API 錯誤 ({status})"
+    try:
+        j = json.loads(raw)
+        if isinstance(j, dict) and j.get("message"):
+            msg = f"GitHub API 錯誤 ({status})：{j['message']}"
+    except Exception:
+        pass
+    raise ValueError(msg)
+
+
+def _find_existing_gist(token: str):
+    status, _, raw = _gh_request("GET", "https://api.github.com/gists?per_page=100", token)
+    if not (200 <= status < 300):
+        return None
+    try:
+        arr = json.loads(raw)
+        if not isinstance(arr, list):
+            return None
+        for item in arr:
+            files = item.get("files") if isinstance(item, dict) else None
+            if isinstance(files, dict) and GIST_FILE_NAME in files:
+                gid = str(item.get("id", ""))
+                gurl = str(item.get("html_url", ""))
+                if gid:
+                    return gid, gurl
+    except Exception:
+        pass
+    return None
+
+
+def cloud_status():
+    with CLOUD_LOCK:
+        cfg = _load_cloud_cfg()
+        has_token = bool(cfg.get("token"))
+        return {
+            "configured": has_token,
+            "hasToken": has_token,
+            "tokenMasked": _mask_token(cfg.get("token", "")) if has_token else "",
+            "username": cfg.get("username", ""),
+            "gistId": cfg.get("gistId", ""),
+            "gistUrl": cfg.get("gistUrl", ""),
+            "autoSync": bool(cfg.get("autoSync", True)),
+            "lastSyncAt": cfg.get("lastSyncAt", ""),
+            "lastSyncSummary": cfg.get("lastSyncSummary", ""),
+        }
+
+
+def cloud_save_config(payload: dict):
+    with CLOUD_LOCK:
+        cfg = _load_cloud_cfg()
+        raw_token = payload.get("token")
+        token = str(raw_token).strip() if raw_token and str(raw_token).strip() else cfg.get("token", "")
+        if not token:
+            raise ValueError("請輸入 GitHub Personal Access Token（需勾選 gist 權限）。")
+        if "autoSync" in payload and isinstance(payload["autoSync"], bool):
+            cfg["autoSync"] = payload["autoSync"]
+        if "gistId" in payload and payload["gistId"] is not None:
+            gid = str(payload["gistId"]).strip()
+            if "/" in gid:
+                gid = gid.rstrip("/").split("/")[-1]
+            cfg["gistId"] = gid
+            if not gid:
+                cfg["gistUrl"] = ""
+
+        status, headers, raw = _gh_request("GET", "https://api.github.com/user", token)
+        _gh_ensure_ok(status, raw)
+        user_obj = json.loads(raw) if raw else {}
+        username = str(user_obj.get("login", ""))
+        scopes = ""
+        for k, v in headers.items():
+            if k.lower() == "x-oauth-scopes":
+                scopes = str(v)
+                break
+        if scopes and "gist" not in scopes.lower():
+            raise ValueError("此 Token 未勾選 gist 權限！請重新建立並勾選「gist」權限。")
+
+        cfg["token"] = token
+        cfg["username"] = username
+        if not cfg.get("gistId"):
+            found = _find_existing_gist(token)
+            if found:
+                cfg["gistId"], cfg["gistUrl"] = found
+        elif not cfg.get("gistUrl"):
+            cfg["gistUrl"] = f"https://gist.github.com/{username}/{cfg['gistId']}"
+
+        _save_cloud_cfg(cfg)
+        return {
+            "configured": True,
+            "hasToken": True,
+            "tokenMasked": _mask_token(token),
+            "username": cfg["username"],
+            "scopes": scopes,
+            "gistId": cfg["gistId"],
+            "gistUrl": cfg["gistUrl"],
+            "autoSync": cfg["autoSync"],
+            "lastSyncAt": cfg["lastSyncAt"],
+            "lastSyncSummary": cfg["lastSyncSummary"],
+        }
+
+
+def cloud_disconnect():
+    with CLOUD_LOCK:
+        try:
+            if os.path.isfile(CLOUD_CONFIG_FILE):
+                os.remove(CLOUD_CONFIG_FILE)
+        except Exception:
+            pass
+        return {
+            "configured": False,
+            "hasToken": False,
+            "tokenMasked": "",
+            "username": "",
+            "gistId": "",
+            "gistUrl": "",
+            "autoSync": True,
+            "lastSyncAt": "",
+            "lastSyncSummary": "",
+        }
+
+
+def cloud_pull():
+    with CLOUD_LOCK:
+        cfg = _load_cloud_cfg()
+        token = cfg.get("token", "")
+        if not token:
+            raise ValueError("尚未設定 GitHub Token，請先連線雲端。")
+        if not cfg.get("gistId"):
+            found = _find_existing_gist(token)
+            if not found:
+                return {"found": False, "gistId": "", "gistUrl": "", "updatedAt": "", "backup": None}
+            cfg["gistId"], cfg["gistUrl"] = found
+            _save_cloud_cfg(cfg)
+
+        status, _, raw = _gh_request("GET", f"https://api.github.com/gists/{quote(cfg['gistId'])}", token)
+        if status == 404:
+            found = _find_existing_gist(token)
+            if not found:
+                cfg["gistId"] = ""
+                cfg["gistUrl"] = ""
+                _save_cloud_cfg(cfg)
+                return {"found": False, "gistId": "", "gistUrl": "", "updatedAt": "", "backup": None}
+            cfg["gistId"], cfg["gistUrl"] = found
+            _save_cloud_cfg(cfg)
+            status, _, raw = _gh_request("GET", f"https://api.github.com/gists/{quote(cfg['gistId'])}", token)
+        _gh_ensure_ok(status, raw)
+
+        doc = json.loads(raw)
+        html_url = str(doc.get("html_url", "") or cfg.get("gistUrl", ""))
+        updated_at = str(doc.get("updated_at", ""))
+        if html_url:
+            cfg["gistUrl"] = html_url
+        files = doc.get("files") if isinstance(doc, dict) else None
+        f_obj = files.get(GIST_FILE_NAME) if isinstance(files, dict) else None
+        content = None
+        if isinstance(f_obj, dict):
+            if f_obj.get("truncated") and f_obj.get("raw_url"):
+                r_st, _, r_raw = _gh_request("GET", str(f_obj["raw_url"]), token)
+                _gh_ensure_ok(r_st, r_raw)
+                content = r_raw
+            else:
+                content = f_obj.get("content")
+        if not content or not str(content).strip():
+            return {"found": False, "gistId": cfg["gistId"], "gistUrl": cfg["gistUrl"], "updatedAt": updated_at, "backup": None}
+
+        backup_obj = json.loads(content)
+        cfg["lastSyncAt"] = _utc_now_iso()
+        cfg["lastSyncSummary"] = "已從雲端拉取"
+        _save_cloud_cfg(cfg)
+        return {"found": True, "gistId": cfg["gistId"], "gistUrl": cfg["gistUrl"], "updatedAt": updated_at, "backup": backup_obj}
+
+
+def cloud_push(content_json: str):
+    with CLOUD_LOCK:
+        cfg = _load_cloud_cfg()
+        token = cfg.get("token", "")
+        if not token:
+            raise ValueError("尚未設定 GitHub Token，請先連線雲端。")
+        if not cfg.get("gistId"):
+            found = _find_existing_gist(token)
+            if found:
+                cfg["gistId"], cfg["gistUrl"] = found
+
+        files_payload = {GIST_FILE_NAME: {"content": content_json if (content_json and content_json.strip()) else "{}"}}
+        if cfg.get("gistId"):
+            status, _, raw = _gh_request(
+                "PATCH",
+                f"https://api.github.com/gists/{quote(cfg['gistId'])}",
+                token,
+                {"description": GIST_DESCRIPTION, "files": files_payload},
+            )
+            if status == 404:
+                status, _, raw = _gh_request(
+                    "POST",
+                    "https://api.github.com/gists",
+                    token,
+                    {"description": GIST_DESCRIPTION, "public": False, "files": files_payload},
+                )
+        else:
+            status, _, raw = _gh_request(
+                "POST",
+                "https://api.github.com/gists",
+                token,
+                {"description": GIST_DESCRIPTION, "public": False, "files": files_payload},
+            )
+        _gh_ensure_ok(status, raw)
+        doc = json.loads(raw)
+        cfg["gistId"] = str(doc.get("id", cfg.get("gistId", "")))
+        cfg["gistUrl"] = str(doc.get("html_url", cfg.get("gistUrl", "")))
+        updated_at = str(doc.get("updated_at", ""))
+        cfg["lastSyncAt"] = _utc_now_iso()
+        cfg["lastSyncSummary"] = "已同步至雲端"
+        _save_cloud_cfg(cfg)
+        return {"pushed": True, "gistId": cfg["gistId"], "gistUrl": cfg["gistUrl"], "updatedAt": updated_at, "lastSyncAt": cfg["lastSyncAt"]}
 
 def find_compiler(names):
     for n in names:
@@ -273,6 +571,23 @@ class Handler(BaseHTTPRequestHandler):
                 data = {"saved": True}
             elif action == "export_backup":
                 data = save_export_file(payload.get("filename", "amber-cpp-backup.json"), payload.get("content", "{}"))
+            elif action == "cloud_status":
+                data = cloud_status()
+            elif action == "cloud_save_config":
+                data = cloud_save_config(payload)
+            elif action == "cloud_disconnect":
+                data = cloud_disconnect()
+            elif action == "cloud_pull":
+                data = cloud_pull()
+            elif action == "cloud_push":
+                data = cloud_push(str(payload.get("content", "{}")))
+            elif action == "open_url":
+                url = str(payload.get("url", ""))
+                if url.startswith(("https://", "http://")):
+                    webbrowser.open(url)
+                    data = {"opened": True}
+                else:
+                    data = {"opened": False}
             elif action == "set_theme":
                 data = {"theme": payload.get("theme", "dark")}
             else:
