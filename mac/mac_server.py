@@ -3,6 +3,7 @@
 
 import argparse
 import datetime
+import hashlib
 import json
 import mimetypes
 import os
@@ -18,9 +19,13 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote
 
+APP_VERSION = "1.2.1"
 APP_DATA_NAME = "CPPLearningAcademy"
 GIST_FILE_NAME = "amber-cpp-learning-progress.json"
 GIST_DESCRIPTION = "Amber C++ Academy — Cloud Progress Backup (Private)"
+REMOTE_REPO = "Weijie0418subact/CPP_learing_project"
+REMOTE_DATA_BASE = f"https://raw.githubusercontent.com/{REMOTE_REPO}/main/data/"
+MAC_NATIVE_PROBLEM_IDS = {"P11", "1312-B09", "140401A"}
 MATCH_MODE = "relaxed"  # Matches JudgeEngine.cs trailing-space-tolerant AC + token-level PE
 
 def resolve_root() -> str:
@@ -36,18 +41,346 @@ ROOT_DIR = resolve_root()
 STATIC_DIR = os.path.join(ROOT_DIR, "static")
 DATA_DIR = os.path.join(ROOT_DIR, "data")
 
-with open(os.path.join(DATA_DIR, "problems.json"), "r", encoding="utf-8") as _f:
-    PROBLEMS = json.load(_f)
-PROBLEMS_MAP = {p["id"].upper(): p for p in PROBLEMS}
-
-with open(os.path.join(DATA_DIR, "curriculum.json"), "r", encoding="utf-8") as _f:
-    CURRICULUM_RAW = _f.read()
-
 PROGRESS_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", APP_DATA_NAME)
 os.makedirs(PROGRESS_DIR, exist_ok=True)
 PROGRESS_FILE = os.path.join(PROGRESS_DIR, "progress.json")
 CLOUD_CONFIG_FILE = os.path.join(PROGRESS_DIR, "cloud_sync.json")
+CONTENT_CACHE_DIR = os.path.join(PROGRESS_DIR, "content_cache")
+CONTENT_META_FILE = os.path.join(CONTENT_CACHE_DIR, "cache_meta.json")
+os.makedirs(CONTENT_CACHE_DIR, exist_ok=True)
 CLOUD_LOCK = threading.Lock()
+DATA_LOCK = threading.Lock()
+CONTENT_LOCK = threading.Lock()
+
+PROBLEMS = []
+PROBLEMS_MAP = {}
+CURRICULUM_RAW = "{}"
+UNIT_COUNT = 0
+ACTIVE_PROBLEMS_RAW = "[]"
+ACTIVE_PROBLEMS_SHA = ""
+ACTIVE_CURRICULUM_SHA = ""
+BUNDLED_PROBLEMS_SHA = ""
+BUNDLED_CURRICULUM_SHA = ""
+BUNDLED_MAC_SPECIAL = {}
+CONTENT_SOURCE = "bundled"
+
+
+def _sha256_text(text: str) -> str:
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _atomic_write_text(path: str, text: str):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def _validate_and_parse_content(prob_raw: str, curr_raw: str):
+    parsed_probs = json.loads(prob_raw)
+    if not isinstance(parsed_probs, list) or len(parsed_probs) == 0:
+        raise ValueError("problems.json 題庫格式無效或為空")
+    pmap = {}
+    for p in parsed_probs:
+        if not isinstance(p, dict) or not p.get("id") or not p.get("title"):
+            raise ValueError("problems.json 包含缺少 id 或 title 的題目")
+        pmap[str(p["id"]).upper()] = p
+    parsed_curr = json.loads(curr_raw)
+    if not isinstance(parsed_curr, dict) or not isinstance(parsed_curr.get("units"), list) or len(parsed_curr["units"]) == 0:
+        raise ValueError("curriculum.json 缺少有效的 units 陣列")
+    return parsed_probs, pmap, len(parsed_curr["units"])
+
+
+def _apply_mac_native_overrides(prob_raw: str) -> str:
+    """Preserve macOS-native rand()/libc++ outputs for P11/1312-B09/140401A if bundled overrides differ."""
+    if not BUNDLED_MAC_SPECIAL:
+        return prob_raw
+    try:
+        items = json.loads(prob_raw)
+        changed = False
+        for p in items:
+            pid = str(p.get("id", "")).upper()
+            if pid in BUNDLED_MAC_SPECIAL:
+                bundled = BUNDLED_MAC_SPECIAL[pid]
+                if p.get("reference_code") == bundled.get("reference_code"):
+                    b_tc = bundled.get("testcases", p.get("testcases", []))
+                    b_sm = bundled.get("samples", p.get("samples", []))
+                    b_note = bundled.get("note")
+                    if p.get("testcases") != b_tc or p.get("samples") != b_sm or (b_note and p.get("note") != b_note):
+                        p["testcases"] = b_tc
+                        p["samples"] = b_sm
+                        if b_note:
+                            p["note"] = b_note
+                        changed = True
+        if changed:
+            return json.dumps(items, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+    return prob_raw
+
+
+def _load_content_meta() -> dict:
+    if not os.path.isfile(CONTENT_META_FILE):
+        return {}
+    try:
+        with open(CONTENT_META_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+            if isinstance(d, dict):
+                return d
+    except Exception:
+        pass
+    return {}
+
+
+def _save_content_meta(meta: dict):
+    _atomic_write_text(CONTENT_META_FILE, json.dumps(meta, ensure_ascii=False, indent=2))
+
+
+def _apply_loaded_content(prob_raw: str, curr_raw: str, source: str):
+    global PROBLEMS, PROBLEMS_MAP, CURRICULUM_RAW, UNIT_COUNT
+    global ACTIVE_PROBLEMS_RAW, ACTIVE_PROBLEMS_SHA, ACTIVE_CURRICULUM_SHA, CONTENT_SOURCE
+    parsed_probs, pmap, ucount = _validate_and_parse_content(prob_raw, curr_raw)
+    with DATA_LOCK:
+        PROBLEMS = parsed_probs
+        PROBLEMS_MAP = pmap
+        CURRICULUM_RAW = curr_raw
+        UNIT_COUNT = ucount
+        ACTIVE_PROBLEMS_RAW = prob_raw
+        ACTIVE_PROBLEMS_SHA = _sha256_text(prob_raw)
+        ACTIVE_CURRICULUM_SHA = _sha256_text(curr_raw)
+        CONTENT_SOURCE = source
+
+
+def _init_content():
+    global BUNDLED_PROBLEMS_SHA, BUNDLED_CURRICULUM_SHA, BUNDLED_MAC_SPECIAL
+    with open(os.path.join(DATA_DIR, "problems.json"), "r", encoding="utf-8") as f:
+        bundled_prob_raw = f.read()
+    with open(os.path.join(DATA_DIR, "curriculum.json"), "r", encoding="utf-8") as f:
+        bundled_curr_raw = f.read()
+    BUNDLED_PROBLEMS_SHA = _sha256_text(bundled_prob_raw)
+    BUNDLED_CURRICULUM_SHA = _sha256_text(bundled_curr_raw)
+    try:
+        for p in json.loads(bundled_prob_raw):
+            pid = str(p.get("id", "")).upper()
+            if pid in MAC_NATIVE_PROBLEM_IDS:
+                BUNDLED_MAC_SPECIAL[pid] = p
+    except Exception:
+        pass
+
+    _apply_loaded_content(bundled_prob_raw, bundled_curr_raw, "bundled")
+
+    meta = _load_content_meta()
+    cached_prob_path = os.path.join(CONTENT_CACHE_DIR, "problems.json")
+    cached_curr_path = os.path.join(CONTENT_CACHE_DIR, "curriculum.json")
+    if (
+        meta.get("source") == "cache"
+        and meta.get("appVersion") == APP_VERSION
+        and meta.get("bundledProblemsSha256") == BUNDLED_PROBLEMS_SHA
+        and meta.get("bundledCurriculumSha256") == BUNDLED_CURRICULUM_SHA
+        and os.path.isfile(cached_prob_path)
+        and os.path.isfile(cached_curr_path)
+    ):
+        try:
+            with open(cached_prob_path, "r", encoding="utf-8") as f:
+                c_prob = f.read()
+            with open(cached_curr_path, "r", encoding="utf-8") as f:
+                c_curr = f.read()
+            _apply_loaded_content(c_prob, c_curr, "cache")
+        except Exception:
+            pass
+
+
+_init_content()
+
+
+def _content_status_obj(meta: dict) -> dict:
+    with DATA_LOCK:
+        return {
+            "source": CONTENT_SOURCE,
+            "problemCount": len(PROBLEMS),
+            "unitCount": UNIT_COUNT,
+            "lastCheckedAt": str(meta.get("lastCheckedAt", "")),
+            "lastUpdatedAt": str(meta.get("lastUpdatedAt", "")),
+            "problemsHash": ACTIVE_PROBLEMS_SHA[:8],
+            "curriculumHash": ACTIVE_CURRICULUM_SHA[:8],
+            "remoteRepo": REMOTE_REPO,
+        }
+
+
+def content_status() -> dict:
+    with CONTENT_LOCK:
+        return _content_status_obj(_load_content_meta())
+
+
+def _fetch_remote_data(filename: str, if_none_match: str = ""):
+    url = REMOTE_DATA_BASE + filename
+    req = urllib.request.Request(url, method="GET")
+    req.add_header("User-Agent", f"AmberCPPAcademy/{APP_VERSION}")
+    req.add_header("Cache-Control", "no-cache")
+    if if_none_match:
+        req.add_header("If-None-Match", if_none_match)
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            raw = resp.read().decode("utf-8")
+            etag = resp.headers.get("ETag") or ""
+            return False, raw, etag
+    except urllib.error.HTTPError as e:
+        if e.code == 304:
+            return True, None, (e.headers.get("ETag") if e.headers else None) or if_none_match
+        raise ValueError(f"遠端伺服器回應 HTTP {e.code}")
+    except urllib.error.URLError as e:
+        raise ValueError(f"無法連線至遠端題庫：{e.reason}")
+
+
+def _compute_problem_diff(old_raw: str, new_raw: str):
+    added, removed, modified = [], [], []
+    try:
+        old_list = json.loads(old_raw)
+        new_list = json.loads(new_raw)
+        old_map = {str(p["id"]).upper(): json.dumps(p, sort_keys=True, ensure_ascii=False) for p in old_list if p.get("id")}
+        new_map = {str(p["id"]).upper(): (str(p["id"]), json.dumps(p, sort_keys=True, ensure_ascii=False)) for p in new_list if p.get("id")}
+        for k, (orig_id, val) in new_map.items():
+            if k not in old_map:
+                added.append(orig_id)
+            elif old_map[k] != val:
+                modified.append(orig_id)
+        for p in old_list:
+            pid = str(p.get("id", ""))
+            if pid and pid.upper() not in new_map:
+                removed.append(pid)
+    except Exception:
+        pass
+    return added, removed, modified
+
+
+def content_check_update(force: bool = False) -> dict:
+    with CONTENT_LOCK:
+        meta = _load_content_meta()
+        now_iso = _utc_now_iso()
+        try:
+            prob_etag = "" if force else (meta.get("problemsEtag", "") if meta.get("problemsSha256") == ACTIVE_PROBLEMS_SHA else "")
+            curr_etag = "" if force else (meta.get("curriculumEtag", "") if meta.get("curriculumSha256") == ACTIVE_CURRICULUM_SHA else "")
+
+            p_not_mod, p_raw, p_new_etag = _fetch_remote_data("problems.json", prob_etag)
+            c_not_mod, c_raw, c_new_etag = _fetch_remote_data("curriculum.json", curr_etag)
+
+            cand_prob_raw = ACTIVE_PROBLEMS_RAW if p_not_mod else _apply_mac_native_overrides(p_raw)
+            cand_curr_raw = CURRICULUM_RAW if c_not_mod else c_raw
+
+            cand_prob_sha = ACTIVE_PROBLEMS_SHA if p_not_mod else _sha256_text(cand_prob_raw)
+            cand_curr_sha = ACTIVE_CURRICULUM_SHA if c_not_mod else _sha256_text(cand_curr_raw)
+
+            probs_changed = cand_prob_sha != ACTIVE_PROBLEMS_SHA
+            curr_changed = cand_curr_sha != ACTIVE_CURRICULUM_SHA
+
+            added, removed, modified = [], [], []
+            if probs_changed or curr_changed:
+                if probs_changed:
+                    added, removed, modified = _compute_problem_diff(ACTIVE_PROBLEMS_RAW, cand_prob_raw)
+                _apply_loaded_content(cand_prob_raw, cand_curr_raw, "cache")
+                _atomic_write_text(os.path.join(CONTENT_CACHE_DIR, "problems.json"), cand_prob_raw)
+                _atomic_write_text(os.path.join(CONTENT_CACHE_DIR, "curriculum.json"), cand_curr_raw)
+
+                meta.update({
+                    "appVersion": APP_VERSION,
+                    "bundledProblemsSha256": BUNDLED_PROBLEMS_SHA,
+                    "bundledCurriculumSha256": BUNDLED_CURRICULUM_SHA,
+                    "problemsSha256": cand_prob_sha,
+                    "curriculumSha256": cand_curr_sha,
+                    "problemsEtag": p_new_etag or meta.get("problemsEtag", ""),
+                    "curriculumEtag": c_new_etag or meta.get("curriculumEtag", ""),
+                    "lastCheckedAt": now_iso,
+                    "lastUpdatedAt": now_iso,
+                    "source": "cache",
+                })
+                _save_content_meta(meta)
+
+                parts = []
+                if added:
+                    parts.append(f"新增 {len(added)} 題")
+                if modified:
+                    parts.append(f"更新 {len(modified)} 題")
+                if removed:
+                    parts.append(f"移除 {len(removed)} 題")
+                if curr_changed:
+                    parts.append("課程內容已更新")
+                detail = "、".join(parts) if parts else ("題庫資料已更新" if probs_changed else "內容已更新")
+                return {
+                    "checked": True,
+                    "updated": True,
+                    "offline": False,
+                    "problemsUpdated": probs_changed,
+                    "curriculumUpdated": curr_changed,
+                    "addedIds": added,
+                    "removedIds": removed,
+                    "modifiedIds": modified,
+                    "problemCount": len(PROBLEMS),
+                    "unitCount": UNIT_COUNT,
+                    "message": f"題庫已熱更新（{detail}，共 {len(PROBLEMS)} 題）",
+                    "status": _content_status_obj(meta),
+                }
+
+            meta.update({
+                "appVersion": APP_VERSION,
+                "bundledProblemsSha256": BUNDLED_PROBLEMS_SHA,
+                "bundledCurriculumSha256": BUNDLED_CURRICULUM_SHA,
+                "problemsSha256": ACTIVE_PROBLEMS_SHA,
+                "curriculumSha256": ACTIVE_CURRICULUM_SHA,
+                "problemsEtag": p_new_etag or meta.get("problemsEtag", ""),
+                "curriculumEtag": c_new_etag or meta.get("curriculumEtag", ""),
+                "lastCheckedAt": now_iso,
+                "source": CONTENT_SOURCE,
+            })
+            _save_content_meta(meta)
+            return {
+                "checked": True,
+                "updated": False,
+                "offline": False,
+                "problemsUpdated": False,
+                "curriculumUpdated": False,
+                "addedIds": [],
+                "removedIds": [],
+                "modifiedIds": [],
+                "problemCount": len(PROBLEMS),
+                "unitCount": UNIT_COUNT,
+                "message": f"題庫與課程已是最新版本（共 {len(PROBLEMS)} 題）",
+                "status": _content_status_obj(meta),
+            }
+        except Exception as exc:
+            return {
+                "checked": False,
+                "updated": False,
+                "offline": True,
+                "error": str(exc),
+                "message": f"無法檢查題庫更新：{exc}",
+                "problemCount": len(PROBLEMS),
+                "unitCount": UNIT_COUNT,
+                "status": _content_status_obj(meta),
+            }
+
+
+def content_reset_cache() -> dict:
+    with CONTENT_LOCK:
+        for fname in ("problems.json", "curriculum.json", "cache_meta.json"):
+            fpath = os.path.join(CONTENT_CACHE_DIR, fname)
+            try:
+                if os.path.isfile(fpath):
+                    os.remove(fpath)
+            except Exception:
+                pass
+        with open(os.path.join(DATA_DIR, "problems.json"), "r", encoding="utf-8") as f:
+            b_prob = f.read()
+        with open(os.path.join(DATA_DIR, "curriculum.json"), "r", encoding="utf-8") as f:
+            b_curr = f.read()
+        _apply_loaded_content(b_prob, b_curr, "bundled")
+        return {
+            "reset": True,
+            "problemCount": len(PROBLEMS),
+            "unitCount": UNIT_COUNT,
+            "message": f"已還原內建題庫（共 {len(PROBLEMS)} 題）",
+            "status": _content_status_obj({}),
+        }
 
 
 def _utc_now_iso() -> str:
@@ -581,6 +914,12 @@ class Handler(BaseHTTPRequestHandler):
                 data = cloud_pull()
             elif action == "cloud_push":
                 data = cloud_push(str(payload.get("content", "{}")))
+            elif action == "content_status":
+                data = content_status()
+            elif action == "content_check_update":
+                data = content_check_update(bool(payload.get("force", False)))
+            elif action == "content_reset_cache":
+                data = content_reset_cache()
             elif action == "open_url":
                 url = str(payload.get("url", ""))
                 if url.startswith(("https://", "http://")):

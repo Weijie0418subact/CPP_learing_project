@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.2.0'
+        default: 'v1.2.1'
 
 permissions:
   contents: write
@@ -113,9 +113,9 @@ jobs:
               <key>CFBundleIdentifier</key>
               <string>com.weijie.cpplearningacademy</string>
               <key>CFBundleVersion</key>
-              <string>1.2.0</string>
+              <string>1.2.1</string>
               <key>CFBundleShortVersionString</key>
-              <string>1.2.0</string>
+              <string>1.2.1</string>
               <key>CFBundlePackageType</key>
               <string>APPL</string>
               <key>CFBundleExecutable</key>
@@ -258,11 +258,11 @@ jobs:
           body: |
             ## Amber C++ Learning Academy（琥珀書房・C++ 循序漸進 72 題互動學院）${{ steps.meta.outputs.tag }}
 
-            ### v1.2.0 雲端同步升級亮點
-            - **新增 GitHub Private Gist 雲端備份與自動同步（Windows ↔ Mac）**：點擊左下角 **「☁️ 雲端同步／備份」**，貼上僅含 `gist` 權限的 GitHub Token 即可將 **XP、連續天數、已完成課程、已 AC 題目、錯題本與全部程式碼** 加密同步至你的私密 Gist（僅本人可見）。
-            - **自動尋找既有雲端備份 + 智慧合併**：換到另一台電腦（如 Mac）貼上同一把 Token 會自動找到先前的私密 Gist，並依每題程式碼的最後修改時間戳記智慧合併、絕不互蓋。
-            - **本機金鑰安全保護 + 自動防快取**：Windows 以系統 DPAPI 加密保存 Token、macOS 設為 `0600` 權限（絕不混入備份檔）；並加入 WebView2 啟動版本參數避免升級後遇到舊畫面快取。
-            - **完整保留離線 `.json` 匯出／匯入** 與 macOS Universal 原生版本（72 題 `clang++` 全數通過 AC）。
+            ### v1.2.1 題庫熱更新升級亮點
+            - **新增啟動自動檢查與題庫熱更新（Windows & macOS）**：每次開啟 App 時會於背景自動比對遠端 `main` 分支的 `data/problems.json` 與 `data/curriculum.json`（使用 ETag + SHA-256 輕量比對），若有新增或修訂題目將自動下載驗證並即時熱重載，無需重新下載安裝檔！
+            - **離線優先與原子性快取**：離線時零延遲使用本機快取或內建題庫；於左下角 **「☁️ 雲端同步／備份」** 視窗內可隨時查看題庫版本、手動檢查更新或一鍵還原內建題庫。
+            - **macOS 平台測資保護**：熱更新時自動保留 macOS 原生 `rand()` / `libc++` 測資（`P11`、`1312-B09`、`140401A`）。
+            - **完整保留 GitHub Private Gist 雲端同步、離線 `.json` 匯出／匯入** 與 macOS Universal 原生版本（72 題 `clang++` 全數通過 AC）。
 
             ### 雙平台下載
             - **Windows x64**：下載 `CPPLearningAcademy-Windows-x64.zip` 完整解壓縮（包含 `CPPLearningAcademy.exe`、`static/`、`data/`），雙擊 `CPPLearningAcademy.exe` 即可（本機舊紀錄與程式碼會自動保留！）。

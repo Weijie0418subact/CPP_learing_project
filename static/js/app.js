@@ -20,6 +20,8 @@
   let autoCloudTimer = null;
   let cloudSyncBusy = false;
   let cloudState = { configured: false, username: "", gistId: "", gistUrl: "", autoSync: true, lastSyncAt: "", tokenMasked: "" };
+  let contentState = { source: "bundled", problemCount: 72, unitCount: 10, lastCheckedAt: "", lastUpdatedAt: "", problemsHash: "", curriculumHash: "", remoteRepo: "" };
+  let contentCheckBusy = false;
 
   function todayKey() {
     const d = new Date();
@@ -69,7 +71,7 @@
     document.getElementById("topXpChip").textContent = `${progress.xp} XP`;
     document.getElementById("levelFill").style.width = `${pct}%`;
     document.getElementById("sidebarLevel").textContent = `Lv.${lvl} ${name}`;
-    document.getElementById("sidebarMastered").textContent = `${progress.solvedProblems.length} / 72 AC`;
+    document.getElementById("sidebarMastered").textContent = `${progress.solvedProblems.length} / ${problems.length || 72} AC`;
     document.getElementById("sidebarStreak").textContent = `${progress.streak} 天`;
     document.getElementById("dailyGoalText").textContent = `今日 ${progress.dailyXp} / 100 XP`;
     document.getElementById("modeToggleLabel").textContent = progress.freeExplore ? "🔓 自由探索模式" : "🔒 循序解鎖模式";
@@ -132,7 +134,7 @@
           </div>
           <div class="hero-stats">
             <div class="hero-stat"><strong>${doneLessons}/${totalLessons}</strong><span>互動課程</span></div>
-            <div class="hero-stat"><strong>${solvedSet.size}/72</strong><span>題庫 AC</span></div>
+            <div class="hero-stat"><strong>${solvedSet.size}/${problems.length || 72}</strong><span>題庫 AC</span></div>
             <div class="hero-stat"><strong>${progress.xp}</strong><span>總 XP</span></div>
           </div>
         </div>
@@ -566,12 +568,57 @@
     }
   }
 
+  async function refreshContentStatus() {
+    try {
+      const st = await window.Bridge.getContentStatus();
+      if (st && typeof st === "object") contentState = st;
+    } catch { }
+    return contentState;
+  }
+
+  async function applyHotReloadData() {
+    const [cRes, pRes] = await Promise.all([window.Bridge.getCurriculum(), window.Bridge.getProblems()]);
+    curriculum = cRes;
+    problems = pRes.problems || [];
+    problemsMap = new Map(problems.map((p) => [p.id, p]));
+    updateHud();
+    if (window.JudgeUI && typeof window.JudgeUI.updateProblems === "function") {
+      await window.JudgeUI.updateProblems(problems);
+    }
+    if (currentView === "path") renderPath();
+    else if (currentView === "lab") renderLab();
+    else if (currentView === "cheatsheet") renderCheatSheet();
+    else if (currentView === "mistakes") renderMistakes();
+  }
+
+  async function checkContentUpdateNow({ silent = false, force = false } = {}) {
+    if (contentCheckBusy) return null;
+    contentCheckBusy = true;
+    try {
+      const res = await window.Bridge.checkContentUpdate(force);
+      if (res && res.status) contentState = res.status;
+      if (res && res.updated) {
+        await applyHotReloadData();
+        toast(`✨ ${res.message || "題庫已完成熱更新！"}`);
+      } else if (!silent) {
+        if (res && res.offline) toast(`⚠️ ${res.message || "無法連線至遠端題庫"}`);
+        else toast(`✔ ${res?.message || "題庫已是最新版本"}`);
+      }
+      return res;
+    } catch (err) {
+      if (!silent) toast(`檢查題庫更新失敗：${err.message}`);
+      return { checked: false, updated: false, offline: true, error: err.message };
+    } finally {
+      contentCheckBusy = false;
+    }
+  }
+
   async function openBackupModal() {
-    await refreshCloudStatus();
+    await Promise.all([refreshCloudStatus(), refreshContentStatus()]);
     const codes = collectAllSavedCodes();
     const codeCount = Object.keys(codes).length;
     const esc = window.CodeEditor.escHtml;
-    document.getElementById("modalTitle").textContent = "☁️ 雲端同步（GitHub Private Gist）與本機備份";
+    document.getElementById("modalTitle").textContent = "☁️ 雲端同步、題庫熱更新與本機備份";
 
     const cloudHtml = cloudState.configured ? `
       <div class="spec-box" style="border-color:var(--primary)">
@@ -614,6 +661,18 @@
         <div>已完成課程：<strong>${(progress.completedNodes || []).length}</strong> 堂｜已 AC 題目：<strong>${(progress.solvedProblems || []).length}</strong> 題｜已儲存程式碼：<strong>${codeCount}</strong> 份｜XP：<strong>${progress.xp}</strong></div>
       </div>
       ${cloudHtml}
+      <div class="spec-box">
+        <h4>🔄 題庫與課程熱更新（啟動時自動檢查）</h4>
+        <div class="tiny" style="line-height:1.7">
+          目前來源：<strong>${contentState.source === "cache" ? "已熱更新本機快取" : "程式內建題庫"}</strong>（共 <strong>${contentState.problemCount || problems.length}</strong> 題、<strong>${contentState.unitCount || 10}</strong> 單元，雜湊 <code class="inline-code">${esc(contentState.problemsHash || "-")}</code>）<br/>
+          最後檢查：<strong>${esc(formatSyncTime(contentState.lastCheckedAt))}</strong>${contentState.lastUpdatedAt ? `｜最後更新：<strong>${esc(formatSyncTime(contentState.lastUpdatedAt))}</strong>` : ""}
+        </div>
+        <div class="toolbar-group mt-sm" style="flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="contentCheckBtn">🔄 立即檢查題庫更新</button>
+          ${contentState.source === "cache" ? `<button class="btn btn-ghost btn-sm" id="contentResetBtn">↩ 還原內建題庫</button>` : ""}
+        </div>
+        <div class="tiny mt-xs" id="contentUpdateMsg" style="color:var(--fg-dim)">每次啟動時會自動比對 GitHub 最新題庫與課程，離線時自動使用本機快取。</div>
+      </div>
       <div class="spec-box">
         <h4>📦 本機檔案匯出／匯入（離線手動遷移備用）</h4>
         <div class="toolbar-group mt-sm" style="flex-wrap:wrap">
@@ -693,6 +752,39 @@
           openBackupModal();
         } catch (err) {
           setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`);
+        }
+      };
+    }
+
+    const setContentMsg = (html) => {
+      const el = document.getElementById("contentUpdateMsg");
+      if (el) el.innerHTML = html;
+    };
+    const checkBtn = document.getElementById("contentCheckBtn");
+    if (checkBtn) {
+      checkBtn.onclick = async () => {
+        setContentMsg("⏳ 正在檢查 GitHub 遠端題庫與課程更新…");
+        const r = await checkContentUpdateNow({ silent: false, force: true });
+        openBackupModal();
+        if (r) {
+          const msgHtml = r.offline
+            ? `<span style="color:var(--error)">⚠️ ${esc(r.message || r.error || "無法連線")}</span>`
+            : `✔ ${esc(r.message || "檢查完成")}`;
+          setTimeout(() => setContentMsg(msgHtml), 30);
+        }
+      };
+    }
+    const resetBtn = document.getElementById("contentResetBtn");
+    if (resetBtn) {
+      resetBtn.onclick = async () => {
+        try {
+          const r = await window.Bridge.resetContentCache();
+          if (r && r.status) contentState = r.status;
+          await applyHotReloadData();
+          toast(r?.message || "已還原內建題庫");
+          openBackupModal();
+        } catch (err) {
+          setContentMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`);
         }
       };
     }
@@ -807,6 +899,9 @@
         syncCloudNow({ silent: true, direction: "both" }).catch(() => {});
       }
     }).catch(() => {});
+
+    // Non-blocking startup hot-update check for problems & curriculum
+    checkContentUpdateNow({ silent: true, force: false }).catch(() => {});
   }
 
   document.addEventListener("DOMContentLoaded", init);

@@ -51,10 +51,10 @@ window.JudgeUI = (() => {
       <div class="judge-layout">
         <aside class="judge-list" id="jList">
           <div class="judge-list-header">
-            <div style="font-weight:700;font-size:13px">全部 72 題 C++ 實戰題庫</div>
+            <div id="jListTitle" style="font-weight:700;font-size:13px">全部 ${problems.length} 題 C++ 實戰題庫</div>
             <input type="text" class="search-input" id="jSearchInput" placeholder="搜尋題號、標題或標籤…" />
             <select class="unit-select" id="jUnitFilter">
-              <option value="ALL">全部單元（72 題）</option>
+              <option value="ALL">全部單元（${problems.length} 題）</option>
               <option value="unit0">Unit 0 零基礎與商餘 (4)</option>
               <option value="unit1">Unit 1 判斷迴圈與因數 (7)</option>
               <option value="unit2">Unit 2 格式化/二進位/亂數 (8)</option>
@@ -408,5 +408,22 @@ window.JudgeUI = (() => {
     if (initialized) await selectProblem(id);
   }
 
-  return { mount, openProblem, renderProblemList, reloadCurrentEditor };
+  async function updateProblems(newProblemList) {
+    problems = Array.isArray(newProblemList) ? newProblemList : [];
+    if (!initialized || !rootEl) return;
+    const titleEl = rootEl.querySelector("#jListTitle");
+    if (titleEl) titleEl.textContent = `全部 ${problems.length} 題 C++ 實戰題庫`;
+    const allOpt = rootEl.querySelector('#jUnitFilter option[value="ALL"]');
+    if (allOpt) allOpt.textContent = `全部單元（${problems.length} 題）`;
+    renderProblemList();
+    if (currentId && problems.some((p) => p.id === currentId)) {
+      const keepCode = editor ? editor.getValue() : null;
+      await selectProblem(currentId);
+      if (keepCode !== null && !showingRef && editor) editor.setValue(keepCode);
+    } else if (problems.length > 0 && !currentId) {
+      await selectProblem(problems[0].id);
+    }
+  }
+
+  return { mount, openProblem, renderProblemList, reloadCurrentEditor, updateProblems };
 })();

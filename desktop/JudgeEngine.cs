@@ -155,9 +155,11 @@ public sealed class JudgeEngine
     };
     private const string VsWherePath = @"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe";
 
-    private readonly string _curriculumJson;
-    private readonly List<ProblemData> _problems;
-    private readonly Dictionary<string, ProblemData> _problemsMap;
+    private readonly object _dataLock = new();
+    private string _curriculumJson = "{}";
+    private int _unitCount;
+    private List<ProblemData> _problems = new();
+    private Dictionary<string, ProblemData> _problemsMap = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _msvcLock = new();
     private MsvcInfo? _msvcCache;
 
@@ -198,30 +200,82 @@ public sealed class JudgeEngine
     {
         string dataDir = Path.Combine(baseDir, "data");
         string probJson = File.ReadAllText(Path.Combine(dataDir, "problems.json"), Encoding.UTF8);
-        _problems = JsonSerializer.Deserialize<List<ProblemData>>(probJson) ?? new List<ProblemData>();
-        _problemsMap = _problems.ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
-        _curriculumJson = File.ReadAllText(Path.Combine(dataDir, "curriculum.json"), Encoding.UTF8);
+        string currJson = File.ReadAllText(Path.Combine(dataDir, "curriculum.json"), Encoding.UTF8);
+        ReloadContent(probJson, currJson);
     }
 
-    public string GetCurriculumJson() => _curriculumJson;
-
-    public List<ProblemSummaryDto> GetProblems() =>
-        _problems.Select(p => new ProblemSummaryDto
+    public void ReloadContent(string problemsJson, string curriculumJson)
+    {
+        var parsedProblems = JsonSerializer.Deserialize<List<ProblemData>>(problemsJson)
+            ?? throw new InvalidOperationException("problems.json 格式無效");
+        if (parsedProblems.Count == 0)
+            throw new InvalidOperationException("problems.json 題庫不可為空");
+        var map = new Dictionary<string, ProblemData>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in parsedProblems)
         {
-            Id = p.Id,
-            Unit = p.Unit,
-            CourseUnitId = p.CourseUnitId,
-            Title = p.Title,
-            Difficulty = p.Difficulty,
-            Tags = p.Tags,
-            PreferredCompiler = p.PreferredCompiler,
-            TimeLimitSec = p.TimeLimitSec,
-            TestcaseCount = p.Testcases.Count
-        }).ToList();
+            if (string.IsNullOrWhiteSpace(p.Id) || string.IsNullOrWhiteSpace(p.Title))
+                throw new InvalidOperationException("problems.json 包含缺少 id 或 title 的題目");
+            map[p.Id] = p;
+        }
+
+        int unitCount;
+        using (var doc = JsonDocument.Parse(curriculumJson))
+        {
+            if (!doc.RootElement.TryGetProperty("units", out var unitsEl) || unitsEl.ValueKind != JsonValueKind.Array || unitsEl.GetArrayLength() == 0)
+                throw new InvalidOperationException("curriculum.json 缺少有效的 units 陣列");
+            unitCount = unitsEl.GetArrayLength();
+        }
+
+        lock (_dataLock)
+        {
+            _problems = parsedProblems;
+            _problemsMap = map;
+            _curriculumJson = curriculumJson;
+            _unitCount = unitCount;
+        }
+    }
+
+    public string GetCurriculumJson()
+    {
+        lock (_dataLock) return _curriculumJson;
+    }
+
+    public int GetUnitCount()
+    {
+        lock (_dataLock) return _unitCount;
+    }
+
+    public int GetProblemCount()
+    {
+        lock (_dataLock) return _problems.Count;
+    }
+
+    public List<ProblemSummaryDto> GetProblems()
+    {
+        lock (_dataLock)
+        {
+            return _problems.Select(p => new ProblemSummaryDto
+            {
+                Id = p.Id,
+                Unit = p.Unit,
+                CourseUnitId = p.CourseUnitId,
+                Title = p.Title,
+                Difficulty = p.Difficulty,
+                Tags = p.Tags,
+                PreferredCompiler = p.PreferredCompiler,
+                TimeLimitSec = p.TimeLimitSec,
+                TestcaseCount = p.Testcases.Count
+            }).ToList();
+        }
+    }
 
     public ProblemDetailDto? GetProblemDetail(string id)
     {
-        if (!_problemsMap.TryGetValue(id, out var p)) return null;
+        ProblemData? p;
+        lock (_dataLock)
+        {
+            if (!_problemsMap.TryGetValue(id, out p)) return null;
+        }
         return new ProblemDetailDto
         {
             Id = p.Id,
@@ -266,7 +320,7 @@ public sealed class JudgeEngine
             GppVersion = gppVer,
             MsvcAvailable = msvc.Available,
             MsvcVersion = msvc.Version,
-            ProblemCount = _problems.Count
+            ProblemCount = GetProblemCount()
         };
     }
 
@@ -294,8 +348,12 @@ public sealed class JudgeEngine
 
     public SubmitResultDto Submit(string problemId, string language, string code)
     {
-        if (!_problemsMap.TryGetValue(problemId, out var prob))
-            throw new KeyNotFoundException($"找不到題目 {problemId}");
+        ProblemData? prob;
+        lock (_dataLock)
+        {
+            if (!_problemsMap.TryGetValue(problemId, out prob))
+                throw new KeyNotFoundException($"找不到題目 {problemId}");
+        }
         return JudgeCases(language, code, prob.Testcases, prob.TimeLimitSec);
     }
 

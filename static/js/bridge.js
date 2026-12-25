@@ -76,6 +76,9 @@ window.Bridge = (() => {
     disconnectCloud: () => call("cloud_disconnect"),
     cloudPull: () => call("cloud_pull"),
     cloudPush: (content) => call("cloud_push", { content }),
+    getContentStatus: () => call("content_status"),
+    checkContentUpdate: (force = false) => call("content_check_update", { force: Boolean(force) }),
+    resetContentCache: () => call("content_reset_cache"),
     openUrl: (url) => call("open_url", { url }).catch(() => { window.open(url, "_blank"); }),
     setTheme: (theme) => call("set_theme", { theme })
   };

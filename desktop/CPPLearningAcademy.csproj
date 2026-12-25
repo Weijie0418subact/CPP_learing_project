@@ -8,7 +8,7 @@
     <AssemblyName>CPPLearningAcademy</AssemblyName>
     <RootNamespace>CPPLearningAcademy</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Authors>Weijie0418subact</Authors>
     <Product>Amber C++ Learning Academy</Product>
     <Description>琥珀書房・C++ 循序漸進 72 題互動學院</Description>
