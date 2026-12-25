@@ -56,19 +56,24 @@ window.JudgeUI = (() => {
             <select class="unit-select" id="jUnitFilter">
               <option value="ALL">全部單元（${problems.length} 題）</option>
               <option value="unit0">Unit 0 零基礎與商餘 (4)</option>
-              <option value="unit1">Unit 1 判斷迴圈與因數 (7)</option>
-              <option value="unit2">Unit 2 格式化/二進位/亂數 (8)</option>
-              <option value="unit3">Unit 3 字元與字串處理 (11)</option>
+              <option value="unit1">Unit 1 判斷迴圈與因數 (9)</option>
+              <option value="unit2">Unit 2 格式化/二進位/亂數 (9)</option>
+              <option value="unit3">Unit 3 字元與字串處理 (13)</option>
               <option value="unit4">Unit 4 自訂函式與多載 (8)</option>
               <option value="unit5">Unit 5 傳值/參考/指標 (8)</option>
-              <option value="unit6">Unit 6 vector 基礎與迭代 (8)</option>
+              <option value="unit6">Unit 6 vector 基礎與迭代 (9)</option>
               <option value="unit7">Unit 7 vector 排序與容量 (8)</option>
               <option value="unit8">Unit 8 指標走訪與雙指標 (4)</option>
-              <option value="unit9">Unit 9 STL 進階與綜合 (6)</option>
+              <option value="unit9">Unit 9 STL 進階與綜合 (7)</option>
+              <option value="unit10">Unit 10 高精度大數運算 (2)</option>
+              <option value="unit11">Unit 11 Cantor 階乘排列 (1)</option>
               <option value="src:CPC17.5-CCEB-1111">來源：CPC17.5-CCEB-1111 (20)</option>
               <option value="src:CPC13-自訂函數，傳情銘心">來源：CPC13 自訂函數 (14)</option>
               <option value="src:CPC14-向量容器，一維陣列">來源：CPC14 向量容器 (20)</option>
               <option value="src:CPC17.5-CCEB-1312">來源：CPC17.5-CCEB-1312 (18)</option>
+              <option value="src:CPC17.5-CCEB-1501">來源：CPC17.5-CCEB-1501 (4)</option>
+              <option value="src:CPC17.5-CCEB-1601">來源：CPC17.5-CCEB-1601 (2)</option>
+              <option value="src:CPC17.5-CCEB-1701">來源：CPC17.5-CCEB-1701 (4)</option>
             </select>
           </div>
           <div class="problem-items" id="jProblemItems"></div>

@@ -5114,5 +5114,705 @@
         "is_sample": false
       }
     ]
+  },
+  {
+    "id": "1501-B03",
+    "unit": "CPC17.5-CCEB-1501",
+    "course_unit_id": "unit2",
+    "source_file": "CCEB-1501",
+    "title": "十六乘表",
+    "difficulty": "基礎",
+    "tags": [
+      "十六進位",
+      "iomanip",
+      "巢狀迴圈"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "formatPreviewViz",
+    "statement": "先輸出大寫 **1~F 十六進位乘法表**（每欄靠右對齊寬度 3，首欄不補前導空白），接著連續讀入兩個十六進位整數，輸出它們的十六進位乘積（大寫）。",
+    "input_spec": "多筆測資直到 EOF，每行兩個十六進位整數 a b。",
+    "output_spec": "先印出 15×15 十六進位乘法表，再針對每組測資輸出一行大寫十六進位乘積。",
+    "note": "使用 `cin >> hex >> a >> b` 可直接讀入十六進位整數；輸出時配合 `uppercase << hex` 與 `setw(3)` 即可。",
+    "syntax_tools": [
+      {
+        "code": "cin >> hex >> a >> b;",
+        "desc": "以十六進位讀取整數"
+      },
+      {
+        "code": "cout << uppercase << hex << setw(3)",
+        "desc": "輸出大寫十六進位並靠右對齊"
+      }
+    ],
+    "hints": [
+      "先用雙層 1..15 迴圈輸出乘法表，j == 1 時不加 setw(3)。",
+      "使用 unsigned long long 讀入避免溢位。",
+      "輸出乘積前確認仍處於 uppercase + hex 模式。"
+    ],
+    "starter_code": "#include <iomanip>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    // TODO: 輸出 1~F 十六進位乘法表並計算輸入乘積\n    return 0;\n}\n",
+    "reference_code": "#include <iomanip>\n#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    for (int i = 1; i <= 15; ++i) {\n        for (int j = 1; j <= 15; ++j) {\n            if (j == 1) cout << uppercase << hex << (i * j);\n            else cout << setw(3) << uppercase << hex << (i * j);\n        }\n        cout << \"\\n\";\n    }\n    unsigned long long a, b;\n    while (cin >> hex >> a >> b) {\n        cout << uppercase << hex << (a * b) << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "40D 7\n5E0 69\n8F 709\n",
+        "output": "1  2  3  4  5  6  7  8  9  A  B  C  D  E  F\n2  4  6  8  A  C  E 10 12 14 16 18 1A 1C 1E\n3  6  9  C  F 12 15 18 1B 1E 21 24 27 2A 2D\n4  8  C 10 14 18 1C 20 24 28 2C 30 34 38 3C\n5  A  F 14 19 1E 23 28 2D 32 37 3C 41 46 4B\n6  C 12 18 1E 24 2A 30 36 3C 42 48 4E 54 5A\n7  E 15 1C 23 2A 31 38 3F 46 4D 54 5B 62 69\n8 10 18 20 28 30 38 40 48 50 58 60 68 70 78\n9 12 1B 24 2D 36 3F 48 51 5A 63 6C 75 7E 87\nA 14 1E 28 32 3C 46 50 5A 64 6E 78 82 8C 96\nB 16 21 2C 37 42 4D 58 63 6E 79 84 8F 9A A5\nC 18 24 30 3C 48 54 60 6C 78 84 90 9C A8 B4\nD 1A 27 34 41 4E 5B 68 75 82 8F 9C A9 B6 C3\nE 1C 2A 38 46 54 62 70 7E 8C 9A A8 B6 C4 D2\nF 1E 2D 3C 4B 5A 69 78 87 96 A5 B4 C3 D2 E1\n1C5B\n268E0\n3EE07\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "40D 7\n5E0 69\n8F 709\n",
+        "output": "1  2  3  4  5  6  7  8  9  A  B  C  D  E  F\n2  4  6  8  A  C  E 10 12 14 16 18 1A 1C 1E\n3  6  9  C  F 12 15 18 1B 1E 21 24 27 2A 2D\n4  8  C 10 14 18 1C 20 24 28 2C 30 34 38 3C\n5  A  F 14 19 1E 23 28 2D 32 37 3C 41 46 4B\n6  C 12 18 1E 24 2A 30 36 3C 42 48 4E 54 5A\n7  E 15 1C 23 2A 31 38 3F 46 4D 54 5B 62 69\n8 10 18 20 28 30 38 40 48 50 58 60 68 70 78\n9 12 1B 24 2D 36 3F 48 51 5A 63 6C 75 7E 87\nA 14 1E 28 32 3C 46 50 5A 64 6E 78 82 8C 96\nB 16 21 2C 37 42 4D 58 63 6E 79 84 8F 9A A5\nC 18 24 30 3C 48 54 60 6C 78 84 90 9C A8 B4\nD 1A 27 34 41 4E 5B 68 75 82 8F 9C A9 B6 C3\nE 1C 2A 38 46 54 62 70 7E 8C 9A A8 B6 C4 D2\nF 1E 2D 3C 4B 5A 69 78 87 96 A5 B4 C3 D2 E1\n1C5B\n268E0\n3EE07\n",
+        "is_sample": true
+      },
+      {
+        "input": "A B\nF F\n10 10\n",
+        "output": "1  2  3  4  5  6  7  8  9  A  B  C  D  E  F\n2  4  6  8  A  C  E 10 12 14 16 18 1A 1C 1E\n3  6  9  C  F 12 15 18 1B 1E 21 24 27 2A 2D\n4  8  C 10 14 18 1C 20 24 28 2C 30 34 38 3C\n5  A  F 14 19 1E 23 28 2D 32 37 3C 41 46 4B\n6  C 12 18 1E 24 2A 30 36 3C 42 48 4E 54 5A\n7  E 15 1C 23 2A 31 38 3F 46 4D 54 5B 62 69\n8 10 18 20 28 30 38 40 48 50 58 60 68 70 78\n9 12 1B 24 2D 36 3F 48 51 5A 63 6C 75 7E 87\nA 14 1E 28 32 3C 46 50 5A 64 6E 78 82 8C 96\nB 16 21 2C 37 42 4D 58 63 6E 79 84 8F 9A A5\nC 18 24 30 3C 48 54 60 6C 78 84 90 9C A8 B4\nD 1A 27 34 41 4E 5B 68 75 82 8F 9C A9 B6 C3\nE 1C 2A 38 46 54 62 70 7E 8C 9A A8 B6 C4 D2\nF 1E 2D 3C 4B 5A 69 78 87 96 A5 B4 C3 D2 E1\n6E\nE1\n100\n",
+        "is_sample": false
+      },
+      {
+        "input": "123 456\nFFF 2\n",
+        "output": "1  2  3  4  5  6  7  8  9  A  B  C  D  E  F\n2  4  6  8  A  C  E 10 12 14 16 18 1A 1C 1E\n3  6  9  C  F 12 15 18 1B 1E 21 24 27 2A 2D\n4  8  C 10 14 18 1C 20 24 28 2C 30 34 38 3C\n5  A  F 14 19 1E 23 28 2D 32 37 3C 41 46 4B\n6  C 12 18 1E 24 2A 30 36 3C 42 48 4E 54 5A\n7  E 15 1C 23 2A 31 38 3F 46 4D 54 5B 62 69\n8 10 18 20 28 30 38 40 48 50 58 60 68 70 78\n9 12 1B 24 2D 36 3F 48 51 5A 63 6C 75 7E 87\nA 14 1E 28 32 3C 46 50 5A 64 6E 78 82 8C 96\nB 16 21 2C 37 42 4D 58 63 6E 79 84 8F 9A A5\nC 18 24 30 3C 48 54 60 6C 78 84 90 9C A8 B4\nD 1A 27 34 41 4E 5B 68 75 82 8F 9C A9 B6 C3\nE 1C 2A 38 46 54 62 70 7E 8C 9A A8 B6 C4 D2\nF 1E 2D 3C 4B 5A 69 78 87 96 A5 B4 C3 D2 E1\n4EDC2\n1FFE\n",
+        "is_sample": false
+      },
+      {
+        "input": "1 1\nDEAD 2\n",
+        "output": "1  2  3  4  5  6  7  8  9  A  B  C  D  E  F\n2  4  6  8  A  C  E 10 12 14 16 18 1A 1C 1E\n3  6  9  C  F 12 15 18 1B 1E 21 24 27 2A 2D\n4  8  C 10 14 18 1C 20 24 28 2C 30 34 38 3C\n5  A  F 14 19 1E 23 28 2D 32 37 3C 41 46 4B\n6  C 12 18 1E 24 2A 30 36 3C 42 48 4E 54 5A\n7  E 15 1C 23 2A 31 38 3F 46 4D 54 5B 62 69\n8 10 18 20 28 30 38 40 48 50 58 60 68 70 78\n9 12 1B 24 2D 36 3F 48 51 5A 63 6C 75 7E 87\nA 14 1E 28 32 3C 46 50 5A 64 6E 78 82 8C 96\nB 16 21 2C 37 42 4D 58 63 6E 79 84 8F 9A A5\nC 18 24 30 3C 48 54 60 6C 78 84 90 9C A8 B4\nD 1A 27 34 41 4E 5B 68 75 82 8F 9C A9 B6 C3\nE 1C 2A 38 46 54 62 70 7E 8C 9A A8 B6 C4 D2\nF 1E 2D 3C 4B 5A 69 78 87 96 A5 B4 C3 D2 E1\n1\n1BD5A\n",
+        "is_sample": false
+      },
+      {
+        "input": "7F 7F\nABC 12\n",
+        "output": "1  2  3  4  5  6  7  8  9  A  B  C  D  E  F\n2  4  6  8  A  C  E 10 12 14 16 18 1A 1C 1E\n3  6  9  C  F 12 15 18 1B 1E 21 24 27 2A 2D\n4  8  C 10 14 18 1C 20 24 28 2C 30 34 38 3C\n5  A  F 14 19 1E 23 28 2D 32 37 3C 41 46 4B\n6  C 12 18 1E 24 2A 30 36 3C 42 48 4E 54 5A\n7  E 15 1C 23 2A 31 38 3F 46 4D 54 5B 62 69\n8 10 18 20 28 30 38 40 48 50 58 60 68 70 78\n9 12 1B 24 2D 36 3F 48 51 5A 63 6C 75 7E 87\nA 14 1E 28 32 3C 46 50 5A 64 6E 78 82 8C 96\nB 16 21 2C 37 42 4D 58 63 6E 79 84 8F 9A A5\nC 18 24 30 3C 48 54 60 6C 78 84 90 9C A8 B4\nD 1A 27 34 41 4E 5B 68 75 82 8F 9C A9 B6 C3\nE 1C 2A 38 46 54 62 70 7E 8C 9A A8 B6 C4 D2\nF 1E 2D 3C 4B 5A 69 78 87 96 A5 B4 C3 D2 E1\n3F01\nC138\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1501-B04",
+    "unit": "CPC17.5-CCEB-1501",
+    "course_unit_id": "unit6",
+    "source_file": "CCEB-1501",
+    "title": "乾坤兩極",
+    "difficulty": "基礎",
+    "tags": [
+      "vector",
+      "stringstream",
+      "最大值/最小值"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "vectorOpsViz",
+    "statement": "連續輸入多行資料，每行包含不定個數的整數。針對每一行找出最大值 `M` 與最小值 `m`，並依格式輸出 `M=<max> m=<min>:<原數列>`。",
+    "input_spec": "多行測資直到 EOF，每行有若干個以空白分隔的整數。",
+    "output_spec": "每行輸出 `M=<最大值> m=<最小值>:<以單一空白分隔的整數>`。",
+    "note": "搭配 `getline(cin, line)` 與 `istringstream` 可輕鬆切開每行不定個數的整數。",
+    "syntax_tools": [
+      {
+        "code": "istringstream iss(line);",
+        "desc": "將整行字串轉成可連續 >> 的輸入流"
+      },
+      {
+        "code": "*max_element(v.begin(), v.end())",
+        "desc": "一鍵取得容器最大值"
+      }
+    ],
+    "hints": [
+      "用 getline 逐行讀入。",
+      "以 istringstream 依序 push_back 進 vector。",
+      "記得 `:` 後面緊接第一個數字，沒有空白。"
+    ],
+    "starter_code": "#include <algorithm>\n#include <iostream>\n#include <sstream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    // TODO: 使用 getline + istringstream 處理每行不定個數整數\n    return 0;\n}\n",
+    "reference_code": "#include <algorithm>\n#include <iostream>\n#include <sstream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string line;\n    while (getline(cin, line)) {\n        if (!line.empty() && line.back() == '\\r') line.pop_back();\n        istringstream iss(line);\n        vector<long long> vals;\n        long long x;\n        while (iss >> x) vals.push_back(x);\n        if (vals.empty()) continue;\n        long long mx = *max_element(vals.begin(), vals.end());\n        long long mn = *min_element(vals.begin(), vals.end());\n        cout << \"M=\" << mx << \" m=\" << mn << \":\";\n        for (size_t i = 0; i < vals.size(); ++i) {\n            if (i > 0) cout << \" \";\n            cout << vals[i];\n        }\n        cout << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "57 85 82 69 85 17 91 72 97 45 84 70 10 37 60\n68 55 22 87 92 40 69 68 63 53 94 60 79 46\n53 87 75 43 67 34 18 60\n",
+        "output": "M=97 m=10:57 85 82 69 85 17 91 72 97 45 84 70 10 37 60\nM=94 m=22:68 55 22 87 92 40 69 68 63 53 94 60 79 46\nM=87 m=18:53 87 75 43 67 34 18 60\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "57 85 82 69 85 17 91 72 97 45 84 70 10 37 60\n68 55 22 87 92 40 69 68 63 53 94 60 79 46\n53 87 75 43 67 34 18 60\n",
+        "output": "M=97 m=10:57 85 82 69 85 17 91 72 97 45 84 70 10 37 60\nM=94 m=22:68 55 22 87 92 40 69 68 63 53 94 60 79 46\nM=87 m=18:53 87 75 43 67 34 18 60\n",
+        "is_sample": true
+      },
+      {
+        "input": "10 20 30\n99\n",
+        "output": "M=30 m=10:10 20 30\nM=99 m=99:99\n",
+        "is_sample": false
+      },
+      {
+        "input": "100 1 50 25 75\n",
+        "output": "M=100 m=1:100 1 50 25 75\n",
+        "is_sample": false
+      },
+      {
+        "input": "42 42 42 42\n",
+        "output": "M=42 m=42:42 42 42 42\n",
+        "is_sample": false
+      },
+      {
+        "input": "12 98 34 76 55 11 88 23 67\n",
+        "output": "M=98 m=11:12 98 34 76 55 11 88 23 67\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1501-B06",
+    "unit": "CPC17.5-CCEB-1501",
+    "course_unit_id": "unit1",
+    "source_file": "CCEB-1501",
+    "title": "因數分解",
+    "difficulty": "基礎",
+    "tags": [
+      "質因數分解",
+      "迴圈",
+      "數學"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "loopFactorViz",
+    "statement": "連續輸入一個正整數 `n`，請輸出它的質因數分解式（由小到大以 `*` 連接，如 `12` → `2*2*3`）。",
+    "input_spec": "多筆測資直到 EOF，每行一個正整數 n。",
+    "output_spec": "每行輸出 n 的質因數分解乘積式。",
+    "note": "試除到 `d * d <= n` 即可！若迴圈結束後 `n > 1`，代表剩下的 `n` 本身就是最大質因數。",
+    "syntax_tools": [
+      {
+        "code": "for (long long d = 2; d * d <= n; ++d)",
+        "desc": "只須枚舉到 √n 即可大幅加速"
+      },
+      {
+        "code": "while (n % d == 0) { n /= d; }",
+        "desc": "連續除盡同一個質因數"
+      }
+    ],
+    "hints": [
+      "用 bool first 控制要不要先印 '*'。",
+      "內層用 while (n % d == 0) 除盡每個 d。",
+      "別忘了迴圈後檢查 if (n > 1) 輸出最後的大質因數！"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    long long n;\n    while (cin >> n) {\n        // TODO: 輸出 n 的質因數分解式\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    long long n;\n    while (cin >> n) {\n        if (n <= 1) {\n            cout << n << \"\\n\";\n            continue;\n        }\n        bool first = true;\n        for (long long d = 2; d * d <= n; ++d) {\n            while (n % d == 0) {\n                if (!first) cout << \"*\";\n                cout << d;\n                first = false;\n                n /= d;\n            }\n        }\n        if (n > 1) {\n            if (!first) cout << \"*\";\n            cout << n;\n        }\n        cout << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "12\n36\n72\n99\n",
+        "output": "2*2*3\n2*2*3*3\n2*2*2*3*3\n3*3*11\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "12\n36\n72\n99\n",
+        "output": "2*2*3\n2*2*3*3\n2*2*2*3*3\n3*3*11\n",
+        "is_sample": true
+      },
+      {
+        "input": "2\n13\n97\n1000000007\n",
+        "output": "2\n13\n97\n1000000007\n",
+        "is_sample": false
+      },
+      {
+        "input": "100\n210\n1024\n",
+        "output": "2*2*5*5\n2*3*5*7\n2*2*2*2*2*2*2*2*2*2\n",
+        "is_sample": false
+      },
+      {
+        "input": "99991\n123456\n",
+        "output": "99991\n2*2*2*2*2*2*3*643\n",
+        "is_sample": false
+      },
+      {
+        "input": "1\n60\n999999\n",
+        "output": "1\n2*2*3*5\n3*3*3*7*11*13*37\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1501-B10",
+    "unit": "CPC17.5-CCEB-1501",
+    "course_unit_id": "unit10",
+    "source_file": "CCEB-1501",
+    "title": "長數相加",
+    "difficulty": "進階",
+    "tags": [
+      "高精度",
+      "大數加法",
+      "字串"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "bigIntAddViz",
+    "statement": "連續輸入兩個超長非負整數（位數可超過 `long long` 上限），請輸出它們的精確和。",
+    "input_spec": "多筆測資直到 EOF，每行兩個非負整數字串 a b。",
+    "output_spec": "每行輸出 a + b 的十進位精確和。",
+    "note": "將兩個數字當成 `string` 讀入，從最右邊個位數開始逐位相加並維護進位 `carry`，最後反轉字串並去除多餘前導零。",
+    "syntax_tools": [
+      {
+        "code": "while (i >= 0 || j >= 0 || carry)",
+        "desc": "直式加法標準終止條件"
+      },
+      {
+        "code": "reverse(res.begin(), res.end());",
+        "desc": "低位往高位推入後再反轉"
+      }
+    ],
+    "hints": [
+      "不可使用 int 或 long long 讀入。",
+      "記得處理最後仍殘留 carry == 1 的情況。",
+      "去除前導零時若全為 0 要保留一個 '0'。"
+    ],
+    "starter_code": "#include <algorithm>\n#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string a, b;\n    while (cin >> a >> b) {\n        // TODO: 實作字串大數加法\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <algorithm>\n#include <iostream>\n#include <string>\nusing namespace std;\n\nstring addBig(const string &a, const string &b) {\n    string res;\n    int i = (int)a.size() - 1, j = (int)b.size() - 1, carry = 0;\n    while (i >= 0 || j >= 0 || carry > 0) {\n        int s = carry;\n        if (i >= 0) s += a[i--] - '0';\n        if (j >= 0) s += b[j--] - '0';\n        res.push_back(char('0' + (s % 10)));\n        carry = s / 10;\n    }\n    reverse(res.begin(), res.end());\n    size_t pos = res.find_first_not_of('0');\n    return pos == string::npos ? \"0\" : res.substr(pos);\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string a, b;\n    while (cin >> a >> b) {\n        cout << addBig(a, b) << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "731548118 625263381\n561596273119586316944637 997994885838488213712637\n915387962331758465257445 174839642126124948415712\n0 0\n",
+        "output": "1356811499\n1559591158958074530657274\n1090227604457883413673157\n0\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "731548118 625263381\n561596273119586316944637 997994885838488213712637\n915387962331758465257445 174839642126124948415712\n0 0\n",
+        "output": "1356811499\n1559591158958074530657274\n1090227604457883413673157\n0\n",
+        "is_sample": true
+      },
+      {
+        "input": "99999999999999999999999999999 1\n",
+        "output": "100000000000000000000000000000\n",
+        "is_sample": false
+      },
+      {
+        "input": "123456789012345678901234567890 987654321098765432109876543210\n",
+        "output": "1111111110111111111011111111100\n",
+        "is_sample": false
+      },
+      {
+        "input": "0 12345\n",
+        "output": "12345\n",
+        "is_sample": false
+      },
+      {
+        "input": "5000000000000000000000000000000000000000 5000000000000000000000000000000000000000\n",
+        "output": "10000000000000000000000000000000000000000\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1601-B07",
+    "unit": "CPC17.5-CCEB-1601",
+    "course_unit_id": "unit9",
+    "source_file": "CCEB-1601",
+    "title": "2A2B猜數字遊戲",
+    "difficulty": "基礎",
+    "tags": [
+      "字串比對",
+      "遊戲模擬",
+      "狀態控制"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "stringOpsViz",
+    "statement": "第一行是 4 位不重複答案（1~9），接下來有多行猜測。若位置與數字皆正確記為 `1A`，數字存在但位置不同記為 `1B`。若完全相符輸出 `恭喜你，答對了!` 並**立即結束**（後續猜測不再處理）。",
+    "input_spec": "第一行為 4 位答案字串，之後每行為一次猜測字串。",
+    "output_spec": "依序輸出 `xAyB`，命中答案時輸出 `恭喜你，答對了!` 並停止。",
+    "note": "因為題目保證 4 個數字不重複，只要比較 `guess[i] == ans[i]`（A）或 `ans.find(guess[i]) != string::npos`（B）即可。",
+    "syntax_tools": [
+      {
+        "code": "ans.find(guess[i]) != string::npos",
+        "desc": "判斷字元是否存在於答案中"
+      },
+      {
+        "code": "if (guess == ans) { ... break; }",
+        "desc": "答對後立刻結束不再處理後續輸入"
+      }
+    ],
+    "hints": [
+      "先讀入答案 ans，再用 while (cin >> guess) 讀取猜測。",
+      "若 guess == ans 直接輸出恭喜訊息並 break。",
+      "否則分別計算 A 與 B 並輸出 A << \"A\" << B << \"B\"。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string ans, guess;\n    cin >> ans;\n    while (cin >> guess) {\n        // TODO: 計算 2A2B\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string ans, guess;\n    if (!(cin >> ans)) return 0;\n    while (cin >> guess) {\n        if (guess == ans) {\n            cout << \"恭喜你，答對了!\\n\";\n            break;\n        }\n        int A = 0, B = 0;\n        for (int i = 0; i < (int)guess.size() && i < (int)ans.size(); ++i) {\n            if (guess[i] == ans[i]) A++;\n            else if (ans.find(guess[i]) != string::npos) B++;\n        }\n        cout << A << \"A\" << B << \"B\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "1234\n4321\n5678\n1234\n5423\n",
+        "output": "0A4B\n0A0B\n恭喜你，答對了!\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "1234\n4321\n5678\n1234\n5423\n",
+        "output": "0A4B\n0A0B\n恭喜你，答對了!\n",
+        "is_sample": true
+      },
+      {
+        "input": "9876\n1234\n6789\n9867\n9876\n1111\n",
+        "output": "0A0B\n0A4B\n2A2B\n恭喜你，答對了!\n",
+        "is_sample": false
+      },
+      {
+        "input": "5291\n5291\n1234\n",
+        "output": "恭喜你，答對了!\n",
+        "is_sample": false
+      },
+      {
+        "input": "3748\n8743\n3478\n1256\n3748\n",
+        "output": "2A2B\n2A2B\n0A0B\n恭喜你，答對了!\n",
+        "is_sample": false
+      },
+      {
+        "input": "1928\n1982\n9128\n5673\n1928\n",
+        "output": "2A2B\n2A2B\n0A0B\n恭喜你，答對了!\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1601-B10",
+    "unit": "CPC17.5-CCEB-1601",
+    "course_unit_id": "unit11",
+    "source_file": "CCEB-1601",
+    "title": "第K重排",
+    "difficulty": "進階",
+    "tags": [
+      "Cantor 展開",
+      "排列組合",
+      "階乘進位"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "cantorPermViz",
+    "statement": "將 `1 ~ N` 的所有 `N!` 種排列依字典順序編號（第 1 號為 `1 2 ... N`）。輸入 `N`（`1 ≤ N ≤ 18`）與 `K`（`1 ≤ K ≤ N!`），請直接求出第 `K` 個排列。",
+    "input_spec": "多筆測資直到 EOF，每行兩個正整數 N K。",
+    "output_spec": "每行輸出字典序第 K 個排列，數字之間以單一空白分隔。",
+    "note": "使用 **Cantor 展開（階乘進位系統）**：先將 `k = K - 1` 轉為 0-based，每一輪以 `idx = k / (i-1)!` 從剩餘候選池取出數字並更新 `k %= (i-1)!`。",
+    "syntax_tools": [
+      {
+        "code": "long long fact[21];",
+        "desc": "18! 約 6.4×10^15，必須使用 long long"
+      },
+      {
+        "code": "pool.erase(pool.begin() + idx);",
+        "desc": "取出第 idx 個未使用的最小數字"
+      }
+    ],
+    "hints": [
+      "18! 超過 int 範圍，階乘表與 K 務必宣告為 long long！",
+      "先把 K 減 1 轉為 0-based 編號。",
+      "每次從剩餘數字池取出 pool[k / fact[i-1]] 並移除它。"
+    ],
+    "starter_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int N;\n    long long K;\n    while (cin >> N >> K) {\n        // TODO: 使用 Cantor 展開求第 K 個排列\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    long long fact[21];\n    fact[0] = 1;\n    for (int i = 1; i <= 20; ++i) fact[i] = fact[i - 1] * i;\n\n    int N;\n    long long K;\n    while (cin >> N >> K) {\n        vector<int> pool;\n        for (int i = 1; i <= N; ++i) pool.push_back(i);\n        long long k = K - 1;\n        for (int i = N; i >= 1; --i) {\n            long long f = fact[i - 1];\n            int idx = (int)(k / f);\n            k %= f;\n            if (i != N) cout << \" \";\n            cout << pool[idx];\n            pool.erase(pool.begin() + idx);\n        }\n        cout << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "3 1\n3 2\n3 3\n3 4\n3 5\n3 6\n",
+        "output": "1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "3 1\n3 2\n3 3\n3 4\n3 5\n3 6\n",
+        "output": "1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 1\n4 12\n4 24\n5 100\n",
+        "output": "1 2 3 4\n2 4 3 1\n4 3 2 1\n5 1 3 4 2\n",
+        "is_sample": false
+      },
+      {
+        "input": "1 1\n2 2\n10 3628800\n",
+        "output": "1\n2 1\n10 9 8 7 6 5 4 3 2 1\n",
+        "is_sample": false
+      },
+      {
+        "input": "12 123456789\n15 9876543210\n",
+        "output": "4 2 1 5 12 7 10 8 11 6 3 9\n1 3 10 11 7 13 2 15 9 4 12 8 14 6 5\n",
+        "is_sample": false
+      },
+      {
+        "input": "18 1\n18 6402373705728000\n18 3201186852864001\n",
+        "output": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18\n18 17 16 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1\n10 1 2 3 4 5 6 7 8 9 11 12 13 14 15 16 17 18\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1701-B08",
+    "unit": "CPC17.5-CCEB-1701",
+    "course_unit_id": "unit1",
+    "source_file": "CCEB-1701",
+    "title": "八卦成圖",
+    "difficulty": "基礎",
+    "tags": [
+      "巢狀迴圈",
+      "圖形輸出",
+      "Unicode 全形字元"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": null,
+    "statement": "輸入一個整數 `n`（`n ≥ 2`），使用全形星號 `＊` 與全形空白 `　` 輸出邊長（頂寬與側高）為 `n` 的空心八邊形。",
+    "input_spec": "多筆測資直到 EOF，每行一個整數 n（2 ≤ n ≤ 20）。",
+    "output_spec": "輸出總高度為 `3n - 2` 列、最寬為 `3n - 2` 字元的空心八邊形（全程統一使用全形 `＊` 與全形空白 `　`）。",
+    "note": "八邊形分成四段：頂邊（1 列）、上半斜邊（`n-2` 列）、中段垂直邊（`n` 列）、下半斜邊與底邊（`n-1` 列）。全形空白為 U+3000 (`\\xE3\\x80\\x80`)，全形星號為 U+FF0A (`\\xEF\\xBC\\x8A`)。",
+    "syntax_tools": [
+      {
+        "code": "const string STAR = \"＊\";",
+        "desc": "UTF-8 全形星號"
+      },
+      {
+        "code": "const string SP = \"　\";",
+        "desc": "UTF-8 全形空白（U+3000）"
+      }
+    ],
+    "hints": [
+      "總列數為 3*n - 2。",
+      "頂底邊：n-1 個空白 + n 個星號。",
+      "中段垂直邊：星號 + (3*n - 4) 個空白 + 星號。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n;\n    while (cin >> n) {\n        // TODO: 輸出寬度 n 的空心八邊形\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nstring rep(const string &s, int cnt) {\n    string res;\n    for (int i = 0; i < cnt; ++i) res += s;\n    return res;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    const string STAR = \"\\xEF\\xBC\\x8A\"; // 全形 ＊\n    const string SP   = \"\\xE3\\x80\\x80\"; // 全形空白 　\n    int n;\n    while (cin >> n) {\n        int totalRows = 3 * n - 2;\n        for (int r = 0; r < totalRows; ++r) {\n            if (r == 0 || r == totalRows - 1) {\n                cout << rep(SP, n - 1) << rep(STAR, n) << \"\\n\";\n            } else if (r < n - 1) {\n                int lead = n - 1 - r;\n                int mid = n + 2 * r - 2;\n                cout << rep(SP, lead) << STAR << rep(SP, mid) << STAR << \"\\n\";\n            } else if (r <= 2 * n - 2) {\n                int mid = 3 * n - 4;\n                cout << STAR << rep(SP, mid) << STAR << \"\\n\";\n            } else {\n                int d = r - (2 * n - 2);\n                int lead = d;\n                int mid = 3 * n - 4 - 2 * d;\n                cout << rep(SP, lead) << STAR << rep(SP, mid) << STAR << \"\\n\";\n            }\n        }\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "2\n3\n",
+        "output": "　＊＊\n＊　　＊\n＊　　＊\n　＊＊\n　　＊＊＊\n　＊　　　＊\n＊　　　　　＊\n＊　　　　　＊\n＊　　　　　＊\n　＊　　　＊\n　　＊＊＊\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "2\n3\n",
+        "output": "　＊＊\n＊　　＊\n＊　　＊\n　＊＊\n　　＊＊＊\n　＊　　　＊\n＊　　　　　＊\n＊　　　　　＊\n＊　　　　　＊\n　＊　　　＊\n　　＊＊＊\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\n",
+        "output": "　　　＊＊＊＊\n　　＊　　　　＊\n　＊　　　　　　＊\n＊　　　　　　　　＊\n＊　　　　　　　　＊\n＊　　　　　　　　＊\n＊　　　　　　　　＊\n　＊　　　　　　＊\n　　＊　　　　＊\n　　　＊＊＊＊\n",
+        "is_sample": false
+      },
+      {
+        "input": "5\n",
+        "output": "　　　　＊＊＊＊＊\n　　　＊　　　　　＊\n　　＊　　　　　　　＊\n　＊　　　　　　　　　＊\n＊　　　　　　　　　　　＊\n＊　　　　　　　　　　　＊\n＊　　　　　　　　　　　＊\n＊　　　　　　　　　　　＊\n＊　　　　　　　　　　　＊\n　＊　　　　　　　　　＊\n　　＊　　　　　　　＊\n　　　＊　　　　　＊\n　　　　＊＊＊＊＊\n",
+        "is_sample": false
+      },
+      {
+        "input": "6\n",
+        "output": "　　　　　＊＊＊＊＊＊\n　　　　＊　　　　　　＊\n　　　＊　　　　　　　　＊\n　　＊　　　　　　　　　　＊\n　＊　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　＊\n　＊　　　　　　　　　　　　＊\n　　＊　　　　　　　　　　＊\n　　　＊　　　　　　　　＊\n　　　　＊　　　　　　＊\n　　　　　＊＊＊＊＊＊\n",
+        "is_sample": false
+      },
+      {
+        "input": "8\n",
+        "output": "　　　　　　　＊＊＊＊＊＊＊＊\n　　　　　　＊　　　　　　　　＊\n　　　　　＊　　　　　　　　　　＊\n　　　　＊　　　　　　　　　　　　＊\n　　　＊　　　　　　　　　　　　　　＊\n　　＊　　　　　　　　　　　　　　　　＊\n　＊　　　　　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　　　　　　　＊\n＊　　　　　　　　　　　　　　　　　　　　＊\n　＊　　　　　　　　　　　　　　　　　　＊\n　　＊　　　　　　　　　　　　　　　　＊\n　　　＊　　　　　　　　　　　　　　＊\n　　　　＊　　　　　　　　　　　　＊\n　　　　　＊　　　　　　　　　　＊\n　　　　　　＊　　　　　　　　＊\n　　　　　　　＊＊＊＊＊＊＊＊\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1701-B13",
+    "unit": "CPC17.5-CCEB-1701",
+    "course_unit_id": "unit3",
+    "source_file": "CCEB-1701",
+    "title": "千位一撇",
+    "difficulty": "基礎",
+    "tags": [
+      "字串處理",
+      "格式化",
+      "大數"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "arrayIndexViz",
+    "statement": "輸入一個可能超過 `long long` 長度的整數，請每隔三位數插入一個半形逗號 `,` 後輸出（例如 `123456789` → `123,456,789`）。",
+    "input_spec": "多筆測資直到 EOF，每行一個整數字串。",
+    "output_spec": "每行輸出加上千分位逗號後的整數。",
+    "note": "若數字位數超過 19 位必須用 `string` 讀入。從左往右走訪到索引 `i` 時，若剩餘位數 `rem = n - 1 - i > 0` 且 `rem % 3 == 0`，就在後面補上 `,`！",
+    "syntax_tools": [
+      {
+        "code": "int rem = n - 1 - i;",
+        "desc": "計算目前字元右邊還剩幾位"
+      },
+      {
+        "code": "if (rem > 0 && rem % 3 == 0) out += ',';",
+        "desc": "剩餘 3 的倍數位就插逗號"
+      }
+    ],
+    "hints": [
+      "用 string 讀入，避免長整數溢位。",
+      "負數可先分離負號 '-' 再對數字部分加逗號。",
+      "檢查最末位 (rem == 0) 不要多加逗號！"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    while (cin >> s) {\n        // TODO: 每三位加入半形逗號 ','\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string s;\n    while (cin >> s) {\n        string neg;\n        if (!s.empty() && s[0] == '-') {\n            neg = \"-\";\n            s = s.substr(1);\n        }\n        int n = (int)s.size();\n        string out;\n        for (int i = 0; i < n; ++i) {\n            out.push_back(s[i]);\n            int rem = n - 1 - i;\n            if (rem > 0 && rem % 3 == 0) out.push_back(',');\n        }\n        cout << neg << out << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "10000000\n123456789\n12345678901234567890123456789\n",
+        "output": "10,000,000\n123,456,789\n12,345,678,901,234,567,890,123,456,789\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "10000000\n123456789\n12345678901234567890123456789\n",
+        "output": "10,000,000\n123,456,789\n12,345,678,901,234,567,890,123,456,789\n",
+        "is_sample": true
+      },
+      {
+        "input": "0\n7\n999\n1000\n",
+        "output": "0\n7\n999\n1,000\n",
+        "is_sample": false
+      },
+      {
+        "input": "123456\n1234567\n12345678\n",
+        "output": "123,456\n1,234,567\n12,345,678\n",
+        "is_sample": false
+      },
+      {
+        "input": "-123456789\n-1000\n",
+        "output": "-123,456,789\n-1,000\n",
+        "is_sample": false
+      },
+      {
+        "input": "98765432109876543210987654321098765\n",
+        "output": "98,765,432,109,876,543,210,987,654,321,098,765\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1701-B15",
+    "unit": "CPC17.5-CCEB-1701",
+    "course_unit_id": "unit3",
+    "source_file": "CCEB-1701",
+    "title": "億載甲子",
+    "difficulty": "基礎",
+    "tags": [
+      "陣列查表",
+      "模運算",
+      "負數安全取模"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "cppTypesViz",
+    "statement": "輸入一個西元年（`y ≥ 0`），請輸出該年對應的**天干地支**紀年（例如 `0` → `庚申`、`1` → `辛酉`、`1800` → `庚申`、`2026` → `丙午`）。",
+    "input_spec": "多筆測資直到 EOF，每行一個非負整數西元年 y。",
+    "output_spec": "每行輸出兩字的天干地支。",
+    "note": "西元 4 年為甲子年（天干索引 0、地支索引 0），因此使用負數安全取模 `((y - 4) % 10 + 10) % 10` 與 `((y - 4) % 12 + 12) % 12` 就能正確處理 `y = 0, 1, 2, 3`！",
+    "syntax_tools": [
+      {
+        "code": "((y - 4) % 10 + 10) % 10",
+        "desc": "負數安全的十天干索引"
+      },
+      {
+        "code": "((y - 4) % 12 + 12) % 12",
+        "desc": "負數安全的十二地支索引"
+      }
+    ],
+    "hints": [
+      "先建立十天干與十二地支兩個 string 陣列。",
+      "注意 y < 4 時 (y - 4) 是負數，C++ 取餘會得負值，務必 +10/+12 再取模！",
+      "用 long long 可支援高達 12 位數的年份。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    const string stem[10] = {\"甲\",\"乙\",\"丙\",\"丁\",\"戊\",\"己\",\"庚\",\"辛\",\"壬\",\"癸\"};\n    const string branch[12] = {\"子\",\"丑\",\"寅\",\"卯\",\"辰\",\"巳\",\"午\",\"未\",\"申\",\"酉\",\"戌\",\"亥\"};\n    long long y;\n    while (cin >> y) {\n        // TODO\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    const string stem[10] = {\"甲\", \"乙\", \"丙\", \"丁\", \"戊\", \"己\", \"庚\", \"辛\", \"壬\", \"癸\"};\n    const string branch[12] = {\"子\", \"丑\", \"寅\", \"卯\", \"辰\", \"巳\", \"午\", \"未\", \"申\", \"酉\", \"戌\", \"亥\"};\n    long long y;\n    while (cin >> y) {\n        int sIdx = (int)(((y - 4) % 10 + 10) % 10);\n        int bIdx = (int)(((y - 4) % 12 + 12) % 12);\n        cout << stem[sIdx] << branch[bIdx] << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "0\n1\n2\n1800\n2026\n",
+        "output": "庚申\n辛酉\n壬戌\n庚申\n丙午\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "0\n1\n2\n1800\n2026\n",
+        "output": "庚申\n辛酉\n壬戌\n庚申\n丙午\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\n1911\n1984\n2000\n",
+        "output": "甲子\n辛亥\n甲子\n庚辰\n",
+        "is_sample": false
+      },
+      {
+        "input": "2024\n2025\n2027\n2064\n",
+        "output": "甲辰\n乙巳\n丁未\n甲申\n",
+        "is_sample": false
+      },
+      {
+        "input": "999999999999\n123456789\n",
+        "output": "己亥\n己巳\n",
+        "is_sample": false
+      },
+      {
+        "input": "3\n60\n1840\n2100\n",
+        "output": "癸亥\n庚申\n庚子\n庚申\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "1701-B18",
+    "unit": "CPC17.5-CCEB-1701",
+    "course_unit_id": "unit10",
+    "source_file": "CCEB-1701",
+    "title": "雙數之和",
+    "difficulty": "進階",
+    "tags": [
+      "高精度",
+      "小數對齊",
+      "字串處理"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "bigIntAddViz",
+    "statement": "連續輸入兩個非負實數（可能是整數或高精度小數，整數與小數各自最多 100 位），請輸出它們的**精確之和**（最簡十進位格式：無多餘前導零與小數尾隨零，若為整數不可輸出小數點）。",
+    "input_spec": "多筆測資直到 EOF，每行兩個非負數 a b。",
+    "output_spec": "每行輸出 a + b 的最簡十進位精確值。",
+    "note": "把每個數字拆成 `整數部分` 與 `小數部分`：小數部分右補 `0` 對齊後從低位相加，產生的進位直接帶入整數部分相加！最後只去除整數前導零與小數尾隨零。",
+    "syntax_tools": [
+      {
+        "code": "af.append(maxF - af.size(), '0');",
+        "desc": "小數部分向右補零對齊"
+      },
+      {
+        "code": "while (!frac.empty() && frac.back() == '0') frac.pop_back();",
+        "desc": "只移除小數部分的尾隨零"
+      }
+    ],
+    "hints": [
+      "若輸入沒有小數點，小數部分視為空字串 \"\"。",
+      "先算小數部分相加，把 carry 直接帶進整數部分相加！",
+      "千萬不要刪到整數部分的 0（例如 12.5 + 7.5 = 20，不是 2）！"
+    ],
+    "starter_code": "#include <algorithm>\n#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string a, b;\n    while (cin >> a >> b) {\n        // TODO: 高精度非負實數相加\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <algorithm>\n#include <iostream>\n#include <string>\nusing namespace std;\n\nvoid splitNum(const string &s, string &ip, string &fp) {\n    size_t dot = s.find('.');\n    if (dot == string::npos) {\n        ip = s;\n        fp = \"\";\n    } else {\n        ip = s.substr(0, dot);\n        fp = s.substr(dot + 1);\n    }\n    if (ip.empty()) ip = \"0\";\n}\n\nstring addDecimal(const string &a, const string &b) {\n    string ai, af, bi, bf;\n    splitNum(a, ai, af);\n    splitNum(b, bi, bf);\n    size_t maxF = max(af.size(), bf.size());\n    af.append(maxF - af.size(), '0');\n    bf.append(maxF - bf.size(), '0');\n\n    string frac(maxF, '0');\n    int carry = 0;\n    for (int i = (int)maxF - 1; i >= 0; --i) {\n        int s = (af[i] - '0') + (bf[i] - '0') + carry;\n        frac[i] = char('0' + (s % 10));\n        carry = s / 10;\n    }\n\n    string intRes;\n    int i = (int)ai.size() - 1, j = (int)bi.size() - 1;\n    while (i >= 0 || j >= 0 || carry > 0) {\n        int s = carry;\n        if (i >= 0) s += ai[i--] - '0';\n        if (j >= 0) s += bi[j--] - '0';\n        intRes.push_back(char('0' + (s % 10)));\n        carry = s / 10;\n    }\n    reverse(intRes.begin(), intRes.end());\n    size_t p = intRes.find_first_not_of('0');\n    intRes = (p == string::npos) ? \"0\" : intRes.substr(p);\n\n    while (!frac.empty() && frac.back() == '0') frac.pop_back();\n    return frac.empty() ? intRes : (intRes + \".\" + frac);\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    string a, b;\n    while (cin >> a >> b) {\n        cout << addDecimal(a, b) << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "12.5 7.5\n0.1234567890123456789 0.8765432109876543211\n12345678901234567890.5 98765432109876543210.25\n100 0.005\n0.0 0\n",
+        "output": "20\n1\n111111111011111111100.75\n100.005\n0\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "12.5 7.5\n0.1234567890123456789 0.8765432109876543211\n12345678901234567890.5 98765432109876543210.25\n100 0.005\n0.0 0\n",
+        "output": "20\n1\n111111111011111111100.75\n100.005\n0\n",
+        "is_sample": true
+      },
+      {
+        "input": "999999999999999999999999999999.999999999999999999999999999999 0.000000000000000000000000000001\n",
+        "output": "1000000000000000000000000000000\n",
+        "is_sample": false
+      },
+      {
+        "input": "0.00000000000000000001 0.00000000000000000002\n1000 2000\n",
+        "output": "0.00000000000000000003\n3000\n",
+        "is_sample": false
+      },
+      {
+        "input": "99.5 0.5\n5.25 4.750\n",
+        "output": "100\n10\n",
+        "is_sample": false
+      },
+      {
+        "input": "123456789012345678901234567890.12345 0.87655\n",
+        "output": "123456789012345678901234567891\n",
+        "is_sample": false
+      }
+    ]
   }
 ]

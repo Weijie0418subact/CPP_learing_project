@@ -21,7 +21,7 @@ public sealed class MainForm : Form
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-    private const string AppVersion = "1.2.1";
+    private const string AppVersion = "1.2.2";
     private readonly string _baseDir;
     private readonly JudgeEngine _engine;
     private readonly CloudSyncService _cloud;
@@ -40,7 +40,7 @@ public sealed class MainForm : Form
         _cloud = new CloudSyncService(dataRoot);
         _contentUpdater = new ContentUpdateService(baseDir, dataRoot, AppVersion, _engine);
 
-        Text = $"Amber C++ Academy — 琥珀書房・C++ 循序漸進 72 題互動學院 v{AppVersion}";
+        Text = $"Amber C++ Academy — 琥珀書房・C++ 循序漸進 82 題互動學院 v{AppVersion}";
         Width = 1400;
         Height = 880;
         MinimumSize = new Size(1024, 660);
@@ -79,7 +79,7 @@ public sealed class MainForm : Form
             var core = _webView.CoreWebView2;
             core.Settings.IsStatusBarEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = true;
-            core.SetVirtualHostNameToFolderMapping("cppacademy.local", Path.Combine(_baseDir, "static"), CoreWebView2HostResourceAccessKind.Allow);
+            core.SetVirtualHostNameToFolderMapping("cppacademy.local", _contentUpdater.GetActiveStaticDir(), CoreWebView2HostResourceAccessKind.Allow);
             core.WebMessageReceived += OnWebMessageReceived;
             _webView.Source = new Uri($"https://cppacademy.local/index.html?v={AppVersion}");
         }
@@ -118,6 +118,21 @@ public sealed class MainForm : Form
             if (action == "curriculum")
             {
                 _webView.CoreWebView2.PostWebMessageAsJson($"{{\"id\":{id},\"ok\":true,\"data\":{_engine.GetCurriculumJson()}}}");
+                return;
+            }
+            if (action == "content_check_update")
+            {
+                bool force = payload.TryGetProperty("force", out var fr) && fr.ValueKind == JsonValueKind.True;
+                object res = await Task.Run(() => _contentUpdater.CheckAndApplyUpdate(force));
+                try { _webView.CoreWebView2.SetVirtualHostNameToFolderMapping("cppacademy.local", _contentUpdater.GetActiveStaticDir(), CoreWebView2HostResourceAccessKind.Allow); } catch { }
+                _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = true, data = res }));
+                return;
+            }
+            if (action == "content_reset_cache")
+            {
+                object res = await Task.Run(() => _contentUpdater.ResetCache());
+                try { _webView.CoreWebView2.SetVirtualHostNameToFolderMapping("cppacademy.local", _contentUpdater.GetActiveStaticDir(), CoreWebView2HostResourceAccessKind.Allow); } catch { }
+                _webView.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, ok = true, data = res }));
                 return;
             }
 

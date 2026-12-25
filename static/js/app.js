@@ -37,11 +37,11 @@
   let activeLabKey = "cppTypesViz";
 
   const VIEW_META = {
-    path: ["循序學習路徑（Unit 0 ~ Unit 9）", "先學觀念與語法、再做微實作，最後挑戰每章對應的實戰題組（共 72 題）"],
+    path: ["循序學習路徑（Unit 0 ~ Unit 11）", "先學觀念與語法、再做微實作，最後挑戰每章對應的實戰題組（共 82 題）"],
     lesson: ["互動微課程", "概念視覺化 → 快問快答 → 語法填空 → 即時 C++ 微實作"],
-    judge: ["72 題實戰評測工作區", "支援搜尋、單元篩選、雙編譯器（g++ / MSVC）與 AC / PE / WA / CE / RE / TLE 診斷"],
-    lab: ["C++ 互動實驗室", "10 套為這 72 題量身打造的動態視覺化教具"],
-    cheatsheet: ["C++ 語法與標準函式庫速查", "涵蓋 72 題會用到的全部標頭檔、語法模板與常見陷阱"],
+    judge: ["82 題實戰評測工作區", "支援搜尋、單元篩選、雙編譯器（g++ / MSVC）與 AC / PE / WA / CE / RE / TLE 診斷"],
+    lab: ["C++ 互動實驗室", "12 套為這 82 題量身打造的動態視覺化教具"],
+    cheatsheet: ["C++ 語法與標準函式庫速查", "涵蓋 82 題會用到的全部標頭檔、語法模板與常見陷阱"],
     mistakes: ["錯題複習本", "自動收錄練習與評測中的失誤，方便考前總複習"]
   };
 
@@ -598,6 +598,11 @@
       const res = await window.Bridge.checkContentUpdate(force);
       if (res && res.status) contentState = res.status;
       if (res && res.updated) {
+        if (res.staticUpdated) {
+          toast(`✨ ${res.message || "介面與動畫教具已熱更新"}，即將重新載入…`);
+          setTimeout(() => window.location.reload(), 1200);
+          return res;
+        }
         await applyHotReloadData();
         toast(`✨ ${res.message || "題庫已完成熱更新！"}`);
       } else if (!silent) {
@@ -779,6 +784,11 @@
       resetBtn.onclick = async () => {
         try {
           const r = await window.Bridge.resetContentCache();
+          if (r && r.staticReset) {
+            toast(`${r.message || "已還原內建題庫與介面"}，即將重新載入…`);
+            setTimeout(() => window.location.reload(), 900);
+            return;
+          }
           if (r && r.status) contentState = r.status;
           await applyHotReloadData();
           toast(r?.message || "已還原內建題庫");

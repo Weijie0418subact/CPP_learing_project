@@ -1,10 +1,10 @@
 {
   "title": "Amber C++ Learning Academy — 琥珀書房・C++ 循序漸進互動學院",
-  "version": "1.0.0",
-  "total_units": 10,
-  "total_lessons": 18,
-  "total_mini_labs": 18,
-  "total_problems": 72,
+  "version": "1.2.2",
+  "total_units": 12,
+  "total_lessons": 20,
+  "total_mini_labs": 20,
+  "total_problems": 82,
   "units": [
     {
       "id": "unit0",
@@ -167,7 +167,9 @@
         "P15",
         "P18",
         "1312-B06A",
-        "1312-B06B"
+        "1312-B06B",
+        "1501-B06",
+        "1701-B08"
       ],
       "nodes": [
         {
@@ -309,7 +311,8 @@
         "1312-B03B",
         "P11",
         "1312-B09",
-        "1312-B10"
+        "1312-B10",
+        "1501-B03"
       ],
       "nodes": [
         {
@@ -437,7 +440,9 @@
         "P19",
         "P20",
         "1312-B07",
-        "1312-B08"
+        "1312-B08",
+        "1701-B13",
+        "1701-B15"
       ],
       "nodes": [
         {
@@ -810,7 +815,8 @@
         "140201A",
         "140201B",
         "140202A",
-        "140202B"
+        "140202B",
+        "1501-B04"
       ],
       "nodes": [
         {
@@ -1112,7 +1118,8 @@
         "1312-B12",
         "1312-B13",
         "1312-B14",
-        "1312-B15"
+        "1312-B15",
+        "1601-B07"
       ],
       "nodes": [
         {
@@ -1163,6 +1170,165 @@
                 {
                   "input": "12345678901234567890\n",
                   "output": "NO\n"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit10",
+      "index": 10,
+      "title": "高精度大數運算（字串直式加減與小數對齊）",
+      "subtitle": "突破 long long 19 位數上限：用 string 從個位數直式進位處理大整數與大數小數",
+      "badge": "UNIT 10・高精度運算",
+      "problem_ids": [
+        "1501-B10",
+        "1701-B18"
+      ],
+      "nodes": [
+        {
+          "id": "u10_l1",
+          "type": "lesson",
+          "title": "10.1 字串大數加法與高精度小數對齊",
+          "subtitle": "carry 進位迴圈、reverse 反轉與小數尾隨零修剪",
+          "xp": 60,
+          "est_min": 7,
+          "visualizer": "bigIntAddViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "突破 64 位元整數上限：直式字串加法",
+              "body": "`long long` 最多只能裝 **19 位數**，而 `double` 最多只有 **15~17 位有效數字**。當題目出現 50~100 位的大整數或小數時：\n1. **改用 `string` 讀入**，每一位都是 `'0' ~ '9'` 字元。\n2. 從最右端索引 `i, j` 往左相加，用 `carry = s / 10` 記錄進位、`(s % 10) + '0'` 存下該位。\n3. 若有小數：先**右補 `'0'` 對齊小數點**，算完小數後的 `carry` 直接帶入整數部分！",
+              "visualizer": "bigIntAddViz",
+              "code_example": "int i = a.size()-1, j = b.size()-1, carry = 0;\nwhile (i >= 0 || j >= 0 || carry > 0) {\n    int s = carry;\n    if (i >= 0) s += a[i--] - '0';\n    if (j >= 0) s += b[j--] - '0';\n    res.push_back(char('0' + s % 10));\n    carry = s / 10;\n}\nreverse(res.begin(), res.end());",
+              "key_points": [
+                "終止條件一定要包含 `|| carry > 0`，否則像 99 + 1 會漏掉最高位的 1！",
+                "小數去除尾隨零時，只能刪小數點後面的 '0'，絕不可誤刪整數部分的 '0'（例如 20.0 → 20）。",
+                "如果結果整數部分全為 '0'，去除前導零後要保留一個 \"0\"。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "計算 `12.5 + 7.5` 的字串高精度加法，去除尾隨零後應輸出什麼？",
+              "options": [
+                "2",
+                "20.",
+                "20",
+                "20.0"
+              ],
+              "answer": 2,
+              "explanation": "小數部分 0.5 + 0.5 = 1.0，進位 1 到整數得 20，小數部分清空後應連同小數點一起移除，且保留整數的 0，得 20。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊字串大數加法的進位與存位公式：",
+              "template": "res.push_back(char('0' + (s {{0}} 10)));\ncarry = s {{1}} 10;",
+              "blanks": [
+                "%",
+                "/"
+              ],
+              "choices": [
+                "%",
+                "/",
+                "*",
+                "-"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：非負大整數相加",
+              "prompt": "讀入兩個超大非負整數 `a b`（最長 100 位），輸出 `a + b`。",
+              "starter_code": "#include <algorithm>\n#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string a, b;\n    cin >> a >> b;\n    // TODO: 從低位到高位直式相加\n    return 0;\n}\n",
+              "reference_code": "#include <algorithm>\n#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string a, b;\n    cin >> a >> b;\n    string res;\n    int i = (int)a.size() - 1, j = (int)b.size() - 1, carry = 0;\n    while (i >= 0 || j >= 0 || carry > 0) {\n        int s = carry;\n        if (i >= 0) s += a[i--] - '0';\n        if (j >= 0) s += b[j--] - '0';\n        res.push_back(char('0' + (s % 10)));\n        carry = s / 10;\n    }\n    reverse(res.begin(), res.end());\n    cout << res << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "99999999999999999999 1\n",
+                  "output": "100000000000000000000\n"
+                },
+                {
+                  "input": "12345678901234567890 10\n",
+                  "output": "12345678901234567900\n"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit11",
+      "index": 11,
+      "title": "排列組合與階乘進位（Cantor 展開）",
+      "subtitle": "不必枚舉 N! 次！用階乘除法在 O(N²) 直接算出字典序第 K 個排列",
+      "badge": "UNIT 11・Cantor 展開",
+      "problem_ids": [
+        "1601-B10"
+      ],
+      "nodes": [
+        {
+          "id": "u11_l1",
+          "type": "lesson",
+          "title": "11.1 階乘進位制與第 K 個排列（K-th Permutation）",
+          "subtitle": "看懂 k = K - 1、idx = k / (i-1)! 與候選池刪除法",
+          "xp": 65,
+          "est_min": 8,
+          "visualizer": "cantorPermViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "為什麼不用跑 18! 次就能秒出答案？",
+              "body": "固定第 1 個數字時，後面 `(N-1)` 個位置共有 **`(N-1)!`** 種排列：\n- 所以字典序第 `K` 個（先轉 0-based：`k = K - 1`）的**首位索引**就是 `idx = k / (N-1)!`！\n- 決定首位後，把它從候選池 `pool` 移除，並令 **`k %= (N-1)!`** 繼續決定下一位，只需要 `N` 輪就搞定！",
+              "visualizer": "cantorPermViz",
+              "code_example": "long long k = K - 1;\nfor (int i = N; i >= 1; --i) {\n    int idx = k / fact[i - 1];\n    k %= fact[i - 1];\n    cout << pool[idx] << (i == 1 ? \"\\n\" : \" \");\n    pool.erase(pool.begin() + idx);\n}",
+              "key_points": [
+                "先把題目 1-based 的 K 轉成 0-based (k = K - 1)，除法才不會差一格。",
+                "18! = 6,402,373,705,728,000，必須用 long long 儲存階乘與 K。",
+                "搭配 vector 候選池 erase 即可保證每次都依字典序選出對應的未使用數字。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "N = 3 時共有 6 種排列，想求第 K = 4 個排列（先令 k = 3），第一位會除以 2! = 2 得到 idx = ?",
+              "options": [
+                "idx = 0（首位選 1）",
+                "idx = 1（首位選 2）",
+                "idx = 2（首位選 3）",
+                "無法確定"
+              ],
+              "answer": 1,
+              "explanation": "k = 4 - 1 = 3，idx = 3 / 2 = 1，從 {1, 2, 3} 選出索引 1 的數字「2」！接著 k = 3 % 2 = 1，最後得 2 3 1? 不對：剩餘 {1, 3}，1 / 1 = 1 選 3？等等：3%2=1 選索引 1 是 3 → 2 3 1！第 4 號確實是 2 3 1（1:123, 2:132, 3:213, 4:231）！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊 Cantor 展開取索引與更新餘數的兩行：",
+              "template": "int idx = k {{0}} fact[i - 1];\nk {{1}} fact[i - 1];",
+              "blanks": [
+                "/",
+                "%="
+              ],
+              "choices": [
+                "/",
+                "%=",
+                "%",
+                "*="
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：計算 N! 階乘表",
+              "prompt": "輸入整數 `N`（`0 ≤ N ≤ 18`），輸出 `N!`（務必使用 `long long`）。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int N;\n    cin >> N;\n    // TODO\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int N;\n    cin >> N;\n    long long ans = 1;\n    for (int i = 2; i <= N; ++i) ans *= i;\n    cout << ans << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "5\n",
+                  "output": "120\n"
+                },
+                {
+                  "input": "18\n",
+                  "output": "6402373705728000\n"
                 }
               ]
             }

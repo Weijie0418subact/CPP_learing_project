@@ -8,6 +8,7 @@ import json
 import mimetypes
 import os
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -19,14 +20,132 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote
 
-APP_VERSION = "1.2.1"
+APP_VERSION = "1.2.2"
 APP_DATA_NAME = "CPPLearningAcademy"
 GIST_FILE_NAME = "amber-cpp-learning-progress.json"
 GIST_DESCRIPTION = "Amber C++ Academy — Cloud Progress Backup (Private)"
 REMOTE_REPO = "Weijie0418subact/CPP_learing_project"
-REMOTE_DATA_BASE = f"https://raw.githubusercontent.com/{REMOTE_REPO}/main/data/"
+REMOTE_RAW_BASE = f"https://raw.githubusercontent.com/{REMOTE_REPO}/main/"
+STATIC_FILES = [
+    "static/index.html",
+    "static/style.css",
+    "static/assets/logo.svg",
+    "static/js/app.js",
+    "static/js/bridge.js",
+    "static/js/editor.js",
+    "static/js/exercises.js",
+    "static/js/judge_ui.js",
+    "static/js/visualizers.js",
+]
 MAC_NATIVE_PROBLEM_IDS = {"P11", "1312-B09", "140401A"}
 MATCH_MODE = "relaxed"  # Matches JudgeEngine.cs trailing-space-tolerant AC + token-level PE
+
+
+def _build_ssl_context():
+    """Build a resilient SSLContext for macOS (handles python.org OpenSSL missing default CA)."""
+    ca_candidates = []
+    try:
+        import certifi  # type: ignore
+        ca_candidates.append(certifi.where())
+    except Exception:
+        pass
+    ca_candidates.extend([
+        "/etc/ssl/cert.pem",
+        "/opt/homebrew/etc/openssl@3/cert.pem",
+        "/usr/local/etc/openssl@3/cert.pem",
+    ])
+    for ca_path in ca_candidates:
+        if ca_path and os.path.isfile(ca_path):
+            try:
+                return ssl.create_default_context(cafile=ca_path)
+            except Exception:
+                pass
+    return ssl.create_default_context()
+
+
+_SSL_CTX = _build_ssl_context()
+
+
+def _is_ssl_cert_error(exc: Exception) -> bool:
+    if isinstance(exc, ssl.SSLError):
+        return True
+    reason = getattr(exc, "reason", None)
+    if isinstance(reason, ssl.SSLError):
+        return True
+    txt = f"{exc} {reason or ''}".upper()
+    return ("CERTIFICATE_VERIFY_FAILED" in txt) or ("SSL" in txt and "VERIFY" in txt) or ("UNABLE TO GET LOCAL ISSUER" in txt)
+
+
+def _curl_request(method: str, url: str, headers: dict, body_bytes=None, timeout: int = 25):
+    """Fallback HTTPS transport using macOS /usr/bin/curl (Security.framework + System Keychain)."""
+    curl_bin = "/usr/bin/curl" if os.path.isfile("/usr/bin/curl") else shutil.which("curl")
+    if not curl_bin:
+        raise ValueError("系統找不到 curl 可用來處理 SSL 憑證備援連線")
+    sep = "__AMBER_CURL_STATUS__"
+    with tempfile.TemporaryDirectory(prefix="amber_curl_") as tmpdir:
+        hdr_path = os.path.join(tmpdir, "headers.txt")
+        body_in_path = None
+        cmd = [
+            curl_bin,
+            "-sS",
+            "-L",
+            "--max-time", str(timeout),
+            "-X", method,
+            "-D", hdr_path,
+            "-w", f"\n{sep}%{http_code}",
+        ]
+        for k, v in (headers or {}).items():
+            cmd.extend(["-H", f"{k}: {v}"])
+        if body_bytes is not None:
+            body_in_path = os.path.join(tmpdir, "req_body.bin")
+            with open(body_in_path, "wb") as bf:
+                bf.write(body_bytes)
+            cmd.extend(["--data-binary", f"@{body_in_path}"])
+        cmd.append(url)
+        proc = subprocess.run(cmd, capture_output=True, timeout=timeout + 5)
+        if proc.returncode != 0:
+            err = proc.stderr.decode("utf-8", errors="replace").strip() or f"curl exit {proc.returncode}"
+            raise ValueError(f"curl 連線失敗：{err}")
+        out_raw = proc.stdout.decode("utf-8", errors="replace")
+        if sep in out_raw:
+            body_text, code_str = out_raw.rsplit(sep, 1)
+            body_text = body_text.rstrip("\r\n")
+            try:
+                status_code = int(code_str.strip())
+            except Exception:
+                status_code = 0
+        else:
+            body_text = out_raw
+            status_code = 200
+        resp_headers = {}
+        if os.path.isfile(hdr_path):
+            with open(hdr_path, "r", encoding="utf-8", errors="replace") as hf:
+                blocks = [b for b in hf.read().replace("\r\n", "\n").split("\n\n") if b.strip()]
+                if blocks:
+                    for line in blocks[-1].split("\n")[1:]:
+                        if ":" in line:
+                            hk, hv = line.split(":", 1)
+                            resp_headers[hk.strip()] = hv.strip()
+        return status_code, resp_headers, body_text
+
+
+def _http_request(method: str, url: str, headers: dict, body_bytes=None, timeout: int = 25):
+    req = urllib.request.Request(url, data=body_bytes, method=method)
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            return resp.status, dict(resp.headers.items()), raw
+    except urllib.error.HTTPError as e:
+        raw = e.read().decode("utf-8", errors="replace") if e.fp else ""
+        return e.code, dict(e.headers.items()) if e.headers else {}, raw
+    except (urllib.error.URLError, ssl.SSLError) as e:
+        if _is_ssl_cert_error(e):
+            return _curl_request(method, url, headers, body_bytes, timeout=timeout)
+        reason = getattr(e, "reason", e)
+        raise ValueError(f"無法連線：{reason}")
+
 
 def resolve_root() -> str:
     here = os.path.dirname(os.path.abspath(__file__))
@@ -46,6 +165,7 @@ os.makedirs(PROGRESS_DIR, exist_ok=True)
 PROGRESS_FILE = os.path.join(PROGRESS_DIR, "progress.json")
 CLOUD_CONFIG_FILE = os.path.join(PROGRESS_DIR, "cloud_sync.json")
 CONTENT_CACHE_DIR = os.path.join(PROGRESS_DIR, "content_cache")
+STATIC_CACHE_DIR = os.path.join(CONTENT_CACHE_DIR, "static")
 CONTENT_META_FILE = os.path.join(CONTENT_CACHE_DIR, "cache_meta.json")
 os.makedirs(CONTENT_CACHE_DIR, exist_ok=True)
 CLOUD_LOCK = threading.Lock()
@@ -61,8 +181,11 @@ ACTIVE_PROBLEMS_SHA = ""
 ACTIVE_CURRICULUM_SHA = ""
 BUNDLED_PROBLEMS_SHA = ""
 BUNDLED_CURRICULUM_SHA = ""
+BUNDLED_STATIC_SHA = {}
+ACTIVE_STATIC_SHA = {}
 BUNDLED_MAC_SPECIAL = {}
 CONTENT_SOURCE = "bundled"
+STATIC_USING_CACHE = False
 
 
 def _sha256_text(text: str) -> str:
@@ -71,10 +194,35 @@ def _sha256_text(text: str) -> str:
 
 
 def _atomic_write_text(path: str, text: str):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     os.replace(tmp, path)
+
+
+def _compute_bundled_static_digest() -> str:
+    lines = [f"{rel}:{BUNDLED_STATIC_SHA.get(rel, '')}" for rel in sorted(STATIC_FILES)]
+    return _sha256_text("\n".join(lines) + "\n")
+
+
+def _has_all_cached_static_files() -> bool:
+    for rel in STATIC_FILES:
+        sub = rel[len("static/"):]
+        if not os.path.isfile(os.path.join(STATIC_CACHE_DIR, sub)):
+            return False
+    return True
+
+
+def _ensure_static_cache_mirrored():
+    for rel in STATIC_FILES:
+        sub = rel[len("static/"):]
+        dst = os.path.join(STATIC_CACHE_DIR, sub)
+        if not os.path.isfile(dst):
+            src = os.path.join(STATIC_DIR, sub)
+            if os.path.isfile(src):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy2(src, dst)
 
 
 def _validate_and_parse_content(prob_raw: str, curr_raw: str):
@@ -154,6 +302,7 @@ def _apply_loaded_content(prob_raw: str, curr_raw: str, source: str):
 
 def _init_content():
     global BUNDLED_PROBLEMS_SHA, BUNDLED_CURRICULUM_SHA, BUNDLED_MAC_SPECIAL
+    global BUNDLED_STATIC_SHA, ACTIVE_STATIC_SHA, STATIC_USING_CACHE
     with open(os.path.join(DATA_DIR, "problems.json"), "r", encoding="utf-8") as f:
         bundled_prob_raw = f.read()
     with open(os.path.join(DATA_DIR, "curriculum.json"), "r", encoding="utf-8") as f:
@@ -168,42 +317,72 @@ def _init_content():
     except Exception:
         pass
 
+    BUNDLED_STATIC_SHA = {}
+    ACTIVE_STATIC_SHA = {}
+    for rel in STATIC_FILES:
+        sub = rel[len("static/"):]
+        full = os.path.join(STATIC_DIR, sub)
+        if os.path.isfile(full):
+            with open(full, "r", encoding="utf-8") as f:
+                sha = _sha256_text(f.read())
+                BUNDLED_STATIC_SHA[rel] = sha
+                ACTIVE_STATIC_SHA[rel] = sha
+    bundled_static_digest = _compute_bundled_static_digest()
+
     _apply_loaded_content(bundled_prob_raw, bundled_curr_raw, "bundled")
+    STATIC_USING_CACHE = False
 
     meta = _load_content_meta()
     cached_prob_path = os.path.join(CONTENT_CACHE_DIR, "problems.json")
     cached_curr_path = os.path.join(CONTENT_CACHE_DIR, "curriculum.json")
     if (
-        meta.get("source") == "cache"
-        and meta.get("appVersion") == APP_VERSION
+        meta.get("appVersion") == APP_VERSION
         and meta.get("bundledProblemsSha256") == BUNDLED_PROBLEMS_SHA
         and meta.get("bundledCurriculumSha256") == BUNDLED_CURRICULUM_SHA
-        and os.path.isfile(cached_prob_path)
-        and os.path.isfile(cached_curr_path)
+        and meta.get("bundledStaticDigest") == bundled_static_digest
     ):
-        try:
-            with open(cached_prob_path, "r", encoding="utf-8") as f:
-                c_prob = f.read()
-            with open(cached_curr_path, "r", encoding="utf-8") as f:
-                c_curr = f.read()
-            _apply_loaded_content(c_prob, c_curr, "cache")
-        except Exception:
-            pass
+        if meta.get("source") == "cache" and os.path.isfile(cached_prob_path) and os.path.isfile(cached_curr_path):
+            try:
+                with open(cached_prob_path, "r", encoding="utf-8") as f:
+                    c_prob = f.read()
+                with open(cached_curr_path, "r", encoding="utf-8") as f:
+                    c_curr = f.read()
+                _apply_loaded_content(c_prob, c_curr, "cache")
+            except Exception:
+                pass
+        if meta.get("staticUsingCache") and _has_all_cached_static_files():
+            STATIC_USING_CACHE = True
+            for rel in STATIC_FILES:
+                sub = rel[len("static/"):]
+                cp = os.path.join(STATIC_CACHE_DIR, sub)
+                if os.path.isfile(cp):
+                    with open(cp, "r", encoding="utf-8") as f:
+                        ACTIVE_STATIC_SHA[rel] = _sha256_text(f.read())
 
 
 _init_content()
 
 
+def _get_active_static_dir() -> str:
+    if STATIC_USING_CACHE and _has_all_cached_static_files():
+        return STATIC_CACHE_DIR
+    return STATIC_DIR
+
+
 def _content_status_obj(meta: dict) -> dict:
     with DATA_LOCK:
+        static_digest = _sha256_text("\n".join(f"{k}:{ACTIVE_STATIC_SHA.get(k, '')}" for k in sorted(STATIC_FILES)))[:8]
         return {
-            "source": CONTENT_SOURCE,
+            "source": "cache" if (CONTENT_SOURCE == "cache" or STATIC_USING_CACHE) else "bundled",
+            "dataSource": CONTENT_SOURCE,
+            "staticSource": "cache" if STATIC_USING_CACHE else "bundled",
             "problemCount": len(PROBLEMS),
             "unitCount": UNIT_COUNT,
             "lastCheckedAt": str(meta.get("lastCheckedAt", "")),
             "lastUpdatedAt": str(meta.get("lastUpdatedAt", "")),
             "problemsHash": ACTIVE_PROBLEMS_SHA[:8],
             "curriculumHash": ACTIVE_CURRICULUM_SHA[:8],
+            "staticHash": static_digest,
             "remoteRepo": REMOTE_REPO,
         }
 
@@ -213,24 +392,25 @@ def content_status() -> dict:
         return _content_status_obj(_load_content_meta())
 
 
-def _fetch_remote_data(filename: str, if_none_match: str = ""):
-    url = REMOTE_DATA_BASE + filename
-    req = urllib.request.Request(url, method="GET")
-    req.add_header("User-Agent", f"AmberCPPAcademy/{APP_VERSION}")
-    req.add_header("Cache-Control", "no-cache")
+def _fetch_remote_file(rel_path: str, if_none_match: str = ""):
+    url = REMOTE_RAW_BASE + rel_path
+    headers = {
+        "User-Agent": f"AmberCPPAcademy/{APP_VERSION}",
+        "Cache-Control": "no-cache",
+    }
     if if_none_match:
-        req.add_header("If-None-Match", if_none_match)
-    try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            raw = resp.read().decode("utf-8")
-            etag = resp.headers.get("ETag") or ""
-            return False, raw, etag
-    except urllib.error.HTTPError as e:
-        if e.code == 304:
-            return True, None, (e.headers.get("ETag") if e.headers else None) or if_none_match
-        raise ValueError(f"遠端伺服器回應 HTTP {e.code}")
-    except urllib.error.URLError as e:
-        raise ValueError(f"無法連線至遠端題庫：{e.reason}")
+        headers["If-None-Match"] = if_none_match
+    status, resp_headers, raw = _http_request("GET", url, headers, None, timeout=15)
+    etag = ""
+    for hk, hv in (resp_headers or {}).items():
+        if hk.lower() == "etag":
+            etag = hv
+            break
+    if status == 304:
+        return True, None, etag or if_none_match
+    if not (200 <= status < 300):
+        raise ValueError(f"遠端伺服器回應 HTTP {status} ({rel_path})")
+    return False, raw, etag
 
 
 def _compute_problem_diff(old_raw: str, new_raw: str):
@@ -255,15 +435,17 @@ def _compute_problem_diff(old_raw: str, new_raw: str):
 
 
 def content_check_update(force: bool = False) -> dict:
+    global STATIC_USING_CACHE
     with CONTENT_LOCK:
         meta = _load_content_meta()
         now_iso = _utc_now_iso()
+        bundled_static_digest = _compute_bundled_static_digest()
         try:
             prob_etag = "" if force else (meta.get("problemsEtag", "") if meta.get("problemsSha256") == ACTIVE_PROBLEMS_SHA else "")
             curr_etag = "" if force else (meta.get("curriculumEtag", "") if meta.get("curriculumSha256") == ACTIVE_CURRICULUM_SHA else "")
 
-            p_not_mod, p_raw, p_new_etag = _fetch_remote_data("problems.json", prob_etag)
-            c_not_mod, c_raw, c_new_etag = _fetch_remote_data("curriculum.json", curr_etag)
+            p_not_mod, p_raw, p_new_etag = _fetch_remote_file("data/problems.json", prob_etag)
+            c_not_mod, c_raw, c_new_etag = _fetch_remote_file("data/curriculum.json", curr_etag)
 
             cand_prob_raw = ACTIVE_PROBLEMS_RAW if p_not_mod else _apply_mac_native_overrides(p_raw)
             cand_curr_raw = CURRICULUM_RAW if c_not_mod else c_raw
@@ -282,20 +464,56 @@ def content_check_update(force: bool = False) -> dict:
                 _atomic_write_text(os.path.join(CONTENT_CACHE_DIR, "problems.json"), cand_prob_raw)
                 _atomic_write_text(os.path.join(CONTENT_CACHE_DIR, "curriculum.json"), cand_curr_raw)
 
-                meta.update({
-                    "appVersion": APP_VERSION,
-                    "bundledProblemsSha256": BUNDLED_PROBLEMS_SHA,
-                    "bundledCurriculumSha256": BUNDLED_CURRICULUM_SHA,
-                    "problemsSha256": cand_prob_sha,
-                    "curriculumSha256": cand_curr_sha,
-                    "problemsEtag": p_new_etag or meta.get("problemsEtag", ""),
-                    "curriculumEtag": c_new_etag or meta.get("curriculumEtag", ""),
-                    "lastCheckedAt": now_iso,
-                    "lastUpdatedAt": now_iso,
-                    "source": "cache",
-                })
-                _save_content_meta(meta)
+            static_etags = meta.get("staticEtags") if isinstance(meta.get("staticEtags"), dict) else {}
+            static_shas = meta.get("staticSha256") if isinstance(meta.get("staticSha256"), dict) else {}
+            updated_static = []
+            pending_static = {}
 
+            for rel in STATIC_FILES:
+                cur_sha = ACTIVE_STATIC_SHA.get(rel, "")
+                etag = "" if force else (static_etags.get(rel, "") if static_shas.get(rel) == cur_sha else "")
+                s_not_mod, s_raw, s_new_etag = _fetch_remote_file(rel, etag)
+                if not s_not_mod and s_raw is not None:
+                    new_sha = _sha256_text(s_raw)
+                    if new_sha != cur_sha:
+                        pending_static[rel] = s_raw
+                        updated_static.append(rel)
+                    static_shas[rel] = new_sha
+                else:
+                    static_shas[rel] = cur_sha
+                if s_new_etag:
+                    static_etags[rel] = s_new_etag
+
+            static_changed = len(updated_static) > 0
+            if static_changed:
+                _ensure_static_cache_mirrored()
+                for rel, body in pending_static.items():
+                    sub = rel[len("static/"):]
+                    _atomic_write_text(os.path.join(STATIC_CACHE_DIR, sub), body)
+                    ACTIVE_STATIC_SHA[rel] = _sha256_text(body)
+                STATIC_USING_CACHE = True
+
+            meta.update({
+                "appVersion": APP_VERSION,
+                "bundledProblemsSha256": BUNDLED_PROBLEMS_SHA,
+                "bundledCurriculumSha256": BUNDLED_CURRICULUM_SHA,
+                "bundledStaticDigest": bundled_static_digest,
+                "problemsSha256": ACTIVE_PROBLEMS_SHA,
+                "curriculumSha256": ACTIVE_CURRICULUM_SHA,
+                "problemsEtag": p_new_etag or meta.get("problemsEtag", ""),
+                "curriculumEtag": c_new_etag or meta.get("curriculumEtag", ""),
+                "staticEtags": static_etags,
+                "staticSha256": static_shas,
+                "lastCheckedAt": now_iso,
+                "source": CONTENT_SOURCE,
+                "staticUsingCache": STATIC_USING_CACHE,
+            })
+            any_updated = probs_changed or curr_changed or static_changed
+            if any_updated:
+                meta["lastUpdatedAt"] = now_iso
+            _save_content_meta(meta)
+
+            if any_updated:
                 parts = []
                 if added:
                     parts.append(f"新增 {len(added)} 題")
@@ -304,47 +522,28 @@ def content_check_update(force: bool = False) -> dict:
                 if removed:
                     parts.append(f"移除 {len(removed)} 題")
                 if curr_changed:
-                    parts.append("課程內容已更新")
+                    parts.append("課程單元已更新")
+                if static_changed:
+                    parts.append(f"介面與動畫檔更新 {len(updated_static)} 項")
                 detail = "、".join(parts) if parts else ("題庫資料已更新" if probs_changed else "內容已更新")
-                return {
-                    "checked": True,
-                    "updated": True,
-                    "offline": False,
-                    "problemsUpdated": probs_changed,
-                    "curriculumUpdated": curr_changed,
-                    "addedIds": added,
-                    "removedIds": removed,
-                    "modifiedIds": modified,
-                    "problemCount": len(PROBLEMS),
-                    "unitCount": UNIT_COUNT,
-                    "message": f"題庫已熱更新（{detail}，共 {len(PROBLEMS)} 題）",
-                    "status": _content_status_obj(meta),
-                }
+                msg = f"已熱更新（{detail}，共 {len(PROBLEMS)} 題）"
+            else:
+                msg = f"題庫、課程與介面已是最新版本（共 {len(PROBLEMS)} 題）"
 
-            meta.update({
-                "appVersion": APP_VERSION,
-                "bundledProblemsSha256": BUNDLED_PROBLEMS_SHA,
-                "bundledCurriculumSha256": BUNDLED_CURRICULUM_SHA,
-                "problemsSha256": ACTIVE_PROBLEMS_SHA,
-                "curriculumSha256": ACTIVE_CURRICULUM_SHA,
-                "problemsEtag": p_new_etag or meta.get("problemsEtag", ""),
-                "curriculumEtag": c_new_etag or meta.get("curriculumEtag", ""),
-                "lastCheckedAt": now_iso,
-                "source": CONTENT_SOURCE,
-            })
-            _save_content_meta(meta)
             return {
                 "checked": True,
-                "updated": False,
+                "updated": any_updated,
                 "offline": False,
-                "problemsUpdated": False,
-                "curriculumUpdated": False,
-                "addedIds": [],
-                "removedIds": [],
-                "modifiedIds": [],
+                "problemsUpdated": probs_changed,
+                "curriculumUpdated": curr_changed,
+                "staticUpdated": static_changed,
+                "updatedStaticFiles": updated_static,
+                "addedIds": added,
+                "removedIds": removed,
+                "modifiedIds": modified,
                 "problemCount": len(PROBLEMS),
                 "unitCount": UNIT_COUNT,
-                "message": f"題庫與課程已是最新版本（共 {len(PROBLEMS)} 題）",
+                "message": msg,
                 "status": _content_status_obj(meta),
             }
         except Exception as exc:
@@ -352,8 +551,9 @@ def content_check_update(force: bool = False) -> dict:
                 "checked": False,
                 "updated": False,
                 "offline": True,
+                "staticUpdated": False,
                 "error": str(exc),
-                "message": f"無法檢查題庫更新：{exc}",
+                "message": f"無法檢查熱更新：{exc}",
                 "problemCount": len(PROBLEMS),
                 "unitCount": UNIT_COUNT,
                 "status": _content_status_obj(meta),
@@ -361,6 +561,7 @@ def content_check_update(force: bool = False) -> dict:
 
 
 def content_reset_cache() -> dict:
+    global STATIC_USING_CACHE
     with CONTENT_LOCK:
         for fname in ("problems.json", "curriculum.json", "cache_meta.json"):
             fpath = os.path.join(CONTENT_CACHE_DIR, fname)
@@ -369,16 +570,25 @@ def content_reset_cache() -> dict:
                     os.remove(fpath)
             except Exception:
                 pass
+        try:
+            if os.path.isdir(STATIC_CACHE_DIR):
+                shutil.rmtree(STATIC_CACHE_DIR)
+        except Exception:
+            pass
         with open(os.path.join(DATA_DIR, "problems.json"), "r", encoding="utf-8") as f:
             b_prob = f.read()
         with open(os.path.join(DATA_DIR, "curriculum.json"), "r", encoding="utf-8") as f:
             b_curr = f.read()
         _apply_loaded_content(b_prob, b_curr, "bundled")
+        ACTIVE_STATIC_SHA.clear()
+        ACTIVE_STATIC_SHA.update(BUNDLED_STATIC_SHA)
+        STATIC_USING_CACHE = False
         return {
             "reset": True,
+            "staticReset": True,
             "problemCount": len(PROBLEMS),
             "unitCount": UNIT_COUNT,
-            "message": f"已還原內建題庫（共 {len(PROBLEMS)} 題）",
+            "message": f"已還原內建題庫與介面（共 {len(PROBLEMS)} 題）",
             "status": _content_status_obj({}),
         }
 
@@ -433,22 +643,18 @@ def _save_cloud_cfg(cfg: dict):
 
 def _gh_request(method: str, url: str, token: str, body_obj=None):
     data = json.dumps(body_obj, ensure_ascii=False).encode("utf-8") if body_obj is not None else None
-    req = urllib.request.Request(url, data=data, method=method)
-    req.add_header("Authorization", f"Bearer {token}")
-    req.add_header("Accept", "application/vnd.github+json")
-    req.add_header("X-GitHub-Api-Version", "2022-11-28")
-    req.add_header("User-Agent", "AmberCPPAcademy/1.2.0")
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": f"AmberCPPAcademy/{APP_VERSION}",
+    }
     if data is not None:
-        req.add_header("Content-Type", "application/json; charset=utf-8")
+        headers["Content-Type"] = "application/json; charset=utf-8"
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-            return resp.status, dict(resp.headers.items()), raw
-    except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", errors="replace") if e.fp else ""
-        return e.code, dict(e.headers.items()) if e.headers else {}, raw
-    except urllib.error.URLError as e:
-        raise ValueError(f"無法連線至 GitHub：{e.reason}")
+        return _http_request(method, url, headers, data, timeout=25)
+    except Exception as e:
+        raise ValueError(f"無法連線至 GitHub：{e}")
 
 
 def _gh_ensure_ok(status: int, raw: str):
@@ -939,10 +1145,13 @@ class Handler(BaseHTTPRequestHandler):
         rel = unquote(self.path.split("?", 1)[0])
         if rel == "/":
             rel = "/index.html"
-        full = os.path.realpath(os.path.join(STATIC_DIR, rel.lstrip("/")))
-        if not full.startswith(os.path.realpath(STATIC_DIR)) or not os.path.isfile(full):
-            self.send_error(404)
-            return
+        active_static = _get_active_static_dir()
+        full = os.path.realpath(os.path.join(active_static, rel.lstrip("/")))
+        if not full.startswith(os.path.realpath(active_static)) or not os.path.isfile(full):
+            full = os.path.realpath(os.path.join(STATIC_DIR, rel.lstrip("/")))
+            if not full.startswith(os.path.realpath(STATIC_DIR)) or not os.path.isfile(full):
+                self.send_error(404)
+                return
         ctype, _ = mimetypes.guess_type(full)
         if full.endswith(".js"):
             ctype = "application/javascript; charset=utf-8"
@@ -956,6 +1165,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = f.read()
         self.send_response(200)
         self.send_header("Content-Type", ctype or "application/octet-stream")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)

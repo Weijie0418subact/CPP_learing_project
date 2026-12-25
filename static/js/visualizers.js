@@ -10,7 +10,9 @@ window.Visualizers = (() => {
     { key: "passByRefViz", title: "傳值 vs 傳參考 & vs 指標 *", tag: "Unit 5" },
     { key: "vectorOpsViz", title: "vector 增刪改查操作", tag: "Unit 6" },
     { key: "vectorCapViz", title: "size vs capacity (2×/1.5×)", tag: "Unit 7" },
-    { key: "ptrTraverseViz", title: "指標走訪與雙指標反轉", tag: "Unit 8" }
+    { key: "ptrTraverseViz", title: "指標走訪與雙指標反轉", tag: "Unit 8" },
+    { key: "bigIntAddViz", title: "高精度字串直式進位加法", tag: "Unit 10" },
+    { key: "cantorPermViz", title: "Cantor 展開階乘進位排列", tag: "Unit 11" }
   ];
 
   function el(tag, cls = "", text = "") {
@@ -442,9 +444,91 @@ window.Visualizers = (() => {
     });
   }
 
+  // 11. Big Integer String Addition (Unit 10)
+  function bigIntAddViz(container) {
+    return makePlayer(container, {
+      controlsHtml: `
+        <label class="mono">a=<input id="biA" type="text" class="text-input" value="9876" style="width:90px" data-rebuild/></label>
+        <label class="mono">b=<input id="biB" type="text" class="text-input" value="549" style="width:90px" data-rebuild/></label>`,
+      buildSteps: (ctrl) => {
+        const a = (ctrl.querySelector("#biA").value || "9876").replace(/\D/g, "") || "0";
+        const b = (ctrl.querySelector("#biB").value || "549").replace(/\D/g, "") || "0";
+        let i = a.length - 1, j = b.length - 1, carry = 0;
+        const res = [];
+        const steps = [];
+        steps.push({ a, b, i, j, carry, res: [], msg: "從最右端（個位數）開始相加，起始進位 carry = 0。" });
+        while (i >= 0 || j >= 0 || carry > 0) {
+          const da = i >= 0 ? Number(a[i]) : 0;
+          const db = j >= 0 ? Number(b[j]) : 0;
+          const s = da + db + carry;
+          const d = s % 10;
+          const nextCarry = Math.floor(s / 10);
+          res.push(String(d));
+          steps.push({ a, b, i, j, carry: nextCarry, res: [...res], msg: `${da} + ${db} + 進位(${carry}) = ${s} → 寫下 ${d}，新進位 carry = ${nextCarry}` });
+          i--; j--; carry = nextCarry;
+        }
+        steps.push({ a, b, i: -1, j: -1, carry: 0, res: [...res], done: true, msg: `反轉結果字串得到最終和：${[...res].reverse().join("")}` });
+        return steps;
+      },
+      renderStep: (st, stage, caption) => {
+        const rev = [...st.res].reverse().join("") || "（尚未計算）";
+        stage.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:8px;align-items:center" class="mono">
+            <div>a = <strong>${st.a}</strong>（指標 i=${st.i}）</div>
+            <div>b = <strong>${st.b}</strong>（指標 j=${st.j}）</div>
+            <div class="pill ${st.carry ? "amber" : "muted"}">carry = ${st.carry}</div>
+            <div style="font-size:16px;padding:8px 14px;border-radius:10px;border:1px solid ${st.done ? "var(--success)" : "var(--border)"};background:var(--bg-deep)">
+              目前累加（反轉後）：<strong>${rev}</strong>
+            </div>
+          </div>`;
+        caption.textContent = st.msg;
+      }
+    });
+  }
+
+  // 12. Cantor Expansion K-th Permutation (Unit 11)
+  function cantorPermViz(container) {
+    return makePlayer(container, {
+      controlsHtml: `
+        <label class="mono">N=<input id="cpN" type="number" class="text-input" value="4" min="1" max="6" style="width:60px" data-rebuild/></label>
+        <label class="mono">K=<input id="cpK" type="number" class="text-input" value="14" min="1" style="width:76px" data-rebuild/></label>`,
+      buildSteps: (ctrl) => {
+        const N = Math.max(1, Math.min(6, parseInt(ctrl.querySelector("#cpN").value || "4", 10)));
+        const fact = [1];
+        for (let i = 1; i <= N; i++) fact.push(fact[i - 1] * i);
+        let K = Math.max(1, Math.min(fact[N], parseInt(ctrl.querySelector("#cpK").value || "1", 10)));
+        let k = K - 1;
+        const pool = Array.from({ length: N }, (_, i) => i + 1);
+        const out = [];
+        const steps = [{ pool: [...pool], out: [], k, msg: `轉成 0-based 編號：k = K - 1 = ${K} - 1 = ${k}。` }];
+        for (let i = N; i >= 1; i--) {
+          const f = fact[i - 1];
+          const idx = Math.floor(k / f);
+          const nextK = k % f;
+          const pick = pool[idx];
+          out.push(pick);
+          steps.push({ pool: [...pool], idx, pick, out: [...out], k: nextK, msg: `第 ${N - i + 1} 位：${k} / ${i - 1}! (${f}) = 索引 ${idx} → 取出 ${pick}，餘數 k = ${nextK}` });
+          pool.splice(idx, 1);
+          k = nextK;
+        }
+        return steps;
+      },
+      renderStep: (st, stage, caption) => {
+        const poolHtml = st.pool.map((v, i) => `<span class="pill ${i === st.idx ? "amber" : "muted"}">[${i}] ${v}</span>`).join(" ");
+        stage.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:12px;align-items:center">
+            <div><span class="tiny" style="color:var(--fg-dim)">候選池 pool：</span>${poolHtml || "（空）"}</div>
+            <div class="mono" style="font-size:16px">結果：<strong>${st.out.join(" ") || "—"}</strong>｜剩餘 k = <strong>${st.k}</strong></div>
+          </div>`;
+        caption.textContent = st.msg;
+      }
+    });
+  }
+
   const MAP = {
     cppTypesViz, loopFactorViz, formatPreviewViz, bitsetViz, arrayIndexViz,
-    stringOpsViz, passByRefViz, vectorOpsViz, vectorCapViz, ptrTraverseViz
+    stringOpsViz, passByRefViz, vectorOpsViz, vectorCapViz, ptrTraverseViz,
+    bigIntAddViz, cantorPermViz
   };
 
   function mount(key, container) {
