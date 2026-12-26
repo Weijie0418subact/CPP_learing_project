@@ -125,7 +125,7 @@ private func runSelfTest(resourcesDir: String) -> Int32 {
 
         guard let hRes = postJSON(url: baseURL.appendingPathComponent("api/health"), body: [:]),
               let hData = hRes["data"] as? [String: Any],
-              let pCount = hData["problem_count"] as? Int, pCount >= 82 else {
+              let pCount = hData["problem_count"] as? Int, pCount >= 103 else {
             fputs("Health check failed\n", stderr); return 2
         }
         print("Health OK: problem_count=\(pCount), clang=\(hData["clang_available"] ?? false)")

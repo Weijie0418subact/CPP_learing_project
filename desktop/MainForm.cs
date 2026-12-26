@@ -21,7 +21,7 @@ public sealed class MainForm : Form
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-    private const string AppVersion = "1.2.2";
+    private const string AppVersion = "1.3.0";
     private readonly string _baseDir;
     private readonly JudgeEngine _engine;
     private readonly CloudSyncService _cloud;
@@ -40,7 +40,7 @@ public sealed class MainForm : Form
         _cloud = new CloudSyncService(dataRoot);
         _contentUpdater = new ContentUpdateService(baseDir, dataRoot, AppVersion, _engine);
 
-        Text = $"Amber C++ Academy — 琥珀書房・C++ 循序漸進 82 題互動學院 v{AppVersion}";
+        Text = $"Amber C++ & CPE Academy — 琥珀書房・103 題全攻略互動學院 v{AppVersion}";
         Width = 1400;
         Height = 880;
         MinimumSize = new Size(1024, 660);

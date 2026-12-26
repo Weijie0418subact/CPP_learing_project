@@ -20,7 +20,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote
 
-APP_VERSION = "1.2.2"
+APP_VERSION = "1.3.0"
 APP_DATA_NAME = "CPPLearningAcademy"
 GIST_FILE_NAME = "amber-cpp-learning-progress.json"
 GIST_DESCRIPTION = "Amber C++ Academy — Cloud Progress Backup (Private)"

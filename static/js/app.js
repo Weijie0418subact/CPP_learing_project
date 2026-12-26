@@ -37,11 +37,11 @@
   let activeLabKey = "cppTypesViz";
 
   const VIEW_META = {
-    path: ["循序學習路徑（Unit 0 ~ Unit 11）", "先學觀念與語法、再做微實作，最後挑戰每章對應的實戰題組（共 82 題）"],
+    path: ["循序學習路徑（Unit 0 ~ Unit 11 + CPE 10 章）", "先學 C++ 基礎與 82 題實戰，再無縫接軌 21 題 CPE/UVa 經典演算法（共 103 題）"],
     lesson: ["互動微課程", "概念視覺化 → 快問快答 → 語法填空 → 即時 C++ 微實作"],
-    judge: ["82 題實戰評測工作區", "支援搜尋、單元篩選、雙編譯器（g++ / MSVC）與 AC / PE / WA / CE / RE / TLE 診斷"],
-    lab: ["C++ 互動實驗室", "12 套為這 82 題量身打造的動態視覺化教具"],
-    cheatsheet: ["C++ 語法與標準函式庫速查", "涵蓋 82 題會用到的全部標頭檔、語法模板與常見陷阱"],
+    judge: ["103 題實戰評測工作區（含 CPE）", "支援搜尋、單元與 CPE 系列篩選、雙編譯器（g++ / MSVC）與 AC / PE / WA / CE / RE / TLE 診斷"],
+    lab: ["C++ & 演算法互動實驗室", "26 套涵蓋 C++ 基礎到 CPE 圖論／DP／數論的動態視覺化教具"],
+    cheatsheet: ["C++ 語法與標準函式庫速查", "涵蓋 103 題會用到的全部標頭檔、演算法模板與常見陷阱"],
     mistakes: ["錯題複習本", "自動收錄練習與評測中的失誤，方便考前總複習"]
   };
 
@@ -129,8 +129,8 @@
       <div class="path-container">
         <div class="hero-banner">
           <div>
-            <h2>歡迎來到琥珀書房・C++ 72 題互動學院</h2>
-            <p>從基礎骨架與迴圈開始複習，逐步掌握函式、指標、vector 與 STL，最後親手 AC 全部 72 題！</p>
+            <h2>歡迎來到琥珀書房・C++ & CPE 103 題互動學院</h2>
+            <p>整合 82 題 C++ 循序實戰 + 21 題 CPE/UVa 經典演算法，一套軟體打通基礎語法到進階競賽！</p>
           </div>
           <div class="hero-stats">
             <div class="hero-stat"><strong>${doneLessons}/${totalLessons}</strong><span>互動課程</span></div>

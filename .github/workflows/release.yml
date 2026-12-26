@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.2.2'
+        default: 'v1.3.0'
 
 permissions:
   contents: write
@@ -113,9 +113,9 @@ jobs:
               <key>CFBundleIdentifier</key>
               <string>com.weijie.cpplearningacademy</string>
               <key>CFBundleVersion</key>
-              <string>1.2.2</string>
+              <string>1.3.0</string>
               <key>CFBundleShortVersionString</key>
-              <string>1.2.2</string>
+              <string>1.3.0</string>
               <key>CFBundlePackageType</key>
               <string>APPL</string>
               <key>CFBundleExecutable</key>
@@ -143,7 +143,7 @@ jobs:
           cp mac/start_mac.command dist_mac/start_mac.command
           chmod 755 dist_mac/start_mac.command
 
-      - name: Regenerate macOS-native outputs for P11/1312-B09/140401A and verify all 82 problems with clang++
+      - name: Regenerate macOS-native outputs for P11/1312-B09/140401A and verify all 103 problems with clang++
         run: |
           python3 -X utf8 - << 'PYEOF'
           import json, os, sys
@@ -258,11 +258,12 @@ jobs:
           body: |
             ## Amber C++ Learning Academy（琥珀書房・C++ 循序漸進 72 題互動學院）${{ steps.meta.outputs.tag }}
 
-            ### v1.2.2 重大內容與熱更新升級亮點
-            - **新增 10 題 C++ 實戰題目**（總題數 72 → **82 題**、410 組測資）：`1501-B03` 十六乘表、`1501-B04` 乾坤兩極、`1501-B06` 因數分解、`1501-B10` 長數相加、`1601-B07` 2A2B猜數字遊戲、`1601-B10` 第K重排、`1701-B08` 八卦成圖、`1701-B13` 千位一撇、`1701-B15` 億載甲子、`1701-B18` 雙數之和。
-            - **新增 2 大主題單元與 2 套互動視覺化動畫**（總計 **12 單元、20 堂課程、12 套教具**）：Unit 10 高精度大數運算（`bigIntAddViz`）、Unit 11 排列組合與 Cantor 展開（`cantorPermViz`）。
-            - **支援 `static/` 全站熱更新（Windows & macOS）**：除了 `data/problems.json` 與 `data/curriculum.json`，HTML / CSS / JS 與互動動畫教具也能啟動時自動熱更新。
-            - **修復 macOS Python SSL 憑證錯誤 (`CERTIFICATE_VERIFY_FAILED`)**：`mac_server.py` 自動依序嘗試 `certifi` → `/etc/ssl/cert.pem` → `/opt/homebrew/etc/openssl@3/cert.pem`，並於憑證驗證失敗時自動改用 macOS 內建 `/usr/bin/curl`（系統鑰匙圈）。
+            ### v1.3.0 雙學院合一版（Amber C++ & CPE Academy）
+            - **正式整合 Amber CPE Academy 進 Amber C++ Academy**：一套桌面 App 同時涵蓋 **82 題 C++ 循序實戰 + 21 題 CPE/UVa 經典演算法 = 103 題（515 組測資）**！
+            - **完整學習路徑**：**22 個單元**（Unit 0~11 C++ 基礎到高精度與 Cantor 展開 + 10 個 CPE 演算法專章）、**38 堂互動微課程**、**26 套動態視覺化教具**。
+            - **保留完整熱更新功能（`data/` + `static/`）**：題庫、單元、UI 與 26 套互動動畫皆支援啟動自動檢查與熱更新（離線優先、原子性快取）。
+            - **無痛相容既有雲端同步紀錄**：沿用 `amber-cpp-learning-progress.json` 私密 Gist，原有 XP、已 AC 題目與程式碼 100% 保留。
+            - **修復 macOS SSL 憑證驗證與 `JudgeUI.renderProblemList` null 防呆**。
 
             ### 雙平台下載
             - **Windows x64**：下載 `CPPLearningAcademy-Windows-x64.zip` 完整解壓縮（包含 `CPPLearningAcademy.exe`、`static/`、`data/`），雙擊 `CPPLearningAcademy.exe` 即可（本機舊紀錄與程式碼會自動保留！）。

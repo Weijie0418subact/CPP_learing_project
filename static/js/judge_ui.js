@@ -67,6 +67,9 @@ window.JudgeUI = (() => {
               <option value="unit9">Unit 9 STL 進階與綜合 (7)</option>
               <option value="unit10">Unit 10 高精度大數運算 (2)</option>
               <option value="unit11">Unit 11 Cantor 階乘排列 (1)</option>
+              <option value="src:CPE-CPE26F">CPE 專區：CPE26F (7)</option>
+              <option value="src:CPE-CPE26D">CPE 專區：CPE26D (7)</option>
+              <option value="src:CPE-CPE26H">CPE 專區：CPE26H (7)</option>
               <option value="src:CPC17.5-CCEB-1111">來源：CPC17.5-CCEB-1111 (20)</option>
               <option value="src:CPC13-自訂函數，傳情銘心">來源：CPC13 自訂函數 (14)</option>
               <option value="src:CPC14-向量容器，一維陣列">來源：CPC14 向量容器 (20)</option>
