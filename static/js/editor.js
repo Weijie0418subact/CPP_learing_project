@@ -62,6 +62,40 @@ window.CodeEditor = (() => {
     return tokens.join("") + (code.endsWith("\n") ? " " : "");
   }
 
+  function parseCompileErrorLines(errText) {
+    if (!errText || typeof errText !== "string") return [];
+    const lines = new Set();
+    const rawLines = errText.replace(/\r\n/g, "\n").split("\n");
+    for (const line of rawLines) {
+      // GCC / Clang: main.cpp:12:5: error: ... or fatal error: ...
+      let m = line.match(/\.(?:cpp|cc|cxx|c|h|hpp):(\d+)(?::\d+)?:\s*(?:fatal\s+)?error:/i);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > 0) lines.add(n);
+        continue;
+      }
+      // MSVC cl.exe: main.cpp(12): error C2146: ... or main.cpp(12,5): error ...
+      m = line.match(/\.(?:cpp|cc|cxx|c|h|hpp)\((\d+)(?:,\d+)?\)\s*:\s*(?:fatal\s+)?error\b/i);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > 0) lines.add(n);
+        continue;
+      }
+    }
+    // Fallback if compiler emitted line numbers with "error" in another format
+    if (lines.size === 0) {
+      for (const line of rawLines) {
+        if (!/error/i.test(line)) continue;
+        const m = line.match(/(?:\.(?:cpp|cc|cxx|c|h|hpp)|<stdin>)(?::|\()(\d+)/i);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (n > 0) lines.add(n);
+        }
+      }
+    }
+    return [...lines].sort((a, b) => a - b);
+  }
+
   function create(container, { initialCode = "", onRun = null, onChange = null, minHeight = "220px" } = {}) {
     container.innerHTML = "";
     const wrap = document.createElement("div");
@@ -73,6 +107,10 @@ window.CodeEditor = (() => {
 
     const stage = document.createElement("div");
     stage.className = "editor-stage";
+
+    const errorLayer = document.createElement("div");
+    errorLayer.className = "editor-error-layer";
+    errorLayer.setAttribute("aria-hidden", "true");
 
     const pre = document.createElement("pre");
     pre.className = "editor-highlight";
@@ -86,28 +124,61 @@ window.CodeEditor = (() => {
     ta.setAttribute("autocorrect", "off");
     ta.value = initialCode;
 
+    stage.appendChild(errorLayer);
     stage.appendChild(pre);
     stage.appendChild(ta);
     wrap.appendChild(gutter);
     wrap.appendChild(stage);
     container.appendChild(wrap);
 
+    const LINE_HEIGHT = 22;
+    const PAD_TOP = 12;
+    let errorLines = new Set();
+
+    function renderErrorOverlay() {
+      errorLayer.innerHTML = "";
+      if (errorLines.size === 0) return;
+      const maxLine = ta.value.split("\n").length;
+      const scrollTop = ta.scrollTop;
+      errorLines.forEach((ln) => {
+        if (ln < 1 || ln > maxLine) return;
+        const bar = document.createElement("div");
+        bar.className = "editor-err-bar";
+        bar.style.top = `${PAD_TOP + (ln - 1) * LINE_HEIGHT - scrollTop}px`;
+        errorLayer.appendChild(bar);
+      });
+    }
+
+    function renderGutter(count) {
+      if (errorLines.size === 0) {
+        const lines = [];
+        for (let i = 1; i <= count; i++) lines.push(i);
+        gutter.textContent = lines.join("\n") + "\n";
+        return;
+      }
+      const parts = [];
+      for (let i = 1; i <= count; i++) {
+        parts.push(errorLines.has(i) ? `<span class="gutter-err">${i}</span>` : String(i));
+      }
+      gutter.innerHTML = parts.join("\n") + "\n";
+    }
+
     function sync() {
       const val = ta.value;
       pre.innerHTML = highlightCpp(val);
       const count = val.split("\n").length;
-      const lines = [];
-      for (let i = 1; i <= count; i++) lines.push(i);
-      gutter.textContent = lines.join("\n") + "\n";
+      renderGutter(count);
       pre.scrollTop = ta.scrollTop;
       pre.scrollLeft = ta.scrollLeft;
       gutter.scrollTop = ta.scrollTop;
+      renderErrorOverlay();
     }
 
     const PAIRS = { "{": "}", "(": ")", "[": "]", '"': '"', "'": "'" };
     const CLOSERS = new Set(Object.values(PAIRS));
 
     ta.addEventListener("input", () => {
+      if (errorLines.size > 0) errorLines.clear();
       sync();
       if (onChange) onChange(ta.value);
     });
@@ -116,6 +187,7 @@ window.CodeEditor = (() => {
       pre.scrollTop = ta.scrollTop;
       pre.scrollLeft = ta.scrollLeft;
       gutter.scrollTop = ta.scrollTop;
+      renderErrorOverlay();
     });
 
     ta.addEventListener("keydown", (e) => {
@@ -213,7 +285,27 @@ window.CodeEditor = (() => {
     return {
       getValue: () => ta.value,
       setValue: (code) => {
+        errorLines.clear();
         ta.value = code || "";
+        sync();
+      },
+      setErrorLines: (lineNums) => {
+        errorLines = new Set((Array.isArray(lineNums) ? lineNums : []).map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0));
+        sync();
+        if (errorLines.size > 0) {
+          const first = Math.min(...errorLines);
+          const targetTop = Math.max(0, PAD_TOP + (first - 3) * LINE_HEIGHT);
+          if (targetTop < ta.scrollTop || targetTop > ta.scrollTop + ta.clientHeight - LINE_HEIGHT * 2) {
+            ta.scrollTop = targetTop;
+            pre.scrollTop = ta.scrollTop;
+            gutter.scrollTop = ta.scrollTop;
+            renderErrorOverlay();
+          }
+        }
+      },
+      clearErrorLines: () => {
+        if (errorLines.size === 0) return;
+        errorLines.clear();
         sync();
       },
       focus: () => ta.focus(),
@@ -221,5 +313,5 @@ window.CodeEditor = (() => {
     };
   }
 
-  return { create, highlightCpp, escHtml };
+  return { create, highlightCpp, escHtml, parseCompileErrorLines };
 })();

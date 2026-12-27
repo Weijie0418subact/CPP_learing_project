@@ -93,6 +93,7 @@ window.JudgeUI = (() => {
               <button class="btn btn-sm btn-ghost" id="jToggleRefBtn">參考解答</button>
             </div>
             <div class="toolbar-group">
+              <button class="btn btn-sm btn-ai-trigger" id="jAiChatBtn" title="開啟 AI 助教對話面板（自動同步本題程式碼與評測結果）">💬 AI 助教</button>
               <button class="btn btn-sm" id="jRunBtn" title="自訂測試 (Ctrl+Enter)">▶ 執行測資</button>
               <button class="btn btn-sm btn-primary" id="jSubmitBtn">🚀 提交評測</button>
             </div>
@@ -144,6 +145,9 @@ window.JudgeUI = (() => {
         editor.setValue(getSavedCode(currentDetail.id, currentDetail.starter_code));
         rootEl.querySelector("#jToggleRefBtn").textContent = "參考解答";
       }
+    };
+    rootEl.querySelector("#jAiChatBtn").onclick = () => {
+      if (window.AiAssistant) window.AiAssistant.toggleDrawer();
     };
     rootEl.querySelector("#jRunBtn").onclick = () => doRunCustom();
     rootEl.querySelector("#jSubmitBtn").onclick = () => doSubmit();
@@ -245,6 +249,9 @@ window.JudgeUI = (() => {
     }
 
     editor.setValue(getSavedCode(id, currentDetail.starter_code));
+    if (window.AiAssistant) {
+      window.AiAssistant.setActiveContext(`judge:${id}`, `${id} ${currentDetail.title}`);
+    }
     rootEl.querySelector("#jVizTab").classList.toggle("hidden", !currentDetail.visualizer);
     rootEl.querySelectorAll(".console-tab").forEach((x) => x.classList.toggle("active", x.dataset.ct === consoleTab));
     renderProblemDetail();
@@ -320,11 +327,21 @@ window.JudgeUI = (() => {
     }
     if (consoleTab === "stdin") {
       const defIn = currentDetail && currentDetail.samples && currentDetail.samples[0] ? currentDetail.samples[0].input : "";
+      const isRunCe = Boolean(lastRun && (lastRun.status === "CE" || lastRun.compile_error));
+      const ceLines = isRunCe ? window.CodeEditor.parseCompileErrorLines(lastRun.compile_error || "") : [];
       body.innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div><div class="tiny mb-sm" style="color:var(--fg-dim)">自訂輸入 (stdin)</div><textarea class="stdin-area" id="jStdinInput">${esc(lastRun ? lastRun.stdin : defIn)}</textarea></div>
-          <div><div class="tiny mb-sm" style="color:var(--fg-dim)">執行輸出 ${lastRun ? `· ${lastRun.status} (${lastRun.time_ms} ms)` : ""}</div><pre class="sample-pre" style="height:90px;max-height:90px">${esc(lastRun ? (lastRun.compile_error || lastRun.stdout || lastRun.stderr) : "按下「執行測資」或 Ctrl+Enter")}</pre></div>
+          <div>
+            <div class="tiny mb-sm" style="color:var(--fg-dim);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+              <span>執行輸出 ${lastRun ? `· ${lastRun.status} (${lastRun.time_ms} ms)` : ""}${ceLines.length ? ` · <strong style="color:var(--error)">第 ${ceLines.join("、")} 行</strong>` : ""}</span>
+              ${isRunCe ? `<button class="btn-ai-ce" id="jAskAiRunCeBtn" style="padding:2px 9px;font-size:11.5px">✨ 詢問 AI 編譯錯誤原因</button>` : ""}
+            </div>
+            <pre class="sample-pre" style="height:90px;max-height:90px">${esc(lastRun ? (lastRun.compile_error || lastRun.stdout || lastRun.stderr) : "按下「執行測資」或 Ctrl+Enter")}</pre>
+          </div>
         </div>`;
+      const runCeBtn = body.querySelector("#jAskAiRunCeBtn");
+      if (runCeBtn) runCeBtn.onclick = () => { if (window.AiAssistant) window.AiAssistant.askCompileError(); };
       return;
     }
     if (!lastResult) {
@@ -336,12 +353,20 @@ window.JudgeUI = (() => {
       return;
     }
     const r = lastResult;
+    const isCe = r.verdict === "CE" || Boolean(r.compile_error);
+    const errLines = isCe ? window.CodeEditor.parseCompileErrorLines(r.compile_error || "") : [];
     body.innerHTML = `
       <div class="verdict-banner ${r.verdict}">
-        <span>${r.verdict} ${r.verdict === "AC" ? "— 全部通過！" : r.verdict === "PE" ? "— 格式錯誤 (PE)" : ""}</span>
+        <span>${r.verdict} ${r.verdict === "AC" ? "— 全部通過！" : r.verdict === "PE" ? "— 格式錯誤 (PE)" : r.verdict === "CE" ? "— 編譯錯誤 (CE)" : ""}</span>
         <span>${r.passed} / ${r.total} · ${r.score} 分 · ${r.total_time_ms} ms</span>
       </div>
-      ${r.compile_error ? `<pre class="sample-pre">${esc(r.compile_error)}</pre>` : ""}
+      ${isCe ? `
+        <div class="ce-box-head">
+          <span class="ce-err-lines-tag">${errLines.length ? `🔴 已標記編譯錯誤行號：第 ${errLines.join("、")} 行` : "🔴 編譯錯誤輸出"}</span>
+          <button class="btn-ai-ce" id="jAskAiCeBtn">✨ 詢問 AI 編譯錯誤原因</button>
+        </div>
+        ${r.compile_error ? `<pre class="sample-pre">${esc(r.compile_error)}</pre>` : ""}
+      ` : ""}
       ${(r.cases || []).map((c) => `
         <div class="case-row">
           <div class="case-header" data-toggle="${c.index}">
@@ -360,6 +385,8 @@ window.JudgeUI = (() => {
     body.querySelectorAll("[data-toggle]").forEach((h) => {
       h.onclick = () => { const el = body.querySelector(`#caseDet-${h.dataset.toggle}`); if (el) el.classList.toggle("hidden"); };
     });
+    const ceBtn = body.querySelector("#jAskAiCeBtn");
+    if (ceBtn) ceBtn.onclick = () => { if (window.AiAssistant) window.AiAssistant.askCompileError(); };
   }
 
   async function doRunCustom() {
@@ -371,6 +398,11 @@ window.JudgeUI = (() => {
     if (el) stdin = el.value;
     try { lastRun = { ...(await window.Bridge.runCustom(lang, code, stdin)), stdin }; }
     catch (err) { lastRun = { status: "ERR", stdout: "", stderr: err.message, time_ms: 0, stdin }; }
+    if (lastRun && (lastRun.status === "CE" || lastRun.compile_error)) {
+      editor.setErrorLines(window.CodeEditor.parseCompileErrorLines(lastRun.compile_error || ""));
+    } else {
+      editor.clearErrorLines();
+    }
     consoleTab = "stdin";
     rootEl.querySelectorAll(".console-tab").forEach((x) => x.classList.toggle("active", x.dataset.ct === "stdin"));
     renderConsole();
@@ -381,19 +413,51 @@ window.JudgeUI = (() => {
     const lang = rootEl.querySelector("#jLangSelect").value;
     const code = editor.getValue();
     lastResult = { loading: true };
+    editor.clearErrorLines();
     consoleTab = "result";
     rootEl.querySelectorAll(".console-tab").forEach((x) => x.classList.toggle("active", x.dataset.ct === "result"));
     renderConsole();
     try {
       const res = await window.Bridge.submit(currentDetail.id, lang, code);
       lastResult = res;
+      if (res.verdict === "CE" || res.compile_error) {
+        editor.setErrorLines(window.CodeEditor.parseCompileErrorLines(res.compile_error || ""));
+      } else {
+        editor.clearErrorLines();
+      }
       if (res.verdict === "AC" && callbacks.onAc) callbacks.onAc(currentDetail.id);
       else if (res.verdict !== "AC" && callbacks.onFail) callbacks.onFail(currentDetail, res.verdict);
       renderProblemList();
     } catch (err) {
       lastResult = { verdict: "CE", score: 0, passed: 0, total: 0, total_time_ms: 0, compile_error: err.message, cases: [] };
+      editor.setErrorLines(window.CodeEditor.parseCompileErrorLines(err.message || ""));
     }
     renderConsole();
+  }
+
+  function getAiContext() {
+    if (!initialized || !currentDetail) return null;
+    const sel = rootEl && rootEl.querySelector("#jLangSelect");
+    const compiler = sel && sel.selectedOptions && sel.selectedOptions[0]
+      ? sel.selectedOptions[0].textContent
+      : (sel ? sel.value : window.Bridge.defaultLanguage || "cpp_gpp");
+    const unitParts = [currentDetail.course_unit_id, currentDetail.unit].filter(Boolean);
+    return {
+      mode: "judge",
+      problemId: currentDetail.id,
+      title: currentDetail.title,
+      unitLabel: unitParts.join(" / "),
+      tags: currentDetail.tags || [],
+      compiler,
+      statement: currentDetail.statement || "",
+      inputSpec: currentDetail.input_spec || "",
+      outputSpec: currentDetail.output_spec || "",
+      note: currentDetail.note || "",
+      samples: currentDetail.samples || [],
+      code: editor ? editor.getValue() : "",
+      lastResult: lastResult && !lastResult.loading ? lastResult : null,
+      lastRun: lastRun || null
+    };
   }
 
   async function mount(container, { problemList, healthInfo, onAc, onFail, getSolvedSet, getSavedCode: gsc, onSaveCode: osc }) {
@@ -434,5 +498,5 @@ window.JudgeUI = (() => {
     }
   }
 
-  return { mount, openProblem, renderProblemList, reloadCurrentEditor, updateProblems };
+  return { mount, openProblem, renderProblemList, reloadCurrentEditor, updateProblems, getAiContext };
 })();

@@ -100,7 +100,10 @@
   }
 
   function switchView(view) {
-    if (currentView === "lesson" && view !== "lesson") window.Exercises.destroyViz();
+    if (currentView === "lesson" && view !== "lesson") {
+      window.Exercises.destroyViz();
+      if (window.Exercises.clearMiniContext) window.Exercises.clearMiniContext();
+    }
     currentView = view;
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     document.getElementById(`view-${view}`).classList.add("active");
@@ -114,6 +117,16 @@
     if (view === "lab") renderLab();
     if (view === "cheatsheet") renderCheatSheet();
     if (view === "mistakes") renderMistakes();
+
+    if (window.AiAssistant) {
+      if (view === "judge") {
+        const jCtx = window.JudgeUI && window.JudgeUI.getAiContext ? window.JudgeUI.getAiContext() : null;
+        if (jCtx && jCtx.problemId) window.AiAssistant.setActiveContext(`judge:${jCtx.problemId}`, `${jCtx.problemId} ${jCtx.title}`);
+        else window.AiAssistant.updateContextBar();
+      } else if (view !== "lesson") {
+        window.AiAssistant.setActiveContext(`view:${view}`, t);
+      }
+    }
   }
 
   function renderPath() {
@@ -664,6 +677,9 @@
       <div class="spec-box" style="margin-top:0">
         <h4>目前本機紀錄摘要</h4>
         <div>已完成課程：<strong>${(progress.completedNodes || []).length}</strong> 堂｜已 AC 題目：<strong>${(progress.solvedProblems || []).length}</strong> 題｜已儲存程式碼：<strong>${codeCount}</strong> 份｜XP：<strong>${progress.xp}</strong></div>
+        <div class="toolbar-group mt-sm">
+          <button class="btn btn-ghost btn-sm" id="bkOpenAiSettingsBtn">🤖 前往設定 Gemini AI 助教（BYOK，獨立儲存不納入備份）</button>
+        </div>
       </div>
       ${cloudHtml}
       <div class="spec-box">
@@ -697,6 +713,9 @@
         <div class="tiny mt-xs" id="bkImportStatus" style="color:var(--fg-dim)"></div>
       </div>`;
     document.getElementById("modalBackdrop").classList.remove("hidden");
+
+    const openAiBtn = document.getElementById("bkOpenAiSettingsBtn");
+    if (openAiBtn) openAiBtn.onclick = () => { if (window.AiAssistant) window.AiAssistant.openSettings(); };
 
     const setCloudMsg = (html) => {
       const el = document.getElementById("cloudStatusMsg");
@@ -902,6 +921,22 @@
     else { pill.textContent = "未偵測編譯器"; pill.classList.add("warn"); }
 
     renderPath();
+
+    // Initialize BYOK Gemini AI Assistant & live context provider
+    if (window.AiAssistant) {
+      window.AiAssistant.init();
+      window.AiAssistant.registerContextProvider(() => {
+        if (currentView === "judge" && window.JudgeUI && window.JudgeUI.getAiContext) {
+          return window.JudgeUI.getAiContext();
+        }
+        if (currentView === "lesson" && window.Exercises && window.Exercises.getAiContext) {
+          const mc = window.Exercises.getAiContext();
+          if (mc) return mc;
+        }
+        const meta = VIEW_META[currentView] || VIEW_META.path;
+        return { mode: "general", label: meta[0] };
+      });
+    }
 
     // Non-blocking cloud status check & startup auto-sync
     refreshCloudStatus().then((st) => {

@@ -1,10 +1,30 @@
 // Duolingo-style Interactive Lesson Player (concept, quiz, fill_blank, parsons, trace, mini_code).
 window.Exercises = (() => {
   let activeViz = null;
+  let activeMiniState = null;
 
   function destroyViz() {
     if (activeViz && typeof activeViz.destroy === "function") activeViz.destroy();
     activeViz = null;
+  }
+
+  function clearMiniContext() {
+    activeMiniState = null;
+  }
+
+  function getAiContext() {
+    if (!activeMiniState) return null;
+    return {
+      mode: "mini_code",
+      lessonTitle: activeMiniState.lessonTitle,
+      title: activeMiniState.title,
+      statement: activeMiniState.prompt,
+      samples: activeMiniState.testcases || [],
+      compiler: window.Bridge.defaultLanguage || "cpp_gpp",
+      code: activeMiniState.editor ? activeMiniState.editor.getValue() : "",
+      lastResult: activeMiniState.lastResult || null,
+      lastRun: null
+    };
   }
 
   function renderRichText(text) {
@@ -73,6 +93,7 @@ window.Exercises = (() => {
 
       container.querySelector("#lesExitBtn").onclick = () => {
         destroyViz();
+        clearMiniContext();
         onExit();
       };
 
@@ -81,6 +102,13 @@ window.Exercises = (() => {
       const feedback = container.querySelector("#lesFeedback");
       const actionBtn = container.querySelector("#lesActionBtn");
       const refBtn = container.querySelector("#lesRefBtn");
+
+      if (step.type !== "mini_code") {
+        clearMiniContext();
+        if (window.AiAssistant) {
+          window.AiAssistant.setActiveContext(`lesson:${node.id}`, node.title);
+        }
+      }
 
       if (step.type === "concept") {
         inner.innerHTML = `
@@ -285,7 +313,10 @@ window.Exercises = (() => {
 
       if (step.type === "mini_code") {
         inner.innerHTML = `
-          <div class="step-kicker">實戰微編程實驗</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div class="step-kicker" style="margin-bottom:0">實戰微編程實驗</div>
+            <button class="btn btn-sm btn-ai-trigger" id="lesAiChatBtn" title="開啟 AI 助教協助除錯">💬 AI 助教</button>
+          </div>
           <h2 class="step-title">${window.CodeEditor.escHtml(step.title)}</h2>
           <div class="step-prose">${renderRichText(step.prompt)}</div>
           <div class="sample-grid mb-sm">
@@ -302,6 +333,10 @@ window.Exercises = (() => {
           <div id="lesMiniEditorHost" style="height:260px"></div>
           <div id="lesMiniResult" class="mt-sm"></div>`;
 
+        inner.querySelector("#lesAiChatBtn").onclick = () => {
+          if (window.AiAssistant) window.AiAssistant.toggleDrawer();
+        };
+
         refBtn.classList.remove("hidden");
         refBtn.onclick = () => {
           if (miniEditor) miniEditor.setValue(step.reference_code);
@@ -309,12 +344,14 @@ window.Exercises = (() => {
 
         const runMini = async () => {
           const code = miniEditor.getValue();
+          miniEditor.clearErrorLines();
           actionBtn.disabled = true;
           actionBtn.textContent = "編譯評測中…";
           const resEl = inner.querySelector("#lesMiniResult");
-          resEl.innerHTML = `<span class="pill">正在使用本機 g++ 編譯並執行 ${step.testcases.length} 筆測資…</span>`;
+          resEl.innerHTML = `<span class="pill">正在使用本機 C++ 編譯器編譯並執行 ${step.testcases.length} 筆測資…</span>`;
           try {
             const res = await window.Bridge.judgeMini(window.Bridge.defaultLanguage || "cpp_gpp", code, step.testcases);
+            if (activeMiniState) activeMiniState.lastResult = res;
             if (res.verdict === "AC") {
               miniPassed = true;
               checked = true;
@@ -322,8 +359,17 @@ window.Exercises = (() => {
               resEl.innerHTML = `<div class="verdict-banner AC"><span>AC — 全部通過！</span><span>${res.passed} / ${res.total} 測資</span></div>`;
               showFeedback(true, "太棒了！微實作編譯零錯誤並通過全部測資！", step);
             } else {
+              const isCe = res.verdict === "CE" || Boolean(res.compile_error);
+              const errLines = isCe ? window.CodeEditor.parseCompileErrorLines(res.compile_error || "") : [];
+              if (isCe) miniEditor.setErrorLines(errLines);
               resEl.innerHTML = `<div class="verdict-banner ${res.verdict}"><span>${res.verdict} — ${res.passed}/${res.total} 通過</span><span>${res.total_time_ms} ms</span></div>
-                ${res.compile_error ? `<pre class="sample-pre">${window.CodeEditor.escHtml(res.compile_error)}</pre>` : ""}
+                ${isCe ? `
+                  <div class="ce-box-head">
+                    <span class="ce-err-lines-tag">${errLines.length ? `🔴 已標記編譯錯誤行號：第 ${errLines.join("、")} 行` : "🔴 編譯錯誤輸出"}</span>
+                    <button class="btn-ai-ce" id="lesAskAiCeBtn">✨ 詢問 AI 編譯錯誤原因</button>
+                  </div>
+                  ${res.compile_error ? `<pre class="sample-pre">${window.CodeEditor.escHtml(res.compile_error)}</pre>` : ""}
+                ` : ""}
                 ${(res.cases || []).filter((c) => c.status !== "AC").slice(0, 2).map((c) => `
                   <div class="case-row">
                     <div class="case-header"><span>測資 #${c.index}</span><span class="pill ${c.status === "PE" ? "warning" : "error"}">${c.status}</span></div>
@@ -335,13 +381,21 @@ window.Exercises = (() => {
                       </div>
                     </div>
                   </div>`).join("")}`;
+              const ceBtn = resEl.querySelector("#lesAskAiCeBtn");
+              if (ceBtn) ceBtn.onclick = () => { if (window.AiAssistant) window.AiAssistant.askCompileError(); };
               footer.className = "lesson-footer state-err";
-              feedback.innerHTML = `<strong>尚未通過（${res.verdict}）</strong>請檢查錯誤訊息或點「查看解答」比對後再試一次。`;
+              feedback.innerHTML = `<strong>尚未通過（${res.verdict}）</strong>請檢查錯誤訊息、問 AI 助教或點「查看解答」比對後再試一次。`;
               actionBtn.disabled = false;
               actionBtn.textContent = "重新提交評測";
             }
           } catch (err) {
-            resEl.innerHTML = `<div class="verdict-banner CE"><span>評測錯誤</span><span>${window.CodeEditor.escHtml(err.message)}</span></div>`;
+            if (activeMiniState) activeMiniState.lastResult = { verdict: "CE", compile_error: err.message, passed: 0, total: step.testcases.length, cases: [] };
+            const errLines = window.CodeEditor.parseCompileErrorLines(err.message || "");
+            miniEditor.setErrorLines(errLines);
+            resEl.innerHTML = `<div class="verdict-banner CE"><span>評測錯誤</span><span>${window.CodeEditor.escHtml(err.message)}</span></div>
+              <div class="ce-box-head"><span class="ce-err-lines-tag">🔴 編譯錯誤</span><button class="btn-ai-ce" id="lesAskAiCeBtn">✨ 詢問 AI 編譯錯誤原因</button></div>`;
+            const ceBtn = resEl.querySelector("#lesAskAiCeBtn");
+            if (ceBtn) ceBtn.onclick = () => { if (window.AiAssistant) window.AiAssistant.askCompileError(); };
             actionBtn.disabled = false;
             actionBtn.textContent = "重新提交評測";
           }
@@ -352,6 +406,18 @@ window.Exercises = (() => {
           minHeight: "250px",
           onRun: runMini
         });
+
+        activeMiniState = {
+          lessonTitle: node.title,
+          title: step.title,
+          prompt: step.prompt,
+          testcases: step.testcases || [],
+          editor: miniEditor,
+          lastResult: null
+        };
+        if (window.AiAssistant) {
+          window.AiAssistant.setActiveContext(`mini:${node.id}:${stepIdx}`, `${node.title} · ${step.title}`);
+        }
 
         actionBtn.textContent = "編譯並提交 (Ctrl+Enter)";
         actionBtn.onclick = () => {
@@ -390,6 +456,7 @@ window.Exercises = (() => {
     function nextStep() {
       if (stepIdx + 1 >= node.steps.length) {
         destroyViz();
+        clearMiniContext();
         onComplete(node);
         return;
       }
@@ -400,5 +467,5 @@ window.Exercises = (() => {
     render();
   }
 
-  return { startLesson, destroyViz, renderRichText };
+  return { startLesson, destroyViz, renderRichText, getAiContext, clearMiniContext };
 })();
