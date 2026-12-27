@@ -1,6 +1,6 @@
 # Amber C++ & CPE Academy（琥珀書房・103 題全攻略互動學院）
 
-![Version](https://img.shields.io/badge/Version-v1.3.0-d98a42?style=flat-square)
+![Version](https://img.shields.io/badge/Version-v1.3.1-d98a42?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20macOS%20Universal-8fb37c?style=flat-square)
 ![Judge](https://img.shields.io/badge/Judge-C%2B%2B17%20(g%2B%2B%20%7C%20MSVC%20%7C%20clang%2B%2B)-e4b25c?style=flat-square)
 ![Curriculum](https://img.shields.io/badge/Curriculum-22%20Units%20%7C%2040%20Lessons%20%7C%20103%20Problems-6b9ac4?style=flat-square)
@@ -21,6 +21,11 @@
 - **全自動熱更新（`data/` + `static/`）**：每次啟動於背景自動比對 GitHub `main` 分支（ETag + LF 正規化 SHA-256），離線優先、原子性快取，新題目、新單元、UI 修正與動畫教具免重裝即可生效。
 - **跨平台雲端同步（GitHub Private Gist）**：每位使用者使用自己的 GitHub Token（僅需 `gist` 權限），進度與程式碼獨立備份於個人私密 Gist（`amber-cpp-learning-progress.json`），支援 Windows ↔ Mac 雙向自動同步與時間戳記合併。
 - **遊戲化學習**：XP 經驗值、等級稱號、連續學習天數、每日目標、錯題複習本，以及自由探索／循序解鎖模式切換。
+- **BYOK Google Gemini AI 助教與 CE 紅色高亮行號**：
+  - 側邊抽屜式多輪對話（SSE 串流輸出、基礎 Markdown 渲染、中止生成與清空對話），切換題目／微實作自動隔離對話紀錄。
+  - 自動擷取當前題目、測資、評測結果與**含 1-based 行號的程式碼**；編譯錯誤（`CE`）時編輯器自動以紅色高亮錯誤行（支援 `g++`、`clang++`、`MSVC cl.exe`），並提供一鍵「✨ 詢問 AI 編譯錯誤原因」按鈕（絕不自動呼叫 API）。
+  - 預設 `gemini-3.5-flash-lite`（免費額度高、速度快），支援切換 `gemini-4-hydrogen`（強制低思考模式 `thinkingLevel: LOW`）與自訂模型；遇 HTTP `429` 限流自動降級重試。
+  - **金鑰安全隔離**：API Key 僅存於本機獨立 `localStorage`，絕不寫入 `progress.json`、絕不上傳 GitHub Private Gist，也絕不包含在離線 `.json` 備份檔中。
 
 ---
 
