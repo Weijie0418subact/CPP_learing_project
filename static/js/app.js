@@ -1,6 +1,7 @@
 // Amber C++ Learning Academy — Main App Controller (10 Units, 18 Lessons, 72 Problems).
 (() => {
   const CODE_PREFIX = "cpplearn_code_";
+  const LS_SIDEBAR_COLLAPSED = "amber_cpp_sidebar_collapsed";
   const BACKUP_APP_ID = "cpp-learning-academy";
   const GH_TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=Amber-CPP-Academy-Cloud-Sync";
   const DEFAULT_PROGRESS = {
@@ -77,7 +78,20 @@
     document.getElementById("sidebarMastered").textContent = `${progress.solvedProblems.length} AC`;
     document.getElementById("sidebarStreak").textContent = `${progress.streak} 天`;
     document.getElementById("dailyGoalText").textContent = `今日 ${progress.dailyXp} / 100 XP`;
-    document.getElementById("modeToggleLabel").textContent = progress.freeExplore ? "🔓 自由探索模式" : "🔒 循序解鎖模式";
+    const modeIcon = document.getElementById("modeToggleIcon");
+    const modeLbl = document.getElementById("modeToggleLabel");
+    const modeBtn = document.getElementById("modeToggleBtn");
+    if (modeIcon) {
+      modeIcon.textContent = progress.freeExplore ? "🔓" : "🔒";
+      if (modeLbl) modeLbl.textContent = progress.freeExplore ? "自由探索模式" : "循序解鎖模式";
+    } else if (modeLbl) {
+      modeLbl.textContent = progress.freeExplore ? "🔓 自由探索模式" : "🔒 循序解鎖模式";
+    }
+    if (modeBtn) {
+      modeBtn.title = progress.freeExplore
+        ? "目前：自由探索模式（點擊切換為循序解鎖模式）"
+        : "目前：循序解鎖模式（點擊切換為自由探索模式）";
+    }
 
     const badge = document.getElementById("mistakeBadge");
     if (progress.mistakes.length > 0) { badge.textContent = String(progress.mistakes.length); badge.classList.remove("hidden"); }
@@ -99,7 +113,23 @@
     document.documentElement.setAttribute("data-theme", progress.theme);
     document.getElementById("themeIcon").textContent = progress.theme === "dark" ? "☀️" : "🌙";
     document.getElementById("themeLabel").textContent = progress.theme === "dark" ? "淺色書房" : "深色書房";
+    const themeBtn = document.getElementById("themeToggleBtn");
+    if (themeBtn) themeBtn.title = progress.theme === "dark" ? "切換為淺色書房主題" : "切換為深色書房主題";
     window.Bridge.setTheme(progress.theme).catch(() => {});
+  }
+
+  function applySidebarCollapsed(collapsed, save = true) {
+    const sb = document.getElementById("sidebar");
+    const btn = document.getElementById("sidebarToggleBtn");
+    const isCol = Boolean(collapsed);
+    if (sb) sb.classList.toggle("collapsed", isCol);
+    if (btn) {
+      btn.title = isCol ? "展開左側邊欄" : "收起左側邊欄";
+      btn.setAttribute("aria-expanded", String(!isCol));
+    }
+    if (save) {
+      try { localStorage.setItem(LS_SIDEBAR_COLLAPSED, isCol ? "1" : "0"); } catch {}
+    }
   }
 
   function switchView(view) {
@@ -547,10 +577,13 @@
 
   function updateCloudButtonLabel() {
     const lbl = document.getElementById("backupBtnLabel");
-    if (!lbl) return;
-    if (cloudSyncBusy) lbl.textContent = "☁️ 雲端同步中…";
-    else if (cloudState && cloudState.configured) lbl.textContent = `☁️ 雲端已連線 (@${cloudState.username || "GitHub"})`;
-    else lbl.textContent = "☁️ 雲端同步／備份";
+    const hasIcon = Boolean(document.getElementById("backupIcon"));
+    const btn = document.getElementById("backupBtn");
+    let text = "雲端同步／備份";
+    if (cloudSyncBusy) text = "雲端同步中…";
+    else if (cloudState && cloudState.configured) text = `雲端已連線 (@${cloudState.username || "GitHub"})`;
+    if (lbl) lbl.textContent = hasIcon ? text : `☁️ ${text}`;
+    if (btn) btn.title = `${text} — GitHub Private Gist 雲端同步、題庫熱更新與本機檔案備份`;
   }
 
   async function refreshCloudStatus() {
@@ -963,6 +996,18 @@
 
   async function init() {
     document.querySelectorAll(".nav-btn").forEach((b) => { b.onclick = () => switchView(b.dataset.view); });
+    const sbToggleBtn = document.getElementById("sidebarToggleBtn");
+    if (sbToggleBtn) {
+      sbToggleBtn.onclick = () => {
+        const sb = document.getElementById("sidebar");
+        applySidebarCollapsed(!(sb && sb.classList.contains("collapsed")), true);
+      };
+    }
+    try {
+      applySidebarCollapsed(localStorage.getItem(LS_SIDEBAR_COLLAPSED) === "1", false);
+    } catch {
+      applySidebarCollapsed(false, false);
+    }
     document.getElementById("themeToggleBtn").onclick = () => { applyTheme(progress.theme === "dark" ? "light" : "dark"); persist(); };
     document.getElementById("backupBtn").onclick = openBackupModal;
     document.getElementById("modeToggleBtn").onclick = () => {

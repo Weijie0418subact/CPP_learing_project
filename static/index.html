@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Amber C++ &amp; CPE Academy</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
-  <link rel="stylesheet" href="style.css?v=1.4.0" />
+  <link rel="stylesheet" href="style.css?v=1.4.1" />
 </head>
 <body>
   <div class="lamp-glow" aria-hidden="true"></div>
@@ -17,40 +17,43 @@
           <div class="brand-title">Amber C++ &amp; CPE</div>
           <div class="brand-sub">琥珀書房互動學院</div>
         </div>
+        <button class="sidebar-toggle-btn" id="sidebarToggleBtn" title="收起左側邊欄" aria-label="收起或展開左側邊欄" aria-expanded="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
       </div>
 
       <nav class="nav-list" aria-label="主導覽">
-        <button class="nav-btn active" data-view="path">
+        <button class="nav-btn active" data-view="path" title="學習路徑">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
           </span>
           <span class="nav-label">學習路徑</span>
         </button>
-        <button class="nav-btn" data-view="cpe">
+        <button class="nav-btn" data-view="cpe" title="CPE 專區">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
           </span>
           <span class="nav-label">CPE 專區</span>
         </button>
-        <button class="nav-btn" data-view="judge">
+        <button class="nav-btn" data-view="judge" title="實戰評測">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
           </span>
           <span class="nav-label">實戰評測</span>
         </button>
-        <button class="nav-btn" data-view="lab">
+        <button class="nav-btn" data-view="lab" title="互動實驗室">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
           </span>
           <span class="nav-label">互動實驗室</span>
         </button>
-        <button class="nav-btn" data-view="cheatsheet">
+        <button class="nav-btn" data-view="cheatsheet" title="C++ 語法與函式庫">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
           </span>
           <span class="nav-label">C++ 語法與函式庫</span>
         </button>
-        <button class="nav-btn" data-view="mistakes">
+        <button class="nav-btn" data-view="mistakes" title="錯題複習本">
           <span class="nav-icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></svg>
           </span>
@@ -77,18 +80,21 @@
 
       <div class="sidebar-footer">
         <button class="footer-toggle" id="aiSettingsBtn" title="設定 Google Gemini API Key 與模型（純本機 BYOK，絕不同步或匯出）">
-          <span id="aiSettingsBtnLabel">🤖 AI 助教設定</span>
+          <span class="footer-icon" id="aiSettingsIcon">🤖</span>
+          <span class="footer-label" id="aiSettingsBtnLabel">AI 助教設定</span>
         </button>
         <button class="footer-toggle" id="backupBtn" title="GitHub Private Gist 雲端同步與本機檔案備份（支援 Windows ↔ Mac）">
-          <span id="backupBtnLabel">☁️ 雲端同步／備份</span>
+          <span class="footer-icon" id="backupIcon">☁️</span>
+          <span class="footer-label" id="backupBtnLabel">雲端同步／備份</span>
         </button>
         <button class="footer-toggle" id="modeToggleBtn" title="切換自由探索與循序解鎖模式">
-          <span id="modeToggleLabel">🔓 自由探索模式</span>
+          <span class="footer-icon" id="modeToggleIcon">🔓</span>
+          <span class="footer-label" id="modeToggleLabel">自由探索模式</span>
         </button>
         <div class="footer-row">
           <button class="icon-btn" id="themeToggleBtn" title="切換深色／淺色琥珀主題">
             <span id="themeIcon">☀️</span>
-            <span id="themeLabel">淺色書房</span>
+            <span class="footer-label" id="themeLabel">淺色書房</span>
           </button>
           <span class="compiler-pill" id="compilerPill">檢測中…</span>
         </div>
@@ -170,11 +176,11 @@
     </div>
   </div>
 
-  <script src="js/bridge.js?v=1.4.0"></script>
-  <script src="js/editor.js?v=1.4.0"></script>
-  <script src="js/visualizers.js?v=1.4.0"></script>
-  <script src="js/exercises.js?v=1.4.0"></script>
-  <script src="js/judge_ui.js?v=1.4.0"></script>
-  <script src="js/app.js?v=1.4.0"></script>
+  <script src="js/bridge.js?v=1.4.1"></script>
+  <script src="js/editor.js?v=1.4.1"></script>
+  <script src="js/visualizers.js?v=1.4.1"></script>
+  <script src="js/exercises.js?v=1.4.1"></script>
+  <script src="js/judge_ui.js?v=1.4.1"></script>
+  <script src="js/app.js?v=1.4.1"></script>
 </body>
 </html>

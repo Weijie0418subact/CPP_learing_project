@@ -368,7 +368,11 @@ window.AiAssistant = (() => {
   function updateBadges() {
     const hasKey = Boolean(getApiKey());
     const btnLbl = document.getElementById("aiSettingsBtnLabel");
-    if (btnLbl) btnLbl.textContent = hasKey ? "🤖 AI 助教（已設定 Key）" : "🤖 AI 助教設定";
+    const hasIcon = Boolean(document.getElementById("aiSettingsIcon"));
+    const btn = document.getElementById("aiSettingsBtn");
+    const labelText = hasKey ? "AI 助教（已設定 Key）" : "AI 助教設定";
+    if (btnLbl) btnLbl.textContent = hasIcon ? labelText : `🤖 ${labelText}`;
+    if (btn) btn.title = `${labelText} — 設定 Google Gemini API Key 與模型（純本機 BYOK，絕不同步或匯出）`;
     const keyBadge = document.getElementById("aiKeyBadge");
     if (keyBadge) {
       keyBadge.textContent = hasKey ? `使用：${getEffectiveModel()}` : "尚未設定 API Key";
