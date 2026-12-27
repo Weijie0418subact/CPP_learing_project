@@ -2,8 +2,8 @@
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
   "version": "1.3.0",
   "total_units": 22,
-  "total_lessons": 38,
-  "total_mini_labs": 38,
+  "total_lessons": 40,
+  "total_mini_labs": 40,
   "total_problems": 103,
   "units": [
     {
@@ -685,8 +685,8 @@
     {
       "id": "unit5",
       "index": 5,
-      "title": "傳值、傳參考 &、指標 * 與回傳參考（CPC13 後半）",
-      "subtitle": "用並排記憶體動畫一次搞懂 CPC13 最核心的三種參數傳遞機制",
+      "title": "指標與參考完全攻略：從信箱門牌到傳址與回傳參考（CPC13 後半）",
+      "subtitle": "零基礎友善！從 & 取址與 * 解參考出發，循序掌握傳值／傳參考／傳指標與回傳參考",
       "badge": "UNIT 5・CPC13 傳情銘心",
       "problem_ids": [
         "130301A",
@@ -700,23 +700,126 @@
       ],
       "nodes": [
         {
+          "id": "u5_l0",
+          "type": "lesson",
+          "title": "5.1 指標零基礎入門：用「信箱與門牌」看懂 & 與 *",
+          "subtitle": "從記憶體門牌號碼出發，徹底搞懂宣告與使用時 * 和 & 的差別",
+          "xp": 50,
+          "est_min": 7,
+          "visualizer": "ptrBasicsViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "把記憶體想成一排「有門牌號碼的信箱」",
+              "body": "初學 C++ 最怕指標，其實它一點都不神祕！把電腦記憶體想成一整排**信箱**：\n1. **一般變數 `int x = 42;`** → 一個叫做 `x` 的信箱，裡面放著數字 `42`，它有一個門牌號碼（位址），例如 `0x1000`。\n2. **取址運算子 `&x`** → 查門牌！「請問 `x` 住在幾號？」答案就是 `0x1000`。\n3. **指標變數 `int* p = &x;`** → 指標 `p` 是一張**專門記門牌號碼的紙條**，紙條上寫著 `0x1000`（它自己也住在另一個信箱，例如 `0x1008`）。\n4. **解參考運算子 `*p`** → **順著紙條上的門牌走過去，打開那個信箱**！讀 `*p` 就是拿出 `42`，寫 `*p = 99;` 就是直接把 `x` 信箱裡的東西改成 `99`！\n\n試著點下方按鈕操作 `p = &x`、`*p = 99` 與 `p = &y`，親眼看記憶體變化：",
+              "visualizer": "ptrBasicsViz",
+              "code_example": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int x = 42;\n    int* p = &x;     // 紙條 p 記下 x 的門牌位址\n    cout << *p << \"\\n\"; // 順著 p 打開信箱 -> 印出 42\n    *p = 99;            // 順著 p 改寫裡面的值 -> x 也變成 99！\n    cout << x << \"\\n\";  // 印出 99\n    return 0;\n}",
+              "key_points": [
+                "一般變數存「數值」（如 42）；指標變數存「別人的門牌位址」（如 0x1000）。",
+                "把 `&` 唸成「……的地址（address of）」，把 `*p` 唸成「p 指向的那個東西」，語意立刻清楚！",
+                "指標可以「改指別人」：`p = &y;` 只是把紙條上寫的門牌換掉，完全不會動到原本 `x` 裡的值。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "初學者最常搞混：兩個 `*` 與兩個 `&` 怎麼分？",
+              "body": "在 C++ 裡，`*` 和 `&` 會依「**出現在宣告時**」還是「**出現在運算式裡**」有不同意思，記住這張對照表就永遠不會混：\n\n- **宣告變數時（跟在型別旁邊）**：\n  - `int* p = &x;` → `*` 代表「`p` 是一個指向 `int` 的**指標**」。\n  - `int& r = x;` → `&` 代表「`r` 是 `x` 的**參考（分身／別名）**」，不是取位址！\n- **使用變數時（寫在運算式裡）**：\n  - `&x` → 取得變數 `x` 的**記憶體門牌位址**。\n  - `*p` → **解參考**（走進 `p` 記著的門牌，讀寫目標變數的值）。\n\n**安全好習慣**：如果指標剛宣告還沒決定要指向誰，請初始化成 **`int* p = nullptr;`**（空指標），切勿對未初始化或 `nullptr` 的指標執行 `*p`，否則程式會直接當機（RE）！",
+              "code_example": "int a = 10, b = 20;\nint* p = nullptr;  // 安全初始化：目前不指向任何人\np = &a;            // 這裡的 & 是「取址」\n*p = 15;           // 這裡的 * 是「解參考」-> a 變成 15\np = &b;            // 紙條改寫成 b 的門牌（a 依然是 15）\n*p += 5;           // b 變成 25",
+              "key_points": [
+                "看位置分辨：型別後面（`int*` / `int&`）是在宣告身分；變數前面（`*p` / `&x`）是在做動作！",
+                "小心連續宣告陷阱：`int* a, b;` 只有 `a` 是指標，`b` 是一般 `int`！建議分開兩行寫，或寫 `int *a, *b;`。",
+                "指標跟參考最大差別：指標可以改指別人、可以是 `nullptr`；參考一旦綁定就永遠是同一個變數的分身，且不可為空。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "執行完以下程式後，`a` 的值會是多少？\n`int a = 10; int* p = &a; *p = 25;`",
+              "options": [
+                "10（指標修改不會影響原本的 a）",
+                "25（*p 直接改寫了 p 所指向的 a）",
+                "a 的記憶體位址",
+                "編譯錯誤"
+              ],
+              "answer": 1,
+              "explanation": "`p` 存的是 `a` 的門牌位址，所以 `*p = 25;` 就是順著門牌走進 `a` 的信箱把 10 改成 25！"
+            },
+            {
+              "type": "trace",
+              "prompt": "仔細追蹤以下程式，最後 `cout << a << \" \" << b;` 會印出什麼？",
+              "code": "int a = 5, b = 8;\nint* p = &a;\n*p = 10;\np = &b;\n*p = 20;\ncout << a << \" \" << b << \"\\n\";",
+              "options": [
+                "20 20",
+                "10 20",
+                "5 20",
+                "10 8"
+              ],
+              "answer": 1,
+              "explanation": "一開始 p 指著 a，*p = 10 讓 a 變 10；接著 p = &b 把紙條改寫成 b 的位址（不會影響 a），最後 *p = 20 讓 b 變 20，故輸出 10 20！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊程式，讓指標 `p` 指向變數 `score`，並透過指標把分數改成 `100`：",
+              "template": "int score = 60;\nint* p = {{0}}score;\n{{1}}p = 100;",
+              "blanks": [
+                "&",
+                "*"
+              ],
+              "choices": [
+                "&",
+                "*",
+                "nullptr",
+                "int"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：用同一把指標先後修改兩個變數",
+              "prompt": "讀入兩個整數 `a` 與 `b`。宣告一個指標 `int* p`，先讓 `p` 指向 `a` 並透過 `*p` 把 `a` 加上 `10`，接著讓 `p` 改指 `b` 並透過 `*p` 把 `b` 乘以 `2`，最後輸出 `a b`（以空白分隔）。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    int* p = nullptr;\n    // TODO: 1) p 指向 a，透過 *p 加 10\n    // TODO: 2) p 改指 b，透過 *p 乘 2\n    cout << a << \" \" << b << \"\\n\";\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    int* p = nullptr;\n    p = &a;\n    *p += 10;\n    p = &b;\n    *p *= 2;\n    cout << a << \" \" << b << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "5 7\n",
+                  "output": "15 14\n"
+                },
+                {
+                  "input": "-10 0\n",
+                  "output": "0 0\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "u5_l1",
           "type": "lesson",
-          "title": "5.1 傳值 vs 傳參考 (&) vs 指標 (*)",
-          "subtitle": "徹底分清無效交換、正宗交換與指標交換",
-          "xp": 60,
-          "est_min": 7,
+          "title": "5.2 函式傳遞三兄弟：傳值 vs 傳參考 (&) vs 傳指標 (*)",
+          "subtitle": "搞懂為什麼普通參數改不動外面的變數，以及何時該用 & 或 *",
+          "xp": 55,
+          "est_min": 8,
           "visualizer": "passByRefViz",
           "steps": [
             {
               "type": "concept",
-              "title": "三種參數傳遞方式一目了然",
-              "body": "這張圖正是 `130301`（傳值無效）、`130401`（傳參考正宗交換）與 `130501`（指標交換）的靈魂！點擊播放觀察記憶體位址差異：",
+              "title": "為什麼函式裡改了參數，外面卻紋絲不動？",
+              "body": "很多初學者第一次寫 `swap(int a, int b)` 都會驚訝：「明明在函式裡交換了，為什麼回到 `main()` 還是沒換？」\n\n因為 C++ 預設是**傳值呼叫（Pass by Value）**——它會把 `main()` 裡的變數**影印一份**放進函式自己的新信箱（不同門牌！），你在影本上塗改，正本當然不受影響（對應 `130301A/B`）。\n\n要讓函式真正改到呼叫端的變數，有兩種武器：\n1. **傳參考（Pass by Reference：`int& r`）**：直接幫本尊取個外號交進函式，操作 `r` 就是操作本尊，語法最清爽（對應 `130401A/B`）。\n2. **傳指標（Pass by Pointer：`int* p`）**：呼叫時必須明確交出門牌 `&c`，函式內用 `*p` 修改本尊。優點是呼叫端看到 `&c` 就一眼知道「這變數可能會被修改」，且可傳 `nullptr`（對應 `130501A/B`）。\n\n點擊播放觀察三個變數的**記憶體門牌**如何決定修改結果：",
               "visualizer": "passByRefViz",
-              "code_example": "void badSwap(int a, int b)   { int t = a; a = b; b = t; }   // 影本，無效！\nvoid refSwap(int& a, int& b) { int t = a; a = b; b = t; }   // 別名，有效！\nvoid ptrSwap(int* a, int* b) { int t = *a; *a = *b; *b = t; } // 傳址 &x，有效！",
+              "code_example": "void byVal(int x)  { x *= 2; }   // 改影本（無效）\nvoid byRef(int& r) { r *= 2; }   // 改本尊（呼叫：byRef(b);）\nvoid byPtr(int* p) { *p *= 2; }  // 順著門牌改本尊（呼叫：byPtr(&c);）",
               "key_points": [
-                "呼叫 ptrSwap 時必須傳入記憶體位址：ptrSwap(&x, &y)。",
-                "呼叫 refSwap 時直接傳變數即可：refSwap(x, y)。"
+                "傳值 `int x`：複製新信箱（新位址），函式結束影本銷毀，外面原封不動。",
+                "傳參考 `int& r`：與呼叫端共用同一個門牌，呼叫時直接傳 `b`，不用加 `&`。",
+                "傳指標 `int* p`：傳入的是門牌 `&c`，函式內別忘了寫 `*p`（若只改 `p` 沒寫 `*`，改的是紙條不是信箱！）。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "三種傳遞寫法與實戰心法對照",
+              "body": "寫指標交換 `ptr_swap(int* a, int* b)` 時，最常犯的錯誤是「忘記加 `*`」：\n- ❌ 錯誤：`int* tmp = a; a = b; b = tmp;` → 這只是把函式內兩張**紙條**互換，`main()` 裡的 `x, y` 完全沒換！\n- ✅ 正確：`int tmp = *a; *a = *b; *b = tmp;` → 透過 `*a`、`*b` 把兩個信箱裡的**實際整數**互換！\n\n**什麼時候用參考 `&`？什麼時候用指標 `*`？**\n- 單純想在函式內修改外部變數（或避免大 `vector` / `string` 複製，配合 `const vector<int>&`）→ **優先用傳參考 `&`**，語法安全簡潔。\n- 需要表示「可能沒有對象 (`nullptr`)」、走訪陣列區間 `[L, R)`、或配合 C 風格 API → **使用指標 `*`**。",
+              "code_example": "void ptr_swap(int* a, int* b) {\n    if (a == nullptr || b == nullptr) return; // 防呆\n    int tmp = *a;  // 取出 a 指向的值\n    *a = *b;       // 把 b 指向的值寫進 a 的信箱\n    *b = tmp;      // 把暫存值寫進 b 的信箱\n}\n// 呼叫端：int x = 3, y = 9; ptr_swap(&x, &y);",
+              "key_points": [
+                "記憶口訣：「傳門牌用 `&x`，改內容用 `*p`」。",
+                "只交換 `a` 和 `b` 是換紙條；交換 `*a` 和 `*b` 才是換信箱裡的數值！",
+                "大型物件若「只讀不改」，可寫 `const string& s`：既不複製又防誤改。"
               ]
             },
             {
@@ -724,27 +827,56 @@
               "prompt": "已有函式 `void doublePtr(int* p) { *p *= 2; }` 與 `int x = 5;`，正確的呼叫方式是？",
               "options": [
                 "doublePtr(x);",
-                "doublePtr(&x);",
                 "doublePtr(*x);",
+                "doublePtr(&x);",
                 "doublePtr(int* x);"
               ],
+              "answer": 2,
+              "explanation": "參數型別是 int*（需要一個門牌位址），所以呼叫端必須使用取址運算子 `&x`！"
+            },
+            {
+              "type": "trace",
+              "prompt": "小明寫了下面的 `fake_swap`，呼叫後 `x` 和 `y` 會印出什麼？",
+              "code": "void fake_swap(int* a, int* b) {\n    int* tmp = a;\n    a = b;\n    b = tmp;\n}\nint x = 3, y = 9;\nfake_swap(&x, &y);\ncout << x << \" \" << y << \"\\n\";",
+              "options": [
+                "9 3",
+                "3 9（只交換了函式內的紙條副本，沒透過 * 改信箱內容）",
+                "3 3",
+                "編譯錯誤"
+              ],
               "answer": 1,
-              "explanation": "指標參數接收的是記憶體位址，所以要用取址運算子 &x！"
+              "explanation": "指標變數 `a, b` 本身也是傳值進來的紙條副本！沒有寫 `*a`、`*b` 就只是交換了兩張紙條，原本的 `x, y` 紋絲不動。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊能真正交換兩數的指標交換函式：",
+              "template": "void ptrSwap(int* a, int* b) {\n    int t = {{0}}a;\n    {{1}}a = *b;\n    *b = {{2}};\n}",
+              "blanks": [
+                "*",
+                "*",
+                "t"
+              ],
+              "choices": [
+                "*",
+                "&",
+                "t",
+                "a"
+              ]
             },
             {
               "type": "mini_code",
               "title": "微實作：指標交換 ptrSwap",
-              "prompt": "完成 `void ptrSwap(int* a, int* b)`，讀入 `x y` 後呼叫 `ptrSwap(&x, &y)` 並輸出交換結果。",
-              "starter_code": "#include <iostream>\nusing namespace std;\n\nvoid ptrSwap(int* a, int* b) {\n    // TODO: 透過指標解參考 *a, *b 交換數值\n}\n\nint main() {\n    int x, y;\n    cin >> x >> y;\n    ptrSwap(&x, &y);\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}\n",
+              "prompt": "完成 `void ptrSwap(int* a, int* b)`，讀入 `x y` 並呼叫 `ptrSwap(&x, &y)` 後輸出交換結果。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nvoid ptrSwap(int* a, int* b) {\n    // TODO: 透過 *a 與 *b 交換兩數\n}\n\nint main() {\n    int x, y;\n    cin >> x >> y;\n    ptrSwap(&x, &y);\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}\n",
               "reference_code": "#include <iostream>\nusing namespace std;\n\nvoid ptrSwap(int* a, int* b) {\n    int t = *a;\n    *a = *b;\n    *b = t;\n}\n\nint main() {\n    int x, y;\n    cin >> x >> y;\n    ptrSwap(&x, &y);\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}\n",
               "testcases": [
                 {
-                  "input": "10 25\n",
-                  "output": "25 10\n"
+                  "input": "3 9\n",
+                  "output": "9 3\n"
                 },
                 {
-                  "input": "-3 8\n",
-                  "output": "8 -3\n"
+                  "input": "-5 12\n",
+                  "output": "12 -5\n"
                 }
               ]
             }
@@ -753,24 +885,26 @@
         {
           "id": "u5_l2",
           "type": "lesson",
-          "title": "5.2 回傳參考 int&（大者加倍與陣列別名）",
-          "subtitle": "把函式呼叫放到等號左邊直接修改原本變數！",
-          "xp": 60,
-          "est_min": 6,
+          "title": "5.3 進階應用：回傳參考 int&（把函式寫在 = 左邊！）",
+          "subtitle": "理解回傳本尊別名的威力，以及絕對不能回傳區域變數的安全紅線",
+          "xp": 55,
+          "est_min": 7,
+          "visualizer": null,
           "steps": [
             {
               "type": "concept",
-              "title": "當函式回傳的是「別名」而非「複本」",
-              "body": "在 `130701A`（大者加倍）與 `130701B`（陣列別名）中，函式回傳型別是 **`int&`**：\n`int& getMax(int& a, int& b) { return (a >= b) ? a : b; }`\n因此你可以直接寫 **`getMax(x, y) *= 2;`**，把較大的那個變數直接加倍！",
-              "code_example": "int& getMax(int& a, int& b) {\n    return (a >= b) ? a : b;\n}\n// 使用方式：\ngetMax(x, y) *= 2;",
+              "title": "當函式回傳的是「本尊別名」而非「臨時影本」",
+              "body": "平常我們寫 `int getMax(int a, int b)` 回傳的是一個**臨時數值複本**，你只能讀取它，不能寫 `getMax(x, y) = 100;`。\n\n但如果把參數與回傳型別都改成參考 **`int&`**：\n`int& getMax(int& a, int& b) { return (a >= b) ? a : b; }`\n函式回傳的就是「較大那個變數的**本尊別名**」！因此你可以把函式直接放在指派運算子的左邊：\n- **`getMax(x, y) *= 2;`** → 把較大的那個變數直接加倍（對應 `130701A`）！\n- **`at(arr, idx) = val;`** → 直接改寫陣列第 `idx` 格的值（對應 `130701B`，這也是 `vector::operator[]` 的底層原理）！",
+              "code_example": "int& getMax(int& a, int& b) {\n    return (a >= b) ? a : b;\n}\nint& at(int arr[], int idx) {\n    return arr[idx]; // 回傳外層陣列第 idx 格的別名\n}\n// 使用方式：\n// getMax(x, y) *= 2;\n// at(arr, 1) = 99;",
               "key_points": [
-                "絕對不要回傳函式內部「區域變數」的參考（函式結束就銷毀了）。",
-                "參數也必須是參考 int& a, int& b，才能把呼叫端變數的參考回傳出去。"
+                "回傳 `int&` 讓函式呼叫結果成為可被修改的左值（L-value）。",
+                "⚠️ 絕對紅線：千萬不可回傳函式內「區域變數」的參考或指標！函式一結束區域變數就被銷毀，會變成懸空參考（Dangling Reference），造成未定義行為！",
+                "安全對象只能是：透過 `int&` 傳進來的外部變數、外部陣列元素或生命週期長於函式的資料。"
               ]
             },
             {
               "type": "quiz",
-              "prompt": "執行 `int x = 3, y = 7; getMax(x, y) *= 2; cout << x << \" \" << y;` 會輸出？",
+              "prompt": "假設 `int& getMax(int& a, int& b) { return (a >= b) ? a : b; }`，執行 `int x = 3, y = 7; getMax(x, y) *= 2; cout << x << \" \" << y;` 會輸出？",
               "options": [
                 "3 7",
                 "6 7",
@@ -778,13 +912,40 @@
                 "6 14"
               ],
               "answer": 2,
-              "explanation": "getMax(x, y) 回傳的是 y 的參考（別名），因此 *= 2 會直接把 y 改成 14！"
+              "explanation": "y (7) 較大，getMax(x, y) 回傳的是 y 的本尊別名，所以 *= 2 直接把 y 變成 14，x 仍是 3！"
+            },
+            {
+              "type": "quiz",
+              "prompt": "以下哪個回傳參考函式有「懸空參考（Dangling Reference）」的嚴重錯誤？",
+              "options": [
+                "int& getMax(int& a, int& b) { return (a >= b) ? a : b; }",
+                "int& at(int arr[], int idx) { return arr[idx]; }",
+                "int& badSum(int a, int b) { int s = a + b; return s; }",
+                "int& first(vector<int>& v) { return v[0]; }"
+              ],
+              "answer": 2,
+              "explanation": "`s` 是函式內宣告的區域變數，一旦函式 return 就會從堆疊銷毀！回傳一個已消失信箱的別名是嚴重的未定義行為。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊回傳陣列第 `idx` 項參考的函式，讓外部能直接寫 `at(arr, 2) = 50;`：",
+              "template": "{{0}} at(int arr[], int idx) {\n    return {{1}};\n}",
+              "blanks": [
+                "int&",
+                "arr[idx]"
+              ],
+              "choices": [
+                "int&",
+                "int",
+                "arr[idx]",
+                "&idx"
+              ]
             },
             {
               "type": "mini_code",
               "title": "微實作：大者加倍",
-              "prompt": "完成 `int& getMax(int& a, int& b)`，讀入 `x y`，呼叫 `getMax(x, y) *= 2;` 後輸出 `x y`。",
-              "starter_code": "#include <iostream>\nusing namespace std;\n\nint& getMax(int& a, int& b) {\n    // TODO: 回傳較大者的參考\n    return a;\n}\n\nint main() {\n    int x, y;\n    cin >> x >> y;\n    getMax(x, y) *= 2;\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}\n",
+              "prompt": "完成 `int& getMax(int& a, int& b)`，讀入 `x y`，執行 `getMax(x, y) *= 2;` 後輸出 `x y`。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint& getMax(int& a, int& b) {\n    // TODO\n}\n\nint main() {\n    int x, y;\n    cin >> x >> y;\n    getMax(x, y) *= 2;\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}\n",
               "reference_code": "#include <iostream>\nusing namespace std;\n\nint& getMax(int& a, int& b) {\n    return (a >= b) ? a : b;\n}\n\nint main() {\n    int x, y;\n    cin >> x >> y;\n    getMax(x, y) *= 2;\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}\n",
               "testcases": [
                 {
@@ -792,8 +953,8 @@
                   "output": "3 14\n"
                 },
                 {
-                  "input": "9 4\n",
-                  "output": "18 4\n"
+                  "input": "10 4\n",
+                  "output": "20 4\n"
                 }
               ]
             }
@@ -1043,8 +1204,8 @@
     {
       "id": "unit8",
       "index": 8,
-      "title": "指標走訪陣列與雙指標技巧（CPC14 後半）",
-      "subtitle": "親手操作 p++ / p-- 與左 l 右 r 雙指標區間加總與反轉",
+      "title": "指標與陣列深造：指標算術、區間 [L, R) 與雙指標技巧（CPC14 後半）",
+      "subtitle": "看懂 a[i] == *(a + i) 與位址 +4 bytes 跳躍，親手實作正逆走訪、區間加總與雙指標反轉",
       "badge": "UNIT 8・指標與雙指標",
       "problem_ids": [
         "140501A",
@@ -1054,28 +1215,40 @@
       ],
       "nodes": [
         {
-          "id": "u8_l1",
+          "id": "u8_l0",
           "type": "lesson",
-          "title": "8.1 指標算術走訪與雙指標反轉",
-          "subtitle": "用動態雙指標視覺化徹底看懂 140501A ~ 140502B",
-          "xp": 65,
-          "est_min": 7,
-          "visualizer": "ptrTraverseViz",
+          "title": "8.1 陣列與指標算術：為什麼 a[i] 就是 *(a + i)？",
+          "subtitle": "看懂 p++ 每次跳 4 bytes 的秘密，掌握正向與逆向指標走訪",
+          "xp": 55,
+          "est_min": 8,
+          "visualizer": "ptrArithViz",
           "steps": [
             {
               "type": "concept",
-              "title": "陣列名稱就是首元素指標！",
-              "body": "`int* p = a;` 指向 `a[0]`；每執行 **`p++`** 就自動往後跳「一個 `int`（4 bytes）」，指向下一個元素！\n搭配左指標 `int* l = a;` 與右指標 `int* r = a + n - 1;`，就能用 **`while (l < r)`** 原地反轉整個陣列！",
-              "visualizer": "ptrTraverseViz",
-              "code_example": "int* l = a;\nint* r = a + n - 1;\nwhile (l < r) {\n    swap(*l, *r);\n    l++;\n    r--;\n}",
+              "title": "陣列是一整排「連續門牌」的信箱！",
+              "body": "宣告 `int a[5] = {10, 20, 30, 40, 50};` 時，系統會在記憶體裡配給**緊緊相連的 5 個信箱**。因為每個 `int` 佔 **4 bytes**，若 `a[0]` 住在 `0x1000`，那麼 `a[1]` 就必然住在 `0x1004`、`a[2]` 住在 `0x1008`……\n\n在大多數運算式裡，**陣列名稱 `a` 會自動退化為「第 0 格的門牌位址 `&a[0]`」**！\n而最聰明的地方在於**指標算術（Pointer Arithmetic）**：\n- 對 `int* p = a;` 執行 **`p++`**，位址**不是加 1 byte，而是自動加上 `sizeof(int) = 4 bytes`**，精準跳到下一格 `a[1]`！\n- 同理，**`a + i`** 就是 `&a[i]`，所以你在 C++ 寫的 **`a[i]`**，編譯器底層其實就是翻譯成 **`*(a + i)`**！\n\n動手操作下方教具，按 `p++`、`p--`、`p += 2` 觀察門牌位址的跳動：",
+              "visualizer": "ptrArithViz",
+              "code_example": "int a[5] = {10, 20, 30, 40, 50};\nint* p = a;           // p 指向 a[0] (0x1000)\ncout << *p << \"\\n\";   // 10\np++;                  // 位址 +4 bytes -> 指向 a[1] (0x1004)\ncout << *p << \"\\n\";   // 20\ncout << *(a + 3);     // 等同於 a[3] -> 40",
               "key_points": [
-                "指標逆訪可寫 for (int* p = a + n - 1; p >= a; p--)。",
-                "區間加總 [L, R] 只需 for (int* p = a + L; p <= a + R; p++) sum += *p;"
+                "指標加減整數 `p + k` 會自動乘上型別大小 `k * sizeof(T)`（`int*` 跳 4 bytes、`double*` 跳 8 bytes、`char*` 跳 1 byte）。",
+                "兩把指向同一陣列的指標可以相減：`q - p` 得到的不是 byte 數，而是「相差幾個元素」！",
+                "`a[i]` 與 `*(a + i)` 完全等價；學會指標算術就看懂了所有 C++ 迭代器的原理！"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "正向走訪 vs 逆向走訪（與「尾後位址」陷阱）",
+              "body": "用游標指標 `int* p` 走訪長度為 `n` 的陣列 `a` 有兩個黃金模板：\n1. **正向走訪（對應 `140501A`）**：\n   `for (int* p = a; p < a + n; ++p) cout << *p;` \n   起點是 `a`（第 0 格），終點是 **`a + n`**（最後一格的下一格，稱為「尾後位址」）。\n2. **逆向走訪（對應 `140501B`）**：\n   `for (int* p = a + n - 1; p >= a; --p) cout << *p;`\n   起點必須是 **`a + n - 1`**（真正的最後一格！），往回退到 `p >= a` 停止。\n\n⚠️ **尾後位址紅線**：`a + n` 只允許拿來做「比較」（如 `p < a + n`），**絕不可寫 `*(a + n)`**，那裡已經超出陣列範圍！",
+              "code_example": "// 正向走訪：從 a 到 a + n (不含)\nfor (int* p = a; p < a + n; ++p) {\n    cout << *p << \" \";\n}\n// 逆向走訪：從最後一格 a + n - 1 退回 a\nfor (int* p = a + n - 1; p >= a; --p) {\n    cout << *p << \" \";\n}",
+              "key_points": [
+                "最後一格的位址是 `a + n - 1`，不是 `a + n`！",
+                "逆向走訪若把起點誤寫成 `a + n`，第一次 `*p` 就會讀到陣列外的垃圾值。",
+                "指標走訪不必額外維護索引 `i`，在搭配 STL 區間函式時特別簡潔。"
               ]
             },
             {
               "type": "quiz",
-              "prompt": "假設 `int a[5] = {10, 20, 30, 40, 50};`，`int* p = a + 1;`，執行 `p += 2;` 後 `*p` 是多少？",
+              "prompt": "假設 `int a[5] = {10, 20, 30, 40, 50};`，`int* p = a + 1;`，執行 `p += 2;` 後 `*p` 等於多少？",
               "options": [
                 "20",
                 "30",
@@ -1083,14 +1256,127 @@
                 "50"
               ],
               "answer": 2,
-              "explanation": "a + 1 指向 20，再加 2 指向 a[3]，值為 40！"
+              "explanation": "a + 1 指向 a[1] (20)，再 p += 2 往後跳 2 格到 a[3]，所以 *p = 40！"
+            },
+            {
+              "type": "trace",
+              "prompt": "若 `int a[5]` 的起始位址 `a` 是 `0x1000`，且 `sizeof(int) == 4`，請問 `a + 3` 代表的記憶體位址是？",
+              "code": "int a[5] = {10, 20, 30, 40, 50};\n// 已知 a == 0x1000, sizeof(int) == 4\n// 請問 a + 3 == ?",
+              "options": [
+                "0x1003（加 3 bytes）",
+                "0x100C（加 3 × 4 = 12 bytes，十六進位為 C）",
+                "0x1004（加 1 × 4 bytes）",
+                "0x1012"
+              ],
+              "answer": 1,
+              "explanation": "指標算術會自動乘上元素大小：3 × 4 = 12 bytes，12 轉成十六進位就是 C，所以位址為 0x100C！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊利用指標從最後一格往前逆向走訪 `n` 個元素的迴圈：",
+              "template": "for (int* p = {{0}}; p >= {{1}}; {{2}}) {\n    cout << *p << \" \";\n}",
+              "blanks": [
+                "a + n - 1",
+                "a",
+                "--p"
+              ],
+              "choices": [
+                "a + n - 1",
+                "a + n",
+                "a",
+                "--p",
+                "++p"
+              ]
             },
             {
               "type": "mini_code",
-              "title": "微實作：雙指標陣列反轉",
-              "prompt": "讀入 `n` 與 `n` 個整數存入陣列 `a`，用雙指標 `int* l, *r` 原地反轉後輸出（單一空白分隔）。",
-              "starter_code": "#include <iostream>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n, a[1005];\n    cin >> n;\n    for (int i = 0; i < n; i++) cin >> a[i];\n    // TODO: 使用 int* l = a; int* r = a + n - 1; 反轉\n    return 0;\n}\n",
-              "reference_code": "#include <iostream>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n, a[1005];\n    cin >> n;\n    for (int i = 0; i < n; i++) cin >> a[i];\n    int* l = a;\n    int* r = a + n - 1;\n    while (l < r) {\n        swap(*l, *r);\n        l++;\n        r--;\n    }\n    for (int i = 0; i < n; i++) {\n        cout << a[i] << (i + 1 == n ? \"\\n\" : \" \");\n    }\n    return 0;\n}\n",
+              "title": "微實作：指標算術正向求和與逆向輸出",
+              "prompt": "讀入 `n` 與 `n` 個整數存入陣列 `a`。請用指標 `int* p`（不要用 `a[i]`）計算總和並印在第一行，第二行用 `p--` 由後往前印出所有元素（以空白分隔）。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n, a[105];\n    cin >> n;\n    for (int* p = a; p < a + n; ++p) cin >> *p;\n    long long sum = 0;\n    // TODO: 1) 用指標計算 sum 並輸出\n    // TODO: 2) 用指標由後往前輸出元素\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n, a[105];\n    cin >> n;\n    for (int* p = a; p < a + n; ++p) cin >> *p;\n    long long sum = 0;\n    for (int* p = a; p < a + n; ++p) sum += *p;\n    cout << sum << \"\\n\";\n    for (int* p = a + n - 1; p >= a; --p) {\n        cout << *p << (p == a ? \"\\n\" : \" \");\n    }\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "5\n1 2 3 4 5\n",
+                  "output": "15\n5 4 3 2 1\n"
+                },
+                {
+                  "input": "3\n10 -5 20\n",
+                  "output": "25\n20 -5 10\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u8_l1",
+          "type": "lesson",
+          "title": "8.2 半開區間 [L, R) 與雙指標原地反轉",
+          "subtitle": "接軌 STL 設計哲學：用左閉右開區間 [L, R) 完成區間加總與反轉",
+          "xp": 60,
+          "est_min": 8,
+          "visualizer": "ptrTraverseViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "為什麼 C++ 標準函式庫都用「左閉右開 [L, R)」？",
+              "body": "在 C++ 裡，不論是 `sort(a, a + n)`、`reverse(v.begin(), v.end())`，還是本單元的 `140502A`（區間加總）與 `140502B`（陣列反轉），傳進函式的區間都是 **左閉右開 `[L, R)`**——**包含 `L`，但不包含 `R`**！\n\n這個設計有三大好處：\n1. **元素個數 = `R - L`**（完全不用再 `+1` 或 `-1`，空區間就是 `L == R`！）。\n2. **區間走訪模板永遠只有一行**：`for (int* p = L; p < R; ++p)`。\n3. **原地反轉（Two Pointers）**：左指標從 `L` 開始、右指標先退一格到 **`R - 1`**，只要 `L < r` 就交換 `*L` 與 `*r` 並往中間靠攏（`L++`, `r--`）！\n\n點擊播放觀察雙指標如何在記憶體上往中間靠攏完成反轉：",
+              "visualizer": "ptrTraverseViz",
+              "code_example": "// 區間加總 [L, R)\nint range_sum(int* L, int* R) {\n    int sum = 0;\n    for (int* p = L; p < R; ++p) sum += *p;\n    return sum;\n}\n// 區間反轉 [L, R)\nvoid rev_arr(int* L, int* R) {\n    int* r = R - 1;\n    while (L < r) {\n        swap(*L, *r);\n        ++L; --r;\n    }\n}",
+              "key_points": [
+                "傳入整條長度 `n` 的陣列時，寫成 `range_sum(a, a + n)` 或 `rev_arr(a, a + n)`。",
+                "要反轉 `[L, R)` 時，右指標一定要先減 1（`int* r = R - 1;`），因為 `R` 指向最後一格的下一格！",
+                "迴圈終止條件是 `L < r`：偶數個元素交錯後停止，奇數個元素相遇在正中間時不需自己跟自己換。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "陣列 `int a[6] = {10, 20, 30, 40, 50, 60};`，若要呼叫半開區間函式 `range_sum(int* L, int* R)` 計算整個陣列的總和，應怎麼傳參數？",
+              "options": [
+                "range_sum(a, a + 5)",
+                "range_sum(a, a + 6)",
+                "range_sum(a + 1, a + 6)",
+                "range_sum(&a[0], &a[5])"
+              ],
+              "answer": 1,
+              "explanation": "半開區間 `[L, R)` 不包含 `R`，所以要涵蓋 `a[0] ~ a[5]` 共 6 個元素，右界必須傳尾後位址 `a + 6`！"
+            },
+            {
+              "type": "trace",
+              "prompt": "若 `int a[6] = {5, 10, 15, 20, 25, 30};`，呼叫 `range_sum(a + 1, a + 4)` 會加總哪幾個元素、結果為何？",
+              "code": "int a[6] = {5, 10, 15, 20, 25, 30};\n// 計算半開區間 [a + 1, a + 4) 的總和",
+              "options": [
+                "a[1]+a[2]+a[3]+a[4] = 70",
+                "a[1]+a[2]+a[3] = 45",
+                "a[0]+a[1]+a[2]+a[3] = 50",
+                "a[2]+a[3]+a[4] = 60"
+              ],
+              "answer": 1,
+              "explanation": "半開區間 `[a + 1, a + 4)` 包含索引 1, 2, 3（共 4 - 1 = 3 個元素），不含索引 4！所以總和是 10 + 15 + 20 = 45。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊左閉右開區間 `[L, R)` 的反轉函式：",
+              "template": "void rev_arr(int* L, int* R) {\n    int* r = {{0}};\n    while ({{1}}) {\n        swap(*L, *r);\n        ++L; {{2}};\n    }\n}",
+              "blanks": [
+                "R - 1",
+                "L < r",
+                "--r"
+              ],
+              "choices": [
+                "R - 1",
+                "R",
+                "L < r",
+                "L <= R",
+                "--r",
+                "++r"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：半開區間雙指標反轉 rev_arr",
+              "prompt": "完成 `void rev_arr(int* L, int* R)` 將半開區間 `[L, R)` 內的元素原地反轉。讀入 `n` 與 `n` 個整數，呼叫 `rev_arr(a, a + n)` 後輸出結果。",
+              "starter_code": "#include <algorithm>\n#include <iostream>\nusing namespace std;\n\nvoid rev_arr(int* L, int* R) {\n    // TODO: 實作半開區間 [L, R) 原地反轉\n}\n\nint main() {\n    int n, a[105];\n    cin >> n;\n    for (int i = 0; i < n; ++i) cin >> a[i];\n    rev_arr(a, a + n);\n    for (int i = 0; i < n; ++i) cout << a[i] << (i + 1 == n ? \"\\n\" : \" \");\n    return 0;\n}\n",
+              "reference_code": "#include <algorithm>\n#include <iostream>\nusing namespace std;\n\nvoid rev_arr(int* L, int* R) {\n    int* r = R - 1;\n    while (L < r) {\n        swap(*L, *r);\n        ++L;\n        --r;\n    }\n}\n\nint main() {\n    int n, a[105];\n    cin >> n;\n    for (int i = 0; i < n; ++i) cin >> a[i];\n    rev_arr(a, a + n);\n    for (int i = 0; i < n; ++i) cout << a[i] << (i + 1 == n ? \"\\n\" : \" \");\n    return 0;\n}\n",
               "testcases": [
                 {
                   "input": "5\n1 2 3 4 5\n",

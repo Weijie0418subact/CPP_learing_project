@@ -1,4 +1,4 @@
-// 10 Interactive Step-by-Step Visualizers tailored for the 72 C++ Learning Problems.
+// 28 Interactive Step-by-Step Visualizers for Amber C++ & CPE Academy.
 window.Visualizers = (() => {
   const META = [
     { key: "cppTypesViz", title: "型別溢位與歐幾里得商餘", tag: "Unit 0" },
@@ -7,10 +7,12 @@ window.Visualizers = (() => {
     { key: "bitsetViz", title: "8-bit 二進位 bitset", tag: "Unit 2" },
     { key: "arrayIndexViz", title: "0-based 字串與 ASCII", tag: "Unit 3" },
     { key: "stringOpsViz", title: "HTML 標籤過濾 / 回文", tag: "Unit 3" },
-    { key: "passByRefViz", title: "傳值 vs 傳參考 & vs 指標 *", tag: "Unit 5" },
+    { key: "ptrBasicsViz", title: "指標信箱門牌：& 取址與 * 解參考", tag: "Unit 5.1" },
+    { key: "passByRefViz", title: "傳值 vs 傳參考 & vs 指標 *", tag: "Unit 5.2" },
     { key: "vectorOpsViz", title: "vector 增刪改查操作", tag: "Unit 6" },
     { key: "vectorCapViz", title: "size vs capacity (2×/1.5×)", tag: "Unit 7" },
-    { key: "ptrTraverseViz", title: "指標走訪與雙指標反轉", tag: "Unit 8" },
+    { key: "ptrArithViz", title: "陣列連續位址與指標算術 (+4 bytes)", tag: "Unit 8.1" },
+    { key: "ptrTraverseViz", title: "半開區間 [L, R) 與雙指標反轉", tag: "Unit 8.2" },
     { key: "bigIntAddViz", title: "高精度字串直式進位加法", tag: "Unit 10" },
     { key: "cantorPermViz", title: "Cantor 展開階乘進位排列", tag: "Unit 11" },
     { key: "f91RecursionViz", title: "f91 巢狀遞迴與記憶化", tag: "CPE26F1" },
@@ -316,31 +318,103 @@ window.Visualizers = (() => {
     });
   }
 
-  // 7. Pass-by-value vs Pass-by-reference (&) vs Pointer (*)
+  // 6b. Pointer Basics Playground: Mailbox & Address (& / * / nullptr)
+  function ptrBasicsViz(container) {
+    container.innerHTML = "";
+    const box = el("div", "viz-box");
+    const ctrl = el("div", "viz-controls");
+    ctrl.innerHTML = `
+      <button class="btn btn-sm btn-primary" id="pbPtX">p = &amp;x</button>
+      <button class="btn btn-sm btn-ghost" id="pbPtY">p = &amp;y</button>
+      <button class="btn btn-sm btn-ghost" id="pbNull">p = nullptr</button>
+      <button class="btn btn-sm btn-success" id="pbInc">*p += 10</button>
+      <button class="btn btn-sm btn-ghost" id="pbSet99">*p = 99</button>
+      <button class="btn btn-sm btn-ghost" id="pbReset">⟲ 重置</button>`;
+    const stage = el("div", "viz-stage");
+    const caption = el("div", "viz-caption");
+    box.append(ctrl, stage, caption);
+    container.appendChild(box);
+
+    let x = 42, y = 7, target = "x", lastChanged = "";
+    function render(msg) {
+      const addrMap = { x: "0x1000", y: "0x1004", null: "0x0000 (nullptr)" };
+      const derefText = target === "x" ? `${x}（正在存取 x）` : target === "y" ? `${y}（正在存取 y）` : "⚠️ 禁止解參考 nullptr！";
+      stage.innerHTML = `
+        <div class="mem-grid">
+          <div class="mem-panel">
+            <div class="mem-panel-title">信箱 int x（門牌 0x1000）</div>
+            <div class="mem-slot ${lastChanged === "x" ? "changed" : target === "x" ? "alias" : ""}">
+              <span>&amp;x = 0x1000</span>
+              <span><strong>x = ${x}</strong></span>
+            </div>
+          </div>
+          <div class="mem-panel">
+            <div class="mem-panel-title">信箱 int y（門牌 0x1004）</div>
+            <div class="mem-slot ${lastChanged === "y" ? "changed" : target === "y" ? "alias" : ""}">
+              <span>&amp;y = 0x1004</span>
+              <span><strong>y = ${y}</strong></span>
+            </div>
+          </div>
+          <div class="mem-panel">
+            <div class="mem-panel-title">門牌紙條 int* p（門牌 0x1008）</div>
+            <div class="mem-slot ${target === "null" ? "" : "alias"}">
+              <span>p 存的值</span>
+              <span class="mono"><strong>${addrMap[target]}</strong></span>
+            </div>
+            <div class="mem-slot">
+              <span>解參考 *p</span>
+              <span class="mono">${derefText}</span>
+            </div>
+          </div>
+        </div>`;
+      caption.textContent = msg;
+    }
+
+    ctrl.querySelector("#pbPtX").onclick = () => { target = "x"; lastChanged = ""; render("執行 p = &x; → 紙條 p 記下 x 的門牌 0x1000（y 不受影響）。"); };
+    ctrl.querySelector("#pbPtY").onclick = () => { target = "y"; lastChanged = ""; render("執行 p = &y; → 紙條 p 改寫成 y 的門牌 0x1004（x 裡的值維持不動！）。"); };
+    ctrl.querySelector("#pbNull").onclick = () => { target = "null"; lastChanged = ""; render("執行 p = nullptr; → 安全清空紙條，目前不指向任何變數。"); };
+    ctrl.querySelector("#pbInc").onclick = () => {
+      if (target === "null") { lastChanged = ""; return render("⚠️ 錯誤防呆：p 目前是 nullptr，執行 *p 會導致程式當機 (RE)！請先讓 p 指向 &x 或 &y。"); }
+      if (target === "x") { x += 10; lastChanged = "x"; render(`執行 *p += 10; → 順著 0x1000 打開信箱 x，x 變成 ${x}！`); }
+      else { y += 10; lastChanged = "y"; render(`執行 *p += 10; → 順著 0x1004 打開信箱 y，y 變成 ${y}！`); }
+    };
+    ctrl.querySelector("#pbSet99").onclick = () => {
+      if (target === "null") { lastChanged = ""; return render("⚠️ 錯誤防呆：p 目前是 nullptr，不能解參考寫入 99！"); }
+      if (target === "x") { x = 99; lastChanged = "x"; render("執行 *p = 99; → 直接改寫門牌 0x1000 的內容，所以 x 變成 99！"); }
+      else { y = 99; lastChanged = "y"; render("執行 *p = 99; → 直接改寫門牌 0x1004 的內容，所以 y 變成 99！"); }
+    };
+    ctrl.querySelector("#pbReset").onclick = () => { x = 42; y = 7; target = "x"; lastChanged = ""; render("已重置：int x = 42, y = 7; int* p = &x;"); };
+    render("初始狀態：int x = 42, y = 7; int* p = &x;（點擊上方按鈕體驗 & 取址與 * 解參考）");
+    return { destroy: () => {} };
+  }
+
+  // 7. Pass-by-value vs Pass-by-reference (&) vs Pointer (*) with memory addresses
   function passByRefViz(container) {
     return makePlayer(container, {
-      controlsHtml: `<span class="pill">比較 int x / int&amp; r / int* p</span>`,
+      controlsHtml: `<span class="pill">門牌視角：比較 int x / int&amp; r / int* p</span>`,
       buildSteps: () => [
-        { a: 10, b: 10, c: 10, x: null, linked: false, msg: "main() 中宣告 a = 10, b = 10, c = 10。" },
-        { a: 10, b: 10, c: 10, x: 10, linked: true, msg: "同時呼叫：傳值複製影本 x；傳參考 r 綁定 b 本體；傳址 p 指向 &c。" },
-        { a: 10, b: 20, c: 20, x: 20, linked: true, msg: "函式內乘以 2：影本 x=20 但 a 仍是 10；r*=2 直接改 b=20；*p*=2 直接改 c=20！" },
-        { a: 10, b: 20, c: 20, x: null, linked: false, msg: "函式返回後：只有「傳參考」與「指標」真正修改了呼叫端的變數！" }
+        { a: 10, b: 10, c: 10, x: null, linked: false, msg: "main() 配給三個信箱：a(0x1000)=10、b(0x1004)=10、c(0x1008)=10。" },
+        { a: 10, b: 10, c: 10, x: 10, linked: true, msg: "呼叫函式：傳值另開新信箱 x(0x2000)=10；傳參考 r 直接當 0x1004 的別名；傳指標 p(0x2008) 紙條寫著 0x1008。" },
+        { a: 10, b: 20, c: 20, x: 20, linked: true, msg: "函式內乘以 2：只改了 0x2000 的影本 x=20（a 仍是 10）；r*=2 直接改 0x1004（b=20）；*p*=2 順著 0x1008 改 c=20！" },
+        { a: 10, b: 20, c: 20, x: null, linked: false, msg: "函式結束：影本 x(0x2000) 與紙條 p(0x2008) 被銷毀，只有 b 與 c 永久變成 20！" }
       ],
       renderStep: (st, stage, caption) => {
         stage.innerHTML = `
           <div class="mem-grid">
             <div class="mem-panel">
-              <div class="mem-panel-title">傳值 (int x)</div>
-              <div class="mem-slot"><span>main::a</span><span>${st.a}</span></div>
-              <div class="mem-slot" style="opacity:${st.x === null ? 0.35 : 1}"><span>影本 x</span><span>${st.x ?? "不存在"}</span></div>
+              <div class="mem-panel-title">傳值：void byVal(int x)</div>
+              <div class="mem-slot"><span>main::a (0x1000)</span><span>${st.a}</span></div>
+              <div class="mem-slot" style="opacity:${st.x === null ? 0.35 : 1}"><span>影本 x (0x2000)</span><span>${st.x ?? "已銷毀"}</span></div>
             </div>
             <div class="mem-panel">
-              <div class="mem-panel-title">傳參考 (int&amp; r)</div>
-              <div class="mem-slot ${st.b === 20 ? "changed" : st.linked ? "alias" : ""}"><span>main::b</span><span>${st.b}</span></div>
+              <div class="mem-panel-title">傳參考：void byRef(int&amp; r)</div>
+              <div class="mem-slot ${st.b === 20 ? "changed" : st.linked ? "alias" : ""}"><span>main::b (0x1004)</span><span>${st.b}</span></div>
+              <div class="mem-slot ${st.linked ? "alias" : ""}" style="opacity:${st.linked ? 1 : 0.35}"><span>別名 r → 0x1004</span><span>${st.linked ? `${st.b} (同門牌)` : "已解除"}</span></div>
             </div>
             <div class="mem-panel">
-              <div class="mem-panel-title">指標 (int* p = &amp;c)</div>
-              <div class="mem-slot ${st.c === 20 ? "changed" : st.linked ? "alias" : ""}"><span>main::c</span><span>${st.c}</span></div>
+              <div class="mem-panel-title">傳指標：void byPtr(int* p)</div>
+              <div class="mem-slot ${st.c === 20 ? "changed" : st.linked ? "alias" : ""}"><span>main::c (0x1008)</span><span>${st.c}</span></div>
+              <div class="mem-slot ${st.linked ? "alias" : ""}" style="opacity:${st.linked ? 1 : 0.35}"><span>紙條 p (0x2008)</span><span>${st.linked ? "存 0x1008" : "已銷毀"}</span></div>
             </div>
           </div>`;
         caption.textContent = st.msg;
@@ -425,21 +499,75 @@ window.Visualizers = (() => {
     });
   }
 
-  // 10. Pointer traversal & two-pointer reversal
+  // 9b. Pointer Arithmetic & Contiguous Array Addresses (Unit 8.1)
+  function ptrArithViz(container) {
+    container.innerHTML = "";
+    const box = el("div", "viz-box");
+    const ctrl = el("div", "viz-controls");
+    ctrl.innerHTML = `
+      <button class="btn btn-sm btn-ghost" id="paStart">p = a</button>
+      <button class="btn btn-sm btn-ghost" id="paDec">p--</button>
+      <button class="btn btn-sm btn-primary" id="paInc">p++</button>
+      <button class="btn btn-sm btn-ghost" id="paAdd2">p += 2</button>
+      <button class="btn btn-sm btn-ghost" id="paLast">p = a + 4 (末格)</button>
+      <button class="btn btn-sm btn-ghost" id="paEnd">p = a + 5 (尾後)</button>`;
+    const stage = el("div", "viz-stage");
+    const caption = el("div", "viz-caption");
+    box.append(ctrl, stage, caption);
+    container.appendChild(box);
+
+    const a = [10, 20, 30, 40, 50];
+    const base = 0x1000;
+    let idx = 0;
+
+    function fmtHex(v) { return "0x" + v.toString(16).toUpperCase(); }
+    function render(msg) {
+      stage.innerHTML = "";
+      const row = el("div", "viz-chip-row mb-sm");
+      a.forEach((v, i) => {
+        const c = el("div", "viz-cell" + (i === idx ? " active" : ""));
+        c.innerHTML = `<div style="font-size:10px;opacity:.7">${i === idx ? "p → " : ""}a[${i}]</div><div><strong>${v}</strong></div><div class="mono" style="font-size:10px;opacity:.65">${fmtHex(base + i * 4)}</div>`;
+        row.appendChild(c);
+      });
+      const endCell = el("div", "viz-cell" + (idx === a.length ? " mine" : ""));
+      endCell.style.borderStyle = "dashed";
+      endCell.innerHTML = `<div style="font-size:10px;opacity:.7">${idx === a.length ? "p → " : ""}a+5</div><div><strong>尾後</strong></div><div class="mono" style="font-size:10px;opacity:.65">${fmtHex(base + a.length * 4)}</div>`;
+      row.appendChild(endCell);
+      stage.appendChild(row);
+
+      const curAddr = fmtHex(base + idx * 4);
+      const info = idx < a.length
+        ? `p = a + ${idx}（位址 ${curAddr}）｜*p = *(a + ${idx}) = a[${idx}] = ${a[idx]}｜p - a = ${idx}`
+        : `p = a + 5（尾後位址 ${curAddr}）｜⚠️ 只可做比較 p < a + 5，禁止解參考 *p！`;
+      stage.appendChild(el("div", "mono", info));
+      caption.textContent = msg;
+    }
+
+    ctrl.querySelector("#paStart").onclick = () => { idx = 0; render("p = a; → 回到陣列首元素 a[0]（位址 0x1000）。"); };
+    ctrl.querySelector("#paDec").onclick = () => { if (idx > 0) idx--; render(`執行 p--; → 位址減 4 bytes，移至 a + ${idx}。`); };
+    ctrl.querySelector("#paInc").onclick = () => { if (idx < a.length) idx++; render(`執行 p++; → 位址加 sizeof(int) = 4 bytes，移至 a + ${idx}。`); };
+    ctrl.querySelector("#paAdd2").onclick = () => { idx = Math.min(a.length, idx + 2); render(`執行 p += 2; → 往後跳 2 × 4 = 8 bytes，移至 a + ${idx}。`); };
+    ctrl.querySelector("#paLast").onclick = () => { idx = a.length - 1; render("p = a + n - 1; → 指向真正的最後一格 a[4]（逆向走訪起點）。"); };
+    ctrl.querySelector("#paEnd").onclick = () => { idx = a.length; render("p = a + n; → 指向「尾後位址」，用於半開區間 [a, a + n) 的結束邊界！"); };
+    render("每個 int 佔 4 bytes，點擊按鈕觀察 p++ 每次如何自動精準跳 4 bytes！");
+    return { destroy: () => {} };
+  }
+
+  // 10. Pointer traversal & two-pointer reversal on half-open interval [L, R)
   function ptrTraverseViz(container) {
     return makePlayer(container, {
-      controlsHtml: `<span class="pill">雙指標原地反轉：while (l &lt; r) swap(*l++, *r--);</span>`,
+      controlsHtml: `<span class="pill">半開區間 [L, R)：int* r = R - 1; while (L &lt; r) swap(*L++, *r--);</span>`,
       buildSteps: () => {
         const a = [10, 20, 30, 40, 50, 60];
         let l = 0, r = a.length - 1;
-        const steps = [{ a: [...a], l, r, msg: "初始：l 指向 a[0]，r 指向 a[5]。" }];
+        const steps = [{ a: [...a], l, r, msg: "傳入半開區間 [a, a + 6)：左指標 L=a[0]，右指標 r=R-1=a[5]（R 指向尾後 0x1018）。" }];
         while (l < r) {
-          steps.push({ a: [...a], l, r, msg: `交換 *l (${a[l]}) 與 *r (${a[r]})` });
+          steps.push({ a: [...a], l, r, msg: `交換 *L (${a[l]}) 與 *r (${a[r]})` });
           [a[l], a[r]] = [a[r], a[l]];
           l++; r--;
-          steps.push({ a: [...a], l, r, msg: `l++ 與 r-- 往中間靠攏（目前 l=${l}, r=${r}）` });
+          steps.push({ a: [...a], l, r, msg: `++L 與 --r 往中間靠攏（目前 L=a+${l}, r=a+${r}）` });
         }
-        steps.push({ a: [...a], l, r, msg: `l >= r，反轉完成！陣列變為 [${a.join(", ")}]` });
+        steps.push({ a: [...a], l, r, msg: `L >= r，原地反轉完成！陣列變為 [${a.join(", ")}]` });
         return steps;
       },
       renderStep: (st, stage, caption) => {
@@ -448,10 +576,16 @@ window.Visualizers = (() => {
         st.a.forEach((v, i) => {
           const isL = i === st.l, isR = i === st.r;
           const cls = isL ? " active" : isR ? " mine" : "";
+          const addr = "0x" + (0x1000 + i * 4).toString(16).toUpperCase();
           const c = el("div", "viz-cell" + cls);
-          c.innerHTML = `<div style="font-size:10px;opacity:.7">${isL ? "l →" : isR ? "← r" : `a[${i}]`}</div><div><strong>${v}</strong></div>`;
+          c.innerHTML = `<div style="font-size:10px;opacity:.7">${isL ? "L →" : isR ? "← r" : `a[${i}]`}</div><div><strong>${v}</strong></div><div class="mono" style="font-size:10px;opacity:.6">${addr}</div>`;
           row.appendChild(c);
         });
+        const rEnd = el("div", "viz-cell");
+        rEnd.style.borderStyle = "dashed";
+        rEnd.style.opacity = "0.7";
+        rEnd.innerHTML = `<div style="font-size:10px">R (不含)</div><div><strong>尾後</strong></div><div class="mono" style="font-size:10px">0x1018</div>`;
+        row.appendChild(rEnd);
         stage.appendChild(row);
         caption.textContent = st.msg;
       }
@@ -1425,8 +1559,8 @@ window.Visualizers = (() => {
 
   const MAP = {
     cppTypesViz, loopFactorViz, formatPreviewViz, bitsetViz, arrayIndexViz,
-    stringOpsViz, passByRefViz, vectorOpsViz, vectorCapViz, ptrTraverseViz,
-    bigIntAddViz, cantorPermViz,
+    stringOpsViz, ptrBasicsViz, passByRefViz, vectorOpsViz, vectorCapViz,
+    ptrArithViz, ptrTraverseViz, bigIntAddViz, cantorPermViz,
     f91RecursionViz, queueCardsViz, minesweeperGridViz, brainfuckTapeViz,
     containersLisViz, pigeonholesSymViz, sumsetsMitmViz, dijkstraGraphViz,
     quadtreeCanvasViz, turtleDpViz, inclusionExclusionViz,

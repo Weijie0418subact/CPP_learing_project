@@ -3,10 +3,10 @@
 ![Version](https://img.shields.io/badge/Version-v1.3.0-d98a42?style=flat-square)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20x64%20%7C%20macOS%20Universal-8fb37c?style=flat-square)
 ![Judge](https://img.shields.io/badge/Judge-C%2B%2B17%20(g%2B%2B%20%7C%20MSVC%20%7C%20clang%2B%2B)-e4b25c?style=flat-square)
-![Curriculum](https://img.shields.io/badge/Curriculum-22%20Units%20%7C%2038%20Lessons%20%7C%20103%20Problems-6b9ac4?style=flat-square)
+![Curriculum](https://img.shields.io/badge/Curriculum-22%20Units%20%7C%2040%20Lessons%20%7C%20103%20Problems-6b9ac4?style=flat-square)
 ![Theme](https://img.shields.io/badge/Theme-Amber%20Study%20Dark%20%2F%20Light-221b17?style=flat-square)
 
-將 **Amber C++ Learning Academy（82 題循序漸進實戰）** 與 **Amber CPE Academy（21 題 CPE/UVa 經典演算法）** 完整整合為單一雙平台離線互動教學桌面軟體！共收錄 **103 題（515 組測資）、22 個單元、38 堂互動微課程、26 套動態視覺化教具**，並支援 **GitHub Private Gist 跨平台雲端同步**與 **啟動自動熱更新（`data/` + `static/`）**。
+將 **Amber C++ Learning Academy（82 題循序漸進實戰）** 與 **Amber CPE Academy（21 題 CPE/UVa 經典演算法）** 完整整合為單一雙平台離線互動教學桌面軟體！共收錄 **103 題（515 組測資）、22 個單元、40 堂互動微課程、28 套動態視覺化教具**，並支援 **GitHub Private Gist 跨平台雲端同步**與 **啟動自動熱更新（`data/` + `static/`）**。
 
 ---
 
@@ -14,9 +14,9 @@
 
 - **Amber Study 深／淺琥珀書房雙主題**：同步切換 Windows / macOS 原生標題列深淺色與程式碼語法配色。
 - **22 大單元（C++ 12 章 + CPE 10 章）循序教學**：
-  - **38 堂互動微課程**：觀念圖解 → 快問快答 → 語法填空積木 → 程式追蹤 → 即時 C++ 微實作。
+  - **40 堂互動微課程**：觀念圖解 → 快問快答 → 語法填空積木 → 程式追蹤 → 即時 C++ 微實作。
   - **103 題實戰題組**：支援搜尋、單元與 CPE 系列（`CPE26F` / `CPE26D` / `CPE26H`）篩選。
-- **26 套互動視覺化實驗室**：涵蓋基礎型別、迴圈因數、`<iomanip>`、`bitset`、字串處理、指標記憶體、`vector` 容量變化、高精度加法、Cantor 展開，以及 CPE 專屬的遞迴、Queue、踩地雷、環狀紙帶、LIS、貪婪、折半枚舉、Dijkstra、四元樹、0/1 背包 DP、排容原理、回溯搜尋、擴展歐幾里得與 Digit DP。
+- **28 套互動視覺化實驗室**：涵蓋基礎型別、迴圈因數、`<iomanip>`、`bitset`、字串處理、指標信箱門牌與算術、傳值/參考/指標記憶體、`vector` 容量變化、高精度加法、Cantor 展開，以及 CPE 專屬的遞迴、Queue、踩地雷、環狀紙帶、LIS、貪婪、折半枚舉、Dijkstra、四元樹、0/1 背包 DP、排容原理、回溯搜尋、擴展歐幾里得與 Digit DP。
 - **離線多編譯器 Online Judge**：Windows 自動偵測 `g++` 與 `MSVC cl.exe`（`140401A` 自動切換 MSVC）；macOS 自動使用 `clang++` / `g++`，精準判別 AC / PE / WA / CE / RE / TLE。
 - **全自動熱更新（`data/` + `static/`）**：每次啟動於背景自動比對 GitHub `main` 分支（ETag + LF 正規化 SHA-256），離線優先、原子性快取，新題目、新單元、UI 修正與動畫教具免重裝即可生效。
 - **跨平台雲端同步（GitHub Private Gist）**：每位使用者使用自己的 GitHub Token（僅需 `gist` 權限），進度與程式碼獨立備份於個人私密 Gist（`amber-cpp-learning-progress.json`），支援 Windows ↔ Mac 雙向自動同步與時間戳記合併。
