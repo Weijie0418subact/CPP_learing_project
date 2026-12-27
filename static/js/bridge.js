@@ -373,6 +373,9 @@ window.AiAssistant = (() => {
     const labelText = hasKey ? "AI 助教（已設定 Key）" : "AI 助教設定";
     if (btnLbl) btnLbl.textContent = hasIcon ? labelText : `🤖 ${labelText}`;
     if (btn) btn.title = `${labelText} — 設定 Google Gemini API Key 與模型（純本機 BYOK，絕不同步或匯出）`;
+    if (window.AppSettings && typeof window.AppSettings.refreshSidebarBadge === "function") {
+      window.AppSettings.refreshSidebarBadge();
+    }
     const keyBadge = document.getElementById("aiKeyBadge");
     if (keyBadge) {
       keyBadge.textContent = hasKey ? `使用：${getEffectiveModel()}` : "尚未設定 API Key";
@@ -730,18 +733,14 @@ window.AiAssistant = (() => {
     return true;
   }
 
-  function openSettings(bannerNote = "") {
-    const backdrop = document.getElementById("modalBackdrop");
-    const titleEl = document.getElementById("modalTitle");
-    const bodyEl = document.getElementById("modalBody");
-    if (!backdrop || !titleEl || !bodyEl) return;
+  function renderSettingsInto(containerEl, bannerNote = "") {
+    if (!containerEl) return;
 
     const savedKey = getApiKey();
     const savedModel = getPresetModel();
     const savedCustom = getCustomModel();
 
-    titleEl.textContent = "🤖 AI 助教設定（BYOK Google Gemini）";
-    bodyEl.innerHTML = `
+    containerEl.innerHTML = `
       ${bannerNote ? `<div class="spec-box" style="margin-top:0;border-color:var(--primary)">${escHtml(bannerNote)}</div>` : ""}
       <div class="spec-box" style="margin-top:0">
         <h4>🔑 1. Google Gemini API Key（自備免費金鑰）</h4>
@@ -793,29 +792,28 @@ window.AiAssistant = (() => {
       </div>
       <div class="tiny mt-sm" id="aiSettingsStatus" style="color:var(--fg-dim)"></div>
     `;
-    backdrop.classList.remove("hidden");
 
-    const keyInput = document.getElementById("aiApiKeyInput");
-    const visBtn = document.getElementById("aiToggleKeyVisBtn");
-    const modelSel = document.getElementById("aiModelSelect");
-    const customInput = document.getElementById("aiCustomModelInput");
-    const promptInput = document.getElementById("aiSystemPromptInput");
-    const statusEl = document.getElementById("aiSettingsStatus");
+    const keyInput = containerEl.querySelector("#aiApiKeyInput");
+    const visBtn = containerEl.querySelector("#aiToggleKeyVisBtn");
+    const modelSel = containerEl.querySelector("#aiModelSelect");
+    const customInput = containerEl.querySelector("#aiCustomModelInput");
+    const promptInput = containerEl.querySelector("#aiSystemPromptInput");
+    const statusEl = containerEl.querySelector("#aiSettingsStatus");
 
     const setStatus = (html) => { if (statusEl) statusEl.innerHTML = html; };
 
-    document.getElementById("aiOpenStudioBtn").onclick = () => window.Bridge.openUrl(AI_STUDIO_URL);
+    containerEl.querySelector("#aiOpenStudioBtn").onclick = () => window.Bridge.openUrl(AI_STUDIO_URL);
     visBtn.onclick = () => {
       const showing = keyInput.type === "text";
       keyInput.type = showing ? "password" : "text";
       visBtn.textContent = showing ? "👁" : "🙈";
     };
-    document.getElementById("aiResetPromptBtn").onclick = () => {
+    containerEl.querySelector("#aiResetPromptBtn").onclick = () => {
       promptInput.value = DEFAULT_SYSTEM_INSTRUCTION;
       setSystemInstruction("");
       setStatus("已還原為預設教學系統提示詞。");
     };
-    document.getElementById("aiSaveSettingsBtn").onclick = () => {
+    containerEl.querySelector("#aiSaveSettingsBtn").onclick = () => {
       setApiKey(keyInput.value);
       setPresetModel(modelSel.value);
       setCustomModel(customInput.value);
@@ -823,13 +821,13 @@ window.AiAssistant = (() => {
       renderMessages();
       setStatus(`<span style="color:var(--success)">✔ 已儲存！目前使用模型：<code class="inline-code">${escHtml(getEffectiveModel())}</code></span>`);
     };
-    document.getElementById("aiClearKeyBtn").onclick = () => {
+    containerEl.querySelector("#aiClearKeyBtn").onclick = () => {
       keyInput.value = "";
       setApiKey("");
       renderMessages();
       setStatus("已清除本機 Gemini API Key（完全恢復純離線模式）。");
     };
-    document.getElementById("aiTestConnBtn").onclick = async () => {
+    containerEl.querySelector("#aiTestConnBtn").onclick = async () => {
       const k = (keyInput.value || "").trim();
       const m = (customInput.value || "").trim() || modelSel.value;
       if (!k) {
@@ -848,6 +846,20 @@ window.AiAssistant = (() => {
         setStatus(`<span style="color:var(--error)">✖ 測試失敗：${escHtml(err.message)}</span>`);
       }
     };
+  }
+
+  function openSettings(bannerNote = "") {
+    if (window.AppSettings && typeof window.AppSettings.open === "function") {
+      window.AppSettings.open("ai", bannerNote);
+      return;
+    }
+    const backdrop = document.getElementById("modalBackdrop");
+    const titleEl = document.getElementById("modalTitle");
+    const bodyEl = document.getElementById("modalBody");
+    if (!backdrop || !titleEl || !bodyEl) return;
+    titleEl.textContent = "🤖 AI 助教設定（BYOK Google Gemini）";
+    renderSettingsInto(bodyEl, bannerNote);
+    backdrop.classList.remove("hidden");
   }
 
   function init() {
@@ -954,6 +966,7 @@ window.AiAssistant = (() => {
     closeDrawer,
     toggleDrawer,
     openSettings,
+    renderSettingsInto,
     askCompileError,
     sendMessage,
     setActiveContext,

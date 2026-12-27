@@ -2,7 +2,29 @@
 (() => {
   const CODE_PREFIX = "cpplearn_code_";
   const LS_SIDEBAR_COLLAPSED = "amber_cpp_sidebar_collapsed";
+  const LS_APPEARANCE = "amber_academy_appearance";
   const BACKUP_APP_ID = "cpp-learning-academy";
+
+  const THEME_PRESETS = [
+    { id: "amber-dark", name: "琥珀書房・深", mode: "dark", primary: "#d98a42", secondary: "#e8b86d", bg: "#16110e", side: "#130f0c", card: "#221b17" },
+    { id: "amber-light", name: "琥珀書房・淺", mode: "light", primary: "#a45420", secondary: "#c98838", bg: "#f5ede0", side: "#ece1cf", card: "#fcf8f2" },
+    { id: "obsidian-glass", name: "黑曜琉璃", mode: "dark", primary: "#7c8cff", secondary: "#38bdf8", bg: "#0c0e16", side: "#0e111b", card: "#161a28" },
+    { id: "forest-study", name: "松林靜謐", mode: "dark", primary: "#4eba87", secondary: "#e0b35e", bg: "#0e1612", side: "#0c1310", card: "#15211b" },
+    { id: "midnight-ocean", name: "午夜星海", mode: "dark", primary: "#4ea8de", secondary: "#45c4b0", bg: "#0c1420", side: "#0a111c", card: "#132032" },
+    { id: "sakura-paper", name: "和紙晨霧", mode: "light", primary: "#c85a7c", secondary: "#d98b5f", bg: "#f8eff2", side: "#f1e3e8", card: "#fff9fb" }
+  ];
+
+  const PRIMARY_SWATCHES = ["#d98a42", "#e06c75", "#4eba87", "#4ea8de", "#7c8cff", "#c85a7c", "#e6b450", "#38b2ac"];
+  const SECONDARY_SWATCHES = ["#e8b86d", "#f4a261", "#38bdf8", "#a78bfa", "#45c4b0", "#f28482", "#84cc16", "#f59e0b"];
+
+  let appearance = {
+    preset: "amber-dark",
+    primary: "#d98a42",
+    secondary: "#e8b86d",
+    glass: "medium",
+    motion: "on"
+  };
+  let activeSettingsTab = "appearance";
   const GH_TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=Amber-CPP-Academy-Cloud-Sync";
   const DEFAULT_PROGRESS = {
     xp: 0,
@@ -104,18 +126,171 @@
     progress.xp += amount;
     progress.dailyXp += amount;
     updateHud();
+    ["topXpChip", "sidebarXp"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("xp-pop");
+      void el.offsetWidth;
+      el.classList.add("xp-pop");
+    });
     persist();
     if (label) toast(`+${amount} XP · ${label}`);
   }
 
-  function applyTheme(theme) {
-    progress.theme = theme === "light" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", progress.theme);
-    document.getElementById("themeIcon").textContent = progress.theme === "dark" ? "☀️" : "🌙";
-    document.getElementById("themeLabel").textContent = progress.theme === "dark" ? "淺色書房" : "深色書房";
+  function hexToRgb(hex) {
+    const clean = String(hex || "").replace("#", "").trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return { r: 217, g: 138, b: 66 };
+    return {
+      r: parseInt(clean.slice(0, 2), 16),
+      g: parseInt(clean.slice(2, 4), 16),
+      b: parseInt(clean.slice(4, 6), 16)
+    };
+  }
+
+  function shiftHex(hex, delta) {
+    const { r, g, b } = hexToRgb(hex);
+    const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+    const nr = clamp(r + delta), ng = clamp(g + delta), nb = clamp(b + delta);
+    return "#" + [nr, ng, nb].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+
+  function contrastFgForHex(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luma > 0.56 ? "#181310" : "#fcf8f2";
+  }
+
+  function loadAppearanceFromStorage() {
+    try {
+      const raw = localStorage.getItem(LS_APPEARANCE);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          const validPreset = THEME_PRESETS.find((p) => p.id === parsed.preset) || THEME_PRESETS[0];
+          appearance = {
+            preset: validPreset.id,
+            primary: /^#[0-9a-fA-F]{6}$/.test(parsed.primary || "") ? parsed.primary : validPreset.primary,
+            secondary: /^#[0-9a-fA-F]{6}$/.test(parsed.secondary || "") ? parsed.secondary : validPreset.secondary,
+            glass: ["off", "medium", "high"].includes(parsed.glass) ? parsed.glass : "medium",
+            motion: parsed.motion === "reduced" ? "reduced" : "on"
+          };
+          return true;
+        }
+      }
+    } catch {}
+    return false;
+  }
+
+  function applyAppearance(save = true) {
+    const presetObj = THEME_PRESETS.find((p) => p.id === appearance.preset) || THEME_PRESETS[0];
+    const isLight = presetObj.mode === "light";
+    const root = document.documentElement;
+    root.setAttribute("data-theme", presetObj.mode);
+    root.setAttribute("data-preset", presetObj.id);
+    root.setAttribute("data-motion", appearance.motion === "reduced" ? "reduced" : "on");
+
+    const pRgb = hexToRgb(appearance.primary);
+    const sRgb = hexToRgb(appearance.secondary);
+    const pHover = shiftHex(appearance.primary, isLight ? -18 : 20);
+    const codeFg = isLight ? shiftHex(appearance.primary, -16) : shiftHex(appearance.primary, 24);
+    const blurPx = appearance.glass === "off" ? "0px" : (appearance.glass === "high" ? "22px" : "14px");
+
+    root.style.setProperty("--primary", appearance.primary);
+    root.style.setProperty("--primary-hover", pHover);
+    root.style.setProperty("--primary-fg", contrastFgForHex(appearance.primary));
+    root.style.setProperty("--primary-soft", `rgba(${pRgb.r}, ${pRgb.g}, ${pRgb.b}, ${isLight ? 0.13 : 0.17})`);
+    root.style.setProperty("--primary-border", `rgba(${pRgb.r}, ${pRgb.g}, ${pRgb.b}, ${isLight ? 0.40 : 0.46})`);
+    root.style.setProperty("--primary-glow", `rgba(${pRgb.r}, ${pRgb.g}, ${pRgb.b}, ${isLight ? 0.22 : 0.30})`);
+    root.style.setProperty("--home-glow", `rgba(${pRgb.r}, ${pRgb.g}, ${pRgb.b}, ${isLight ? 0.16 : 0.20})`);
+    root.style.setProperty("--code-fg", codeFg);
+    root.style.setProperty("--link", pHover);
+
+    root.style.setProperty("--secondary", appearance.secondary);
+    root.style.setProperty("--secondary-soft", `rgba(${sRgb.r}, ${sRgb.g}, ${sRgb.b}, ${isLight ? 0.13 : 0.15})`);
+    root.style.setProperty("--secondary-border", `rgba(${sRgb.r}, ${sRgb.g}, ${sRgb.b}, ${isLight ? 0.38 : 0.42})`);
+    root.style.setProperty("--secondary-glow", `rgba(${sRgb.r}, ${sRgb.g}, ${sRgb.b}, ${isLight ? 0.18 : 0.24})`);
+    root.style.setProperty("--glass-blur", blurPx);
+
+    progress.theme = presetObj.mode;
+    const themeIcon = document.getElementById("themeIcon");
+    const themeLabel = document.getElementById("themeLabel");
     const themeBtn = document.getElementById("themeToggleBtn");
-    if (themeBtn) themeBtn.title = progress.theme === "dark" ? "切換為淺色書房主題" : "切換為深色書房主題";
-    window.Bridge.setTheme(progress.theme).catch(() => {});
+    if (themeIcon) themeIcon.textContent = isLight ? "🌙" : "☀️";
+    if (themeLabel) themeLabel.textContent = isLight ? "深色模式" : "淺色模式";
+    if (themeBtn) themeBtn.title = isLight ? "快速切換至深色主題" : "快速切換至淺色主題";
+
+    window.Bridge.setTheme(presetObj.mode).catch(() => {});
+    if (save) {
+      try { localStorage.setItem(LS_APPEARANCE, JSON.stringify(appearance)); } catch {}
+    }
+    updateSettingsButtonState();
+  }
+
+  function applyTheme(theme) {
+    const wantMode = theme === "light" ? "light" : "dark";
+    const curPreset = THEME_PRESETS.find((p) => p.id === appearance.preset) || THEME_PRESETS[0];
+    if (curPreset.mode !== wantMode) {
+      const next = wantMode === "light" ? THEME_PRESETS.find((p) => p.id === "amber-light") : THEME_PRESETS.find((p) => p.id === "amber-dark");
+      if (next) {
+        appearance.preset = next.id;
+        appearance.primary = next.primary;
+        appearance.secondary = next.secondary;
+      }
+    }
+    applyAppearance(true);
+  }
+
+  function moveNavIndicator(instant = false) {
+    const list = document.getElementById("navList");
+    const ind = document.getElementById("navIndicator");
+    if (!list || !ind) return;
+    const activeBtn = list.querySelector(".nav-btn.active");
+    if (!activeBtn) {
+      ind.classList.remove("ready");
+      return;
+    }
+    if (instant) ind.style.transition = "none";
+    ind.style.transform = `translateY(${activeBtn.offsetTop}px)`;
+    ind.style.height = `${activeBtn.offsetHeight}px`;
+    ind.classList.add("ready");
+    if (instant) {
+      void ind.offsetHeight;
+      ind.style.transition = "";
+    }
+  }
+
+  function moveSegIndicator(tabsEl, indEl, activeBtn, instant = false) {
+    if (!tabsEl || !indEl || !activeBtn) return;
+    if (instant) indEl.style.transition = "none";
+    indEl.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+    indEl.style.width = `${activeBtn.offsetWidth}px`;
+    indEl.classList.add("ready");
+    if (instant) {
+      void indEl.offsetWidth;
+      indEl.style.transition = "";
+    }
+  }
+
+  function initRippleEngine() {
+    const selector = ".btn, .nav-btn, .brand-home, .footer-toggle, .icon-btn, .boss-chip, .node-card, .quiz-opt, .word-tile, .settings-tab, .theme-card, .prob-item, .lab-tab, .console-tab, .ai-quick-chip, .pill-choice, .sidebar-toggle-btn";
+    document.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || appearance.motion === "reduced") return;
+      const target = e.target && e.target.closest ? e.target.closest(selector) : null;
+      if (!target || target.disabled || target.classList.contains("locked")) return;
+      if (target.closest(".editor-wrap") || target.closest(".viz-stage")) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const size = Math.max(rect.width, rect.height) * 0.9;
+      const ripple = document.createElement("span");
+      ripple.className = "ui-ripple";
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+      ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+      ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+      target.appendChild(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
+      setTimeout(() => { if (ripple.parentNode) ripple.remove(); }, 600);
+    }, { passive: true });
   }
 
   function applySidebarCollapsed(collapsed, save = true) {
@@ -130,6 +305,8 @@
     if (save) {
       try { localStorage.setItem(LS_SIDEBAR_COLLAPSED, isCol ? "1" : "0"); } catch {}
     }
+    requestAnimationFrame(() => moveNavIndicator(false));
+    setTimeout(() => moveNavIndicator(false), 300);
   }
 
   function switchView(view) {
@@ -141,6 +318,7 @@
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     document.getElementById(`view-${view}`).classList.add("active");
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
+    requestAnimationFrame(() => moveNavIndicator(false));
     const [t, s] = VIEW_META[view] || VIEW_META.path;
     document.getElementById("topbarTitle").textContent = t;
     document.getElementById("topbarSub").textContent = s;
@@ -575,15 +753,28 @@
     try { return new Date(iso).toLocaleString(); } catch { return iso; }
   }
 
+  function updateSettingsButtonState() {
+    const btn = document.getElementById("settingsBtn");
+    const dot = document.getElementById("settingsUpdateDot");
+    const presetObj = THEME_PRESETS.find((p) => p.id === appearance.preset) || THEME_PRESETS[0];
+    const hasAiKey = Boolean(window.AiAssistant && window.AiAssistant.getApiKey && window.AiAssistant.getApiKey());
+    const cloudTxt = cloudSyncBusy
+      ? "雲端同步中…"
+      : (cloudState && cloudState.configured ? `雲端已連線 (@${cloudState.username || "GitHub"})` : "雲端未連線");
+    const aiTxt = hasAiKey ? "AI 已設定 Key" : "AI 未設定";
+    if (btn) btn.title = `設定（主題：${presetObj.name}｜${aiTxt}｜${cloudTxt}）`;
+    if (dot) dot.classList.toggle("hidden", !(appUpdateState && appUpdateState.hasUpdate));
+  }
+
   function updateCloudButtonLabel() {
+    updateSettingsButtonState();
     const lbl = document.getElementById("backupBtnLabel");
+    if (!lbl) return;
     const hasIcon = Boolean(document.getElementById("backupIcon"));
-    const btn = document.getElementById("backupBtn");
     let text = "雲端同步／備份";
     if (cloudSyncBusy) text = "雲端同步中…";
     else if (cloudState && cloudState.configured) text = `雲端已連線 (@${cloudState.username || "GitHub"})`;
-    if (lbl) lbl.textContent = hasIcon ? text : `☁️ ${text}`;
-    if (btn) btn.title = `${text} — GitHub Private Gist 雲端同步、題庫熱更新與本機檔案備份`;
+    lbl.textContent = hasIcon ? text : `☁️ ${text}`;
   }
 
   async function refreshCloudStatus() {
@@ -697,12 +888,184 @@
     }
   }
 
-  async function openBackupModal() {
+  function renderAppearanceTab(host) {
+    const esc = window.CodeEditor.escHtml;
+    const curPreset = THEME_PRESETS.find((p) => p.id === appearance.preset) || THEME_PRESETS[0];
+    host.innerHTML = `
+      <div class="settings-panel">
+        <div class="spec-box" style="margin-top:0">
+          <h4>🎨 主題風格選擇器（含毛玻璃層次）</h4>
+          <div class="theme-grid">
+            ${THEME_PRESETS.map((p) => `
+              <button class="theme-card ${p.id === appearance.preset ? "active" : ""}" data-preset-pick="${esc(p.id)}">
+                <div class="theme-preview" style="background:${p.bg}">
+                  <div class="theme-preview-side" style="background:${p.side}">
+                    <span style="background:${p.primary};width:82%"></span>
+                    <span style="background:rgba(150,150,150,0.35);width:66%"></span>
+                    <span style="background:rgba(150,150,150,0.25);width:54%"></span>
+                  </div>
+                  <div class="theme-preview-main">
+                    <div class="theme-preview-bar" style="background:linear-gradient(90deg, ${p.primary}, ${p.secondary})"></div>
+                    <div class="theme-preview-dots">
+                      <span class="theme-preview-dot" style="background:${p.primary}"></span>
+                      <span class="theme-preview-dot" style="background:${p.secondary}"></span>
+                      <span class="theme-preview-dot" style="background:${p.card};border:1px solid rgba(150,150,150,0.35)"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="theme-card-foot">
+                  <span class="theme-card-name">${esc(p.name)}</span>
+                  <span class="theme-card-mode">${p.mode === "light" ? "淺色" : "深色"}</span>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="spec-box">
+          <h4>✨ 自訂主色調與副色調（即時預覽）</h4>
+          <div class="accent-grid">
+            <div class="accent-card">
+              <div class="accent-head">
+                <span class="accent-title">主色調 Primary</span>
+                <span class="accent-hex-pill" id="primaryHexPill">${esc(appearance.primary.toUpperCase())}</span>
+              </div>
+              <div class="swatch-row">
+                ${PRIMARY_SWATCHES.map((c) => `<button class="swatch-btn ${appearance.primary.toLowerCase() === c ? "active" : ""}" data-primary-swatch="${c}" style="background:${c}" title="${c}"></button>`).join("")}
+                <label class="color-wheel-wrap" title="自訂任意主色調">
+                  <input type="color" id="primaryColorWheel" class="color-wheel-input" value="${esc(appearance.primary)}" />
+                  <span>自選</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="accent-card">
+              <div class="accent-head">
+                <span class="accent-title">副色調 Secondary</span>
+                <span class="accent-hex-pill" id="secondaryHexPill">${esc(appearance.secondary.toUpperCase())}</span>
+              </div>
+              <div class="swatch-row">
+                ${SECONDARY_SWATCHES.map((c) => `<button class="swatch-btn ${appearance.secondary.toLowerCase() === c ? "active" : ""}" data-secondary-swatch="${c}" style="background:${c}" title="${c}"></button>`).join("")}
+                <label class="color-wheel-wrap" title="自訂任意副色調">
+                  <input type="color" id="secondaryColorWheel" class="color-wheel-input" value="${esc(appearance.secondary)}" />
+                  <span>自選</span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="toolbar-group mt-sm" style="justify-content:flex-end">
+            <button class="btn btn-ghost btn-sm" id="resetAccentBtn">↩ 還原「${esc(curPreset.name)}」預設雙色</button>
+          </div>
+        </div>
+
+        <div class="spec-box">
+          <h4>🫧 毛玻璃質感與流暢動畫</h4>
+          <div class="pref-row">
+            <div>
+              <div style="font-weight:700;font-size:13px">毛玻璃模糊強度</div>
+              <div class="tiny" style="color:var(--fg-dim)">調整側邊欄、頂部列、卡片與彈窗的半透明霧化層次</div>
+            </div>
+            <div class="pill-choice-group">
+              <button class="pill-choice ${appearance.glass === "off" ? "active" : ""}" data-glass-opt="off">關閉</button>
+              <button class="pill-choice ${appearance.glass === "medium" ? "active" : ""}" data-glass-opt="medium">適中</button>
+              <button class="pill-choice ${appearance.glass === "high" ? "active" : ""}" data-glass-opt="high">通透</button>
+            </div>
+          </div>
+          <div class="pref-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px">
+            <div>
+              <div style="font-weight:700;font-size:13px">微互動動畫與波紋回饋</div>
+              <div class="tiny" style="color:var(--fg-dim)">包含按鈕水波紋、滑動導覽膠囊、卡片彈性進場與 XP 跳動</div>
+            </div>
+            <div class="pill-choice-group">
+              <button class="pill-choice ${appearance.motion === "on" ? "active" : ""}" data-motion-opt="on">完整動效</button>
+              <button class="pill-choice ${appearance.motion === "reduced" ? "active" : ""}" data-motion-opt="reduced">精簡動效</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    host.querySelectorAll("[data-preset-pick]").forEach((btn) => {
+      btn.onclick = () => {
+        const picked = THEME_PRESETS.find((p) => p.id === btn.dataset.presetPick);
+        if (!picked) return;
+        appearance.preset = picked.id;
+        appearance.primary = picked.primary;
+        appearance.secondary = picked.secondary;
+        applyAppearance(true);
+        persist();
+        renderAppearanceTab(host);
+      };
+    });
+
+    const syncAccentUi = () => {
+      const pp = host.querySelector("#primaryHexPill");
+      const sp = host.querySelector("#secondaryHexPill");
+      const pw = host.querySelector("#primaryColorWheel");
+      const sw = host.querySelector("#secondaryColorWheel");
+      if (pp) pp.textContent = appearance.primary.toUpperCase();
+      if (sp) sp.textContent = appearance.secondary.toUpperCase();
+      if (pw && pw.value.toLowerCase() !== appearance.primary.toLowerCase()) pw.value = appearance.primary;
+      if (sw && sw.value.toLowerCase() !== appearance.secondary.toLowerCase()) sw.value = appearance.secondary;
+      host.querySelectorAll("[data-primary-swatch]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.primarySwatch.toLowerCase() === appearance.primary.toLowerCase());
+      });
+      host.querySelectorAll("[data-secondary-swatch]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.secondarySwatch.toLowerCase() === appearance.secondary.toLowerCase());
+      });
+    };
+
+    host.querySelectorAll("[data-primary-swatch]").forEach((btn) => {
+      btn.onclick = () => {
+        appearance.primary = btn.dataset.primarySwatch;
+        applyAppearance(true);
+        syncAccentUi();
+      };
+    });
+    host.querySelectorAll("[data-secondary-swatch]").forEach((btn) => {
+      btn.onclick = () => {
+        appearance.secondary = btn.dataset.secondarySwatch;
+        applyAppearance(true);
+        syncAccentUi();
+      };
+    });
+    const pw = host.querySelector("#primaryColorWheel");
+    if (pw) pw.oninput = () => { appearance.primary = pw.value; applyAppearance(true); syncAccentUi(); };
+    const sw = host.querySelector("#secondaryColorWheel");
+    if (sw) sw.oninput = () => { appearance.secondary = sw.value; applyAppearance(true); syncAccentUi(); };
+
+    const resetBtn = host.querySelector("#resetAccentBtn");
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        const p = THEME_PRESETS.find((x) => x.id === appearance.preset) || THEME_PRESETS[0];
+        appearance.primary = p.primary;
+        appearance.secondary = p.secondary;
+        applyAppearance(true);
+        syncAccentUi();
+        toast(`已還原「${p.name}」預設配色`);
+      };
+    }
+
+    host.querySelectorAll("[data-glass-opt]").forEach((btn) => {
+      btn.onclick = () => {
+        appearance.glass = btn.dataset.glassOpt;
+        applyAppearance(true);
+        host.querySelectorAll("[data-glass-opt]").forEach((x) => x.classList.toggle("active", x === btn));
+      };
+    });
+    host.querySelectorAll("[data-motion-opt]").forEach((btn) => {
+      btn.onclick = () => {
+        appearance.motion = btn.dataset.motionOpt;
+        applyAppearance(true);
+        host.querySelectorAll("[data-motion-opt]").forEach((x) => x.classList.toggle("active", x === btn));
+      };
+    });
+  }
+
+  async function renderSyncTab(host) {
     await Promise.all([refreshCloudStatus(), refreshContentStatus()]);
     const codes = collectAllSavedCodes();
     const codeCount = Object.keys(codes).length;
     const esc = window.CodeEditor.escHtml;
-    document.getElementById("modalTitle").textContent = "☁️ 雲端同步、題庫熱更新與本機備份";
 
     const cloudHtml = cloudState.configured ? `
       <div class="spec-box" style="border-color:var(--primary)">
@@ -739,13 +1102,10 @@
         <div class="tiny mt-xs" id="cloudStatusMsg" style="color:var(--fg-dim)">Token 只會加密保存在本機電腦，絕不會寫入備份檔或上傳到網路。</div>
       </div>`;
 
-    document.getElementById("modalBody").innerHTML = `
+    host.innerHTML = `<div class="settings-panel">
       <div class="spec-box" style="margin-top:0">
         <h4>目前本機紀錄摘要</h4>
         <div>已完成課程：<strong>${(progress.completedNodes || []).length}</strong> 堂｜已 AC 題目：<strong>${(progress.solvedProblems || []).length}</strong> 題｜已儲存程式碼：<strong>${codeCount}</strong> 份｜XP：<strong>${progress.xp}</strong></div>
-        <div class="toolbar-group mt-sm">
-          <button class="btn btn-ghost btn-sm" id="bkOpenAiSettingsBtn">🤖 前往設定 Gemini AI 助教（BYOK，獨立儲存不納入備份）</button>
-        </div>
       </div>
       ${cloudHtml}
       <div class="spec-box">
@@ -796,61 +1156,58 @@
           <button class="btn btn-success btn-sm" id="bkImportPasteBtn">✔ 匯入貼上的 JSON</button>
         </div>
         <div class="tiny mt-xs" id="bkImportStatus" style="color:var(--fg-dim)"></div>
-      </div>`;
-    document.getElementById("modalBackdrop").classList.remove("hidden");
-
-    const openAiBtn = document.getElementById("bkOpenAiSettingsBtn");
-    if (openAiBtn) openAiBtn.onclick = () => { if (window.AiAssistant) window.AiAssistant.openSettings(); };
+      </div>
+    </div>`;
 
     const setCloudMsg = (html) => {
-      const el = document.getElementById("cloudStatusMsg");
+      const el = host.querySelector("#cloudStatusMsg");
       if (el) el.innerHTML = html;
     };
 
     if (cloudState.configured) {
-      const gistLink = document.getElementById("cloudOpenGistLink");
+      const gistLink = host.querySelector("#cloudOpenGistLink");
       if (gistLink) gistLink.onclick = (e) => { e.preventDefault(); window.Bridge.openUrl(cloudState.gistUrl); };
-      document.getElementById("cloudSyncBothBtn").onclick = async () => {
+      host.querySelector("#cloudSyncBothBtn").onclick = async () => {
         setCloudMsg("⏳ 正在雙向同步中（拉取合併 → 上傳）…");
         try {
           const r = await syncCloudNow({ silent: false, direction: "both" });
-          openBackupModal();
+          await renderSyncTab(host);
           setTimeout(() => setCloudMsg(`✔ ${esc(r?.summary || "雙向同步完成！")}`), 30);
         } catch (err) { setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`); }
       };
-      document.getElementById("cloudPullOnlyBtn").onclick = async () => {
+      host.querySelector("#cloudPullOnlyBtn").onclick = async () => {
         setCloudMsg("⏳ 正在從雲端拉取並合併…");
         try {
           const r = await syncCloudNow({ silent: false, direction: "pull" });
-          openBackupModal();
+          await renderSyncTab(host);
           setTimeout(() => setCloudMsg(`✔ ${esc(r?.summary || "拉取完成！")}`), 30);
         } catch (err) { setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`); }
       };
-      document.getElementById("cloudPushOnlyBtn").onclick = async () => {
+      host.querySelector("#cloudPushOnlyBtn").onclick = async () => {
         setCloudMsg("⏳ 正在上傳本機紀錄至雲端…");
         try {
           const r = await syncCloudNow({ silent: false, direction: "push" });
-          openBackupModal();
+          await renderSyncTab(host);
           setTimeout(() => setCloudMsg(`✔ ${esc(r?.summary || "上傳完成！")}`), 30);
         } catch (err) { setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`); }
       };
-      document.getElementById("cloudAutoSyncChk").onchange = async (e) => {
+      host.querySelector("#cloudAutoSyncChk").onchange = async (e) => {
         try {
           cloudState = await window.Bridge.saveCloudConfig({ autoSync: Boolean(e.target.checked) });
           updateCloudButtonLabel();
           setCloudMsg(cloudState.autoSync ? "✔ 已啟用自動雲端同步" : "已關閉自動同步（仍可隨時手動同步）");
         } catch (err) { setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`); }
       };
-      document.getElementById("cloudDisconnectBtn").onclick = async () => {
+      host.querySelector("#cloudDisconnectBtn").onclick = async () => {
         cloudState = await window.Bridge.disconnectCloud();
         updateCloudButtonLabel();
         toast("已中斷 GitHub 雲端連線（本機進度與雲端 Gist 均保留）");
-        openBackupModal();
+        await renderSyncTab(host);
       };
     } else {
-      document.getElementById("cloudOpenTokenPageBtn").onclick = () => window.Bridge.openUrl(GH_TOKEN_URL);
-      document.getElementById("cloudConnectBtn").onclick = async () => {
-        const tk = (document.getElementById("cloudTokenInput").value || "").trim();
+      host.querySelector("#cloudOpenTokenPageBtn").onclick = () => window.Bridge.openUrl(GH_TOKEN_URL);
+      host.querySelector("#cloudConnectBtn").onclick = async () => {
+        const tk = (host.querySelector("#cloudTokenInput").value || "").trim();
         if (!tk) { setCloudMsg(`<span style="color:var(--error)">請先貼上 GitHub Personal Access Token！</span>`); return; }
         setCloudMsg("⏳ 正在驗證 Token 並尋找雲端私密備份…");
         try {
@@ -858,7 +1215,7 @@
           updateCloudButtonLabel();
           setCloudMsg(`✔ 驗證成功（@${esc(cloudState.username)}），正在執行首次雙向同步…`);
           await syncCloudNow({ silent: false, direction: "both" });
-          openBackupModal();
+          await renderSyncTab(host);
         } catch (err) {
           setCloudMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`);
         }
@@ -866,16 +1223,17 @@
     }
 
     const setAppUpdMsg = (html) => {
-      const el = document.getElementById("appUpdateMsg");
+      const el = host.querySelector("#appUpdateMsg");
       if (el) el.innerHTML = html;
     };
-    const appCheckBtn = document.getElementById("appCheckUpdateBtn");
+    const appCheckBtn = host.querySelector("#appCheckUpdateBtn");
     if (appCheckBtn) {
       appCheckBtn.onclick = async () => {
         setAppUpdMsg("⏳ 正在查詢 GitHub Releases 最新版本…");
         try {
           appUpdateState = await window.Bridge.checkAppUpdate();
-          openBackupModal();
+          updateSettingsButtonState();
+          await renderSyncTab(host);
           setTimeout(() => {
             if (appUpdateState?.offline) setAppUpdMsg(`<span style="color:var(--error)">⚠️ ${esc(appUpdateState.message || "無法連線")}</span>`);
             else if (appUpdateState?.hasUpdate) setAppUpdMsg(`<strong style="color:var(--primary)">🎉 發現新版本 ${esc(appUpdateState.latestVersion)}！</strong>`);
@@ -886,7 +1244,7 @@
         }
       };
     }
-    const appInstallBtn = document.getElementById("appInstallUpdateBtn");
+    const appInstallBtn = host.querySelector("#appInstallUpdateBtn");
     if (appInstallBtn) {
       appInstallBtn.onclick = async () => {
         appInstallBtn.disabled = true;
@@ -901,21 +1259,21 @@
         }
       };
     }
-    const appOpenRelBtn = document.getElementById("appOpenReleaseBtn");
+    const appOpenRelBtn = host.querySelector("#appOpenReleaseBtn");
     if (appOpenRelBtn && appUpdateState?.releaseUrl) {
       appOpenRelBtn.onclick = () => window.Bridge.openUrl(appUpdateState.releaseUrl);
     }
 
     const setContentMsg = (html) => {
-      const el = document.getElementById("contentUpdateMsg");
+      const el = host.querySelector("#contentUpdateMsg");
       if (el) el.innerHTML = html;
     };
-    const checkBtn = document.getElementById("contentCheckBtn");
+    const checkBtn = host.querySelector("#contentCheckBtn");
     if (checkBtn) {
       checkBtn.onclick = async () => {
         setContentMsg("⏳ 正在檢查 GitHub 遠端題庫與課程更新…");
         const r = await checkContentUpdateNow({ silent: false, force: true });
-        openBackupModal();
+        await renderSyncTab(host);
         if (r) {
           const msgHtml = r.offline
             ? `<span style="color:var(--error)">⚠️ ${esc(r.message || r.error || "無法連線")}</span>`
@@ -924,7 +1282,7 @@
         }
       };
     }
-    const resetBtn = document.getElementById("contentResetBtn");
+    const resetBtn = host.querySelector("#contentResetBtn");
     if (resetBtn) {
       resetBtn.onclick = async () => {
         try {
@@ -937,20 +1295,20 @@
           if (r && r.status) contentState = r.status;
           await applyHotReloadData();
           toast(r?.message || "已還原內建題庫");
-          openBackupModal();
+          await renderSyncTab(host);
         } catch (err) {
           setContentMsg(`<span style="color:var(--error)">✖ ${esc(err.message)}</span>`);
         }
       };
     }
 
-    document.getElementById("bkExportBtn").onclick = async () => {
+    host.querySelector("#bkExportBtn").onclick = async () => {
       const data = buildBackupObject();
       persist();
       const dateStr = todayKey();
       const filename = `amber-cpp-backup-${dateStr}.json`;
       const res = await window.Bridge.exportBackup(filename, JSON.stringify(data, null, 2));
-      const st = document.getElementById("bkExportStatus");
+      const st = host.querySelector("#bkExportStatus");
       if (res && res.saved) {
         st.innerHTML = `✔ 已匯出完整紀錄（含 ${Object.keys(data.savedCodes).length} 份程式碼）至：<code class="inline-code">${esc(res.path || filename)}</code>`;
         toast("已匯出完整備份檔！");
@@ -958,20 +1316,20 @@
         st.textContent = "已取消匯出。";
       }
     };
-    document.getElementById("bkCopyBtn").onclick = async () => {
+    host.querySelector("#bkCopyBtn").onclick = async () => {
       const txt = JSON.stringify(buildBackupObject());
       try {
         await navigator.clipboard.writeText(txt);
-        document.getElementById("bkExportStatus").textContent = "✔ 已複製備份 JSON 至剪貼簿！";
+        host.querySelector("#bkExportStatus").textContent = "✔ 已複製備份 JSON 至剪貼簿！";
         toast("已複製備份 JSON！");
       } catch {
-        document.getElementById("bkPasteArea").value = txt;
-        document.getElementById("bkExportStatus").textContent = "無法直接寫入剪貼簿，已填入下方文字框供手動複製。";
+        host.querySelector("#bkPasteArea").value = txt;
+        host.querySelector("#bkExportStatus").textContent = "無法直接寫入剪貼簿，已填入下方文字框供手動複製。";
       }
     };
-    const getMode = () => (document.querySelector('input[name="bkMode"]:checked')?.value || "merge");
+    const getMode = () => (host.querySelector('input[name="bkMode"]:checked')?.value || "merge");
     const runImportText = (text) => {
-      const st = document.getElementById("bkImportStatus");
+      const st = host.querySelector("#bkImportStatus");
       try {
         const obj = JSON.parse(text);
         applyImportedBackup(obj, getMode());
@@ -981,21 +1339,81 @@
         st.innerHTML = `<span style="color:var(--error)">匯入失敗：${esc(err.message)}</span>`;
       }
     };
-    document.getElementById("bkFileInput").addEventListener("change", async (e) => {
+    host.querySelector("#bkFileInput").addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       const text = await f.text();
       runImportText(text);
     });
-    document.getElementById("bkImportPasteBtn").onclick = () => {
-      const txt = document.getElementById("bkPasteArea").value.trim();
-      if (!txt) { document.getElementById("bkImportStatus").textContent = "請先貼上 JSON 或選擇 .json 檔案！"; return; }
+    host.querySelector("#bkImportPasteBtn").onclick = () => {
+      const txt = host.querySelector("#bkPasteArea").value.trim();
+      if (!txt) { host.querySelector("#bkImportStatus").textContent = "請先貼上 JSON 或選擇 .json 檔案！"; return; }
       runImportText(txt);
     };
   }
 
+  async function openSettingsModal(initialTab = "", bannerNote = "") {
+    const tab = ["appearance", "ai", "sync"].includes(initialTab) ? initialTab : (activeSettingsTab || "appearance");
+    activeSettingsTab = tab;
+    const backdrop = document.getElementById("modalBackdrop");
+    const titleEl = document.getElementById("modalTitle");
+    const bodyEl = document.getElementById("modalBody");
+    if (!backdrop || !titleEl || !bodyEl) return;
+
+    titleEl.textContent = "⚙️ Amber Academy 設定";
+    bodyEl.innerHTML = `
+      <div class="settings-tabs-wrap">
+        <div class="settings-tabs" id="settingsTabs">
+          <div class="seg-indicator" id="settingsSegInd" aria-hidden="true"></div>
+          <button class="settings-tab ${tab === "appearance" ? "active" : ""}" data-stab="appearance">🎨 外觀與主題</button>
+          <button class="settings-tab ${tab === "ai" ? "active" : ""}" data-stab="ai">🤖 AI 助教</button>
+          <button class="settings-tab ${tab === "sync" ? "active" : ""}" data-stab="sync">☁️ 同步與更新${appUpdateState && appUpdateState.hasUpdate ? `<span class="settings-dot" style="margin-left:3px"></span>` : ""}</button>
+        </div>
+      </div>
+      <div id="settingsPanelHost"></div>`;
+    backdrop.classList.remove("hidden");
+
+    const tabsEl = document.getElementById("settingsTabs");
+    const indEl = document.getElementById("settingsSegInd");
+    const panelHost = document.getElementById("settingsPanelHost");
+
+    const switchSettingsTab = async (nextTab, note = "", instant = false) => {
+      activeSettingsTab = nextTab;
+      tabsEl.querySelectorAll(".settings-tab").forEach((b) => b.classList.toggle("active", b.dataset.stab === nextTab));
+      const activeBtn = tabsEl.querySelector(".settings-tab.active");
+      requestAnimationFrame(() => moveSegIndicator(tabsEl, indEl, activeBtn, instant));
+      if (nextTab === "appearance") {
+        renderAppearanceTab(panelHost);
+      } else if (nextTab === "ai") {
+        panelHost.innerHTML = `<div class="settings-panel" id="aiSettingsTabWrap"></div>`;
+        if (window.AiAssistant && window.AiAssistant.renderSettingsInto) {
+          window.AiAssistant.renderSettingsInto(panelHost.querySelector("#aiSettingsTabWrap"), note);
+        }
+      } else {
+        panelHost.innerHTML = `<div class="tiny" style="padding:20px;text-align:center;color:var(--fg-dim)">⏳ 載入雲端與更新狀態中…</div>`;
+        await renderSyncTab(panelHost);
+      }
+    };
+
+    tabsEl.querySelectorAll(".settings-tab").forEach((b) => {
+      b.onclick = () => switchSettingsTab(b.dataset.stab, "", false);
+    });
+    await switchSettingsTab(tab, bannerNote, true);
+  }
+
+  window.AppSettings = {
+    open: openSettingsModal,
+    refreshSidebarBadge: updateSettingsButtonState
+  };
+
   async function init() {
+    initRippleEngine();
+    const hadStoredAppearance = loadAppearanceFromStorage();
     document.querySelectorAll(".nav-btn").forEach((b) => { b.onclick = () => switchView(b.dataset.view); });
+    const brandHomeBtn = document.getElementById("brandHomeBtn");
+    if (brandHomeBtn) {
+      brandHomeBtn.onclick = () => switchView("path");
+    }
     const sbToggleBtn = document.getElementById("sidebarToggleBtn");
     if (sbToggleBtn) {
       sbToggleBtn.onclick = () => {
@@ -1008,8 +1426,12 @@
     } catch {
       applySidebarCollapsed(false, false);
     }
+    window.addEventListener("resize", () => moveNavIndicator(true));
     document.getElementById("themeToggleBtn").onclick = () => { applyTheme(progress.theme === "dark" ? "light" : "dark"); persist(); };
-    document.getElementById("backupBtn").onclick = openBackupModal;
+    const settingsBtn = document.getElementById("settingsBtn");
+    if (settingsBtn) settingsBtn.onclick = () => openSettingsModal(appUpdateState && appUpdateState.hasUpdate ? "sync" : "appearance");
+    const legacyBackupBtn = document.getElementById("backupBtn");
+    if (legacyBackupBtn) legacyBackupBtn.onclick = () => openSettingsModal("sync");
     document.getElementById("modeToggleBtn").onclick = () => {
       progress.freeExplore = !progress.freeExplore;
       updateHud(); persist();
@@ -1038,8 +1460,10 @@
     if (Object.keys(mergedCodes).length > Object.keys(progress.savedCodes).length) {
       progress.savedCodes = mergedCodes;
     }
-    applyTheme(progress.theme);
+    if (hadStoredAppearance) applyAppearance(false);
+    else applyTheme(progress.theme);
     updateHud();
+    requestAnimationFrame(() => moveNavIndicator(true));
 
     const [hRes, cRes, pRes] = await Promise.all([window.Bridge.getHealth(), window.Bridge.getCurriculum(), window.Bridge.getProblems()]);
     health = hRes;
@@ -1076,6 +1500,7 @@
         return { mode: "general", label: meta[0] };
       });
     }
+    updateSettingsButtonState();
 
     // Non-blocking cloud status check & startup auto-sync
     refreshCloudStatus().then((st) => {
@@ -1091,8 +1516,9 @@
     window.Bridge.checkAppUpdate().then((st) => {
       if (st && typeof st === "object") {
         appUpdateState = st;
+        updateSettingsButtonState();
         if (st.hasUpdate) {
-          toast(`🚀 發現新版主程式 ${st.latestVersion}，可至左下角「雲端同步／備份」一鍵更新並重啟！`);
+          toast(`🚀 發現新版主程式 ${st.latestVersion}，可至左下角「⚙️ 設定 → 同步與更新」一鍵更新並重啟！`);
         }
       }
     }).catch(() => {});

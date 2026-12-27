@@ -101,7 +101,8 @@ window.JudgeUI = (() => {
           <div class="editor-container" id="jEditorHost"></div>
           <div class="resizer-h" id="jResizerH"></div>
           <div class="judge-console" id="jConsole">
-            <div class="console-tabs">
+            <div class="console-tabs" id="jConsoleTabs">
+              <div class="console-tab-indicator" id="jConsoleTabIndicator" aria-hidden="true"></div>
               <button class="console-tab active" data-ct="result">評測結果</button>
               <button class="console-tab" data-ct="stdin">自訂輸入 / 輸出</button>
               <button class="console-tab" data-ct="viz" id="jVizTab">互動圖解</button>
@@ -121,13 +122,26 @@ window.JudgeUI = (() => {
       filterUnit = e.target.value;
       renderProblemList();
     });
+    function moveConsoleTabIndicator() {
+      const tabsEl = rootEl && rootEl.querySelector("#jConsoleTabs");
+      const indEl = rootEl && rootEl.querySelector("#jConsoleTabIndicator");
+      const activeBtn = tabsEl && tabsEl.querySelector(".console-tab.active");
+      if (!tabsEl || !indEl || !activeBtn) return;
+      indEl.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+      indEl.style.width = `${activeBtn.offsetWidth}px`;
+      indEl.classList.add("ready");
+    }
+
     rootEl.querySelectorAll(".console-tab").forEach((b) => {
       b.onclick = () => {
         consoleTab = b.dataset.ct;
         rootEl.querySelectorAll(".console-tab").forEach((x) => x.classList.toggle("active", x === b));
+        moveConsoleTabIndicator();
         renderConsole();
       };
     });
+    requestAnimationFrame(moveConsoleTabIndicator);
+    window.addEventListener("resize", moveConsoleTabIndicator);
     rootEl.querySelector("#jResetCodeBtn").onclick = () => {
       if (!currentDetail) return;
       showingRef = false;

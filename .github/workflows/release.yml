@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.4.1'
+        default: 'v1.5.0'
 
 permissions:
   contents: write
@@ -100,19 +100,23 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: Amber C++ & CPE Academy ${{ steps.meta.outputs.tag }}
+          name: Amber Academy ${{ steps.meta.outputs.tag }}
           body: |
-            ## Amber C++ & CPE Academy（琥珀書房・互動學院）${{ steps.meta.outputs.tag }}
+            ## Amber Academy（琥珀書房・互動學院）${{ steps.meta.outputs.tag }}
 
             ### 本版更新重點
-            - **左側邊欄一鍵收合（純圖示模式）**：點擊側邊欄頂部收合按鈕即可縮成 `68px` 純圖示欄（保留所有導覽圖示、錯題數小紅點、底部功能圖示與懸停提示，並自動記憶收合狀態），大幅釋放寫程式與 AI 助教側欄空間。
-            - **Unit 1～11 大一上資工系程設補強**：新增 5 堂銜接微課程與即時微實作（迴圈三兄弟與巢狀迴圈、一／二維陣列與 C 字串 `'\0'`、變數作用域與遞迴／GCD、`new`/`delete[]` 動態記憶體、`struct` 自訂排序與 `stack`/`queue`）。
-            - **AI 助教新增 `gemini-helium`（Helium Low）**：支援 `thinkingLevel: LOW` 低思考模式與 HTTP 429 自動降級。
-            - **發布流程調整為 Windows 專屬建置**：即日起 GitHub Releases 僅編譯與發布 Windows x64 版本；既有 macOS `.app` 透過內建 `main` 熱更新機制自動同步最新題庫、單元與前端介面。
+            - **全新毛玻璃視覺重設計與流暢微互動動畫**：
+              - 側邊欄導覽、設定分頁與評測輸出分頁皆新增**彈性滑動指示膠囊**（按鈕切換流暢滑移），並加入全域按鈕點擊水波紋、按壓回彈、雙色呼吸光暈、頁面與彈窗進場動效及 XP / AC 回饋動畫。
+              - 全介面適度導入**毛玻璃（Glassmorphism）**層次，並提供模糊強度（關閉／適中／通透）與動效模式切換。
+            - **主題選擇器與主／副雙色調自訂**：
+              - 內建 6 套精選主題（琥珀書房深／淺、黑曜琉璃、松林靜謐、午夜星海、和紙晨霧），並可透過預設色票或自訂取色盤即時調整**主色調（Primary）**與**副色調（Secondary）**。
+            - **統一「⚙️ 設定」中心與精簡品牌名**：
+              - 將外觀主題、AI 助教（BYOK Google Gemini，含 `gemini-helium` Helium Low）與雲端同步／更新／離線備份整合進單一分頁式設定視窗。
+              - 應用名稱精簡為 **Amber Academy**，點擊左側欄 Logo 圖示即可一鍵回到主頁（學習路徑），並支援左側邊欄收合為純圖示模式。
 
             ### 下載與更新方式
-            - **Windows x64**：已安裝 `v1.4.0` 以上版本可直接在左下角「☁️ 雲端同步／備份」一鍵下載更新並重啟；或手動下載 `CPPLearningAcademy-Windows-x64.zip` 解壓後執行 `CPPLearningAcademy.exe`（既有紀錄與程式碼會自動保留）。
-            - **macOS**：無須重新下載主程式，開啟既有 `CPPLearningAcademy.app` 即可自動透過熱更新取得最新單元、題庫與介面功能。
+            - **Windows x64**：已安裝 `v1.4.0` 以上版本可直接在左下角「⚙️ 設定 → 同步與更新」一鍵下載更新並重啟；或手動下載 `CPPLearningAcademy-Windows-x64.zip` 解壓後執行 `CPPLearningAcademy.exe`（既有紀錄與程式碼會自動保留）。
+            - **macOS**：無須重新下載主程式，開啟既有 `CPPLearningAcademy.app` 即可自動透過熱更新同步最新題庫、單元與全新介面。
           files: |
             release_assets/CPPLearningAcademy-Windows-x64.zip
             release_assets/CPPLearningAcademy.exe
