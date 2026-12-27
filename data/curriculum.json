@@ -2,8 +2,8 @@
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
   "version": "1.3.0",
   "total_units": 22,
-  "total_lessons": 41,
-  "total_mini_labs": 41,
+  "total_lessons": 42,
+  "total_mini_labs": 42,
   "total_problems": 103,
   "units": [
     {
@@ -1155,6 +1155,97 @@
                 {
                   "input": "1\n9\n",
                   "output": "9\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u6_l3",
+          "type": "lesson",
+          "title": "6.3 老師最愛兩招：auto / auto& 參考與 cout << \" \" + !i",
+          "subtitle": "範圍 for 自動推導與 C 字串指標位移（無尾隨空白輸出技巧）",
+          "xp": 50,
+          "est_min": 6,
+          "visualizer": "vectorOpsViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "auto、auto& 與 const auto& 一次搞懂",
+              "body": "`auto` 會讓編譯器**自動推導變數型別**，特別常搭配範圍 `for` 使用。關鍵在於有沒有加上 **`&`（參考）**：\n1. **`for (auto x : v)`**：把每個元素**複製一份影本**到 `x`。適合只讀取 `int` 等小型資料，**改 `x` 不會改到原本的 `v`**！\n2. **`for (auto& x : v)`**：`x` 是元素的**本尊參考（別名）**，直接寫 `x *= 2;` 就能修改 `v` 裡面的值！\n3. **`for (const auto& x : v)`**：不複製（省時間省記憶體），同時**禁止修改**，最適合讀取 `string`、`vector`、`pair` 等大型物件。",
+              "visualizer": "vectorOpsViz",
+              "code_example": "vector<int> v = {1, 2, 3};\nfor (auto x : v) x *= 10;        // 改影本：v 仍是 {1, 2, 3}\nfor (auto& x : v) x *= 10;       // 改本尊：v 變成 {10, 20, 30}\nfor (const auto& x : v) cout << x << \" \"; // 唯讀不複製",
+              "key_points": [
+                "想修改容器元素一定要加 `&`：`for (auto& x : v)`。",
+                "讀大型元素（如 `string`）請優先寫 `const auto&`，避免每圈無謂複製。",
+                "注意 `auto` 宣告時一定要給初始值，編譯器才有辦法推導型別（例如 `auto n = v.size();`）。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "看懂老師神技：cout << \" \" + !i; 為什麼可以少印一次空白？",
+              "body": "在 C++ 裡，雙引號字串常值 `\" \"` 的底層其實是一個 **2 格的字元陣列**：\n- 索引 `0`：`' '`（空白字元）\n- 索引 `1`：`'\\0'`（字串結尾空字元，不輸出任何東西）\n\n因此 **`\" \" + k`** 是**指標位移運算**（從第 `k` 格開始印到 `'\\0'`）：\n- 當 **`k == 0`**（`\" \" + 0`）→ 從索引 0 開始 → **印出一個空白 `\" \"`**！\n- 當 **`k == 1`**（`\" \" + 1`）→ 直接指向 `'\\0'` → **什麼都不印（空字串）**！\n\n所以把索引 `i` 寫成 `\" \" + !i`（或 `\" \" + (i == 0)`）：\n- 第 1 項（`i = 0`）：`!0` 為 `1` → `\" \" + 1` → **不印空白**\n- 第 2 項起（`i = 1, 2, ...`）：`!i` 為 `0` → `\" \" + 0` → **前面補一個空白**！\n\n⚠️ **安全提醒**：`\" \"` 只有兩格（索引 `0` 與 `1`），**只能加 `0` 或 `1`（例如 `!i`、`i == 0`、`bool`）**！如果直接寫 `\" \" + i` 且 `i >= 2`，會發生**陣列越界（未定義行為）**！",
+              "code_example": "vector<int> v = {10, 20, 30};\nfor (int i = 0; i < (int)v.size(); ++i) {\n    cout << (\" \" + !i) << v[i];\n}\n// 輸出：10 20 30（前面沒有多餘空白！）\n\n// 另一種常見寫法（印在後面）：\n// cout << v[i] << (\" \\n\" + (i + 1 == n)); // 最後一項是 '\\n'，其餘是 ' ' 嗎？\n// 注意：\" \\n\" + 1 會印出 \"\\n\"，+0 會印出 \" \\n\"！所以換行建議用 ternary (i + 1 == n ? \"\\n\" : \" \")",
+              "key_points": [
+                "`\" \" + 0` 印出 `\" \"`；`\" \" + 1` 指向 `'\\0'` 印出空字串。",
+                "搭配 `!i`（或 `i == 0`）可把任意整數壓成 `0` 或 `1`，安全又簡潔。",
+                "切記別直接寫 `\" \" + i`（當 `i >= 2` 會越界），這在 PE（格式錯誤）嚴格的題目特別好用！"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "執行 `vector<int> v = {2, 4}; for (auto x : v) x += 1; cout << v[0] << \" \" << v[1];` 會輸出什麼？",
+              "options": [
+                "3 5",
+                "2 4",
+                "3 4",
+                "編譯錯誤"
+              ],
+              "answer": 1,
+              "explanation": "少了 `&`，`auto x` 只是複製出來的影本，修改 x 不會影響原本的 vector v，所以輸出仍是 2 4。"
+            },
+            {
+              "type": "trace",
+              "prompt": "以下程式會輸出什麼？",
+              "code": "vector<int> v = {7, 8, 9};\nfor (int i = 0; i < 3; ++i) {\n    cout << (\" \" + !i) << v[i];\n}",
+              "options": [
+                " 7 8 9（最前面多一個空白）",
+                "7 8 9（數字間單一空白，頭尾無多餘空白）",
+                "789",
+                "編譯錯誤"
+              ],
+              "answer": 1,
+              "explanation": "i=0 時 !0=1 指向 '\\0' 不印空白；i=1,2 時 !i=0 印出 ' '，故輸出剛好的 \"7 8 9\"！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊程式，讓範圍 for 直接把 `v` 中每個元素加倍，再用無前導空白方式印出：",
+              "template": "for ({{0}} x : v) x *= 2;\nfor (int i = 0; i < (int)v.size(); ++i)\n    cout << (\" \" + {{1}}) << v[i];",
+              "blanks": [
+                "auto&",
+                "!i"
+              ],
+              "choices": [
+                "auto&",
+                "auto",
+                "!i",
+                "i"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：auto& 加倍 + 無多餘空白輸出",
+              "prompt": "讀入 `n` 與 `n` 個整數存入 `vector<int> v`。請用 `for (auto& x : v)` 將每個元素加倍（`x *= 2`），再用 `cout << (\" \" + !i) << v[i];` 在同一行輸出所有結果（元素間以單一空白分隔，頭尾無多餘空白）。",
+              "starter_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n    // TODO: 1) 用 auto& 把每個元素乘以 2\n    // TODO: 2) 用 (\" \" + !i) 輸出\n    cout << \"\\n\";\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n    for (auto& x : v) x *= 2;\n    for (int i = 0; i < n; ++i) {\n        cout << (\" \" + !i) << v[i];\n    }\n    cout << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "3\n1 2 3\n",
+                  "output": "2 4 6\n"
+                },
+                {
+                  "input": "4\n-5 0 10 7\n",
+                  "output": "-10 0 20 14\n"
                 }
               ]
             }
