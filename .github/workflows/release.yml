@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.5.1'
+        default: 'v1.5.2'
 
 permissions:
   contents: write
@@ -106,10 +106,12 @@ jobs:
 
             ### 本版更新重點
             - **Liquid Glass 液態玻璃美學升級（參考 `glassapp.dev/liquid-glass`）**：
-              - 導入 **Regular（柔霧液態玻璃）** 與 **Clear（澄澈折射玻璃）** 雙材質切換、5 層漸進式模糊頂部列（Progressive Blur）、非對稱鏡面邊緣高光（Specular Rim Bevel）、游標動態反光、膠囊按鈕與跳動抬升式透鏡導覽膠囊（Lifted Lens Pill），以及液態玻璃開關控制項。
+              - 導入 **Regular（柔霧液態玻璃）** 與 **Clear（澄澈折射玻璃）** 雙材質切換、5 層漸進式模糊頂部列（Progressive Blur）、非對稱鏡面邊緣高光（Specular Rim Bevel）、游標動態反光、膠囊按鈕、跳動抬升式透鏡導覽膠囊（Lifted Lens Pill）與液態玻璃開關。
+              - **全域下拉選單全面升級 Liquid Glass 懸浮選單（`LiquidSelect`）**：AI 模型選擇、單元篩選、編譯器選擇與互動視覺化教具選單皆套用液態玻璃懸浮卡片與滑動懸停膠囊，徹底告別系統原生白框。
+              - 優化 **Clear 材質在淺色主題下的彈窗與選單水晶底色**，消除暗灰遮罩透出問題。
             - **淺色模式預設維持深色程式碼編輯器**：
-              - 切換為淺色主題（琥珀書房・淺／和紙晨霧）時，程式碼編輯器、範例程式碼與測資區塊預設仍維持護眼深色語法配色，並可於「⚙️ 設定 → 🎨 外觀與主題」隨時切換為隨主題同步。
-            - **完整保留 `v1.5.0` 新功能**：6 套主題、主／副雙色調自訂、統一設定中心、精簡 `Amber Academy` 品牌名、點擊左側欄 Logo 回到主頁與左側邊欄純圖示收合。
+              - 切換為淺色主題（琥珀書房・淺／和紙晨霧）時，程式碼編輯器、範例程式碼與測資區塊預設仍維持護眼深色語法配色，並可於「⚙️ 設定 → 🎨 外觀與主題」隨時切換。
+            - **修正題庫穩定性**：補齊 `CPE26D6` 四元樹隱藏測資字串完整性，並強化 Windows 評測引擎 stdout 回收穩定性。
 
             ### 下載與更新方式
             - **Windows x64**：已安裝 `v1.4.0` 以上版本可直接在左下角「⚙️ 設定 → 同步與更新」一鍵下載更新並重啟；或手動下載 `CPPLearningAcademy-Windows-x64.zip` 解壓後執行 `CPPLearningAcademy.exe`（既有紀錄與程式碼會自動保留）。

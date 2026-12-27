@@ -523,7 +523,8 @@ public sealed class JudgeEngine
             try { outPartial = stdoutTask.Wait(500) ? stdoutTask.Result : ""; } catch { }
             return new ProcessRunResult { ExitCode = -1, TimedOut = true, Stdout = outPartial };
         }
-        Task.WaitAll(new Task[] { stdoutTask, stderrTask }, 2000);
+        try { proc.WaitForExit(); } catch { }
+        Task.WaitAll(new Task[] { stdoutTask, stderrTask }, 5000);
         return new ProcessRunResult
         {
             ExitCode = proc.ExitCode,

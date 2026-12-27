@@ -289,7 +289,7 @@
   }
 
   function initRippleEngine() {
-    const selector = ".btn, .nav-btn, .brand-home, .footer-toggle, .icon-btn, .boss-chip, .node-card, .quiz-opt, .word-tile, .settings-tab, .theme-card, .prob-item, .lab-tab, .console-tab, .ai-quick-chip, .pill-choice, .sidebar-toggle-btn";
+    const selector = ".btn, .nav-btn, .brand-home, .footer-toggle, .icon-btn, .boss-chip, .node-card, .quiz-opt, .word-tile, .settings-tab, .theme-card, .prob-item, .lab-tab, .console-tab, .ai-quick-chip, .pill-choice, .sidebar-toggle-btn, .lg-select-trigger, .lg-menu-opt";
     document.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || appearance.motion === "reduced") return;
       const target = e.target && e.target.closest ? e.target.closest(selector) : null;
@@ -1455,6 +1455,259 @@
     await switchSettingsTab(tab, bannerNote, true);
   }
 
+  // Universal Liquid Glass Dropdown Menu Enhancer (replaces OS native <select> popups)
+  const LiquidSelect = (() => {
+    const enhanced = new WeakMap();
+    const nativeValueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value");
+    let openPopup = null;
+    let openTrigger = null;
+    let openCleanup = null;
+
+    function closeMenu(refocus = false) {
+      if (openPopup && openPopup.parentNode) openPopup.remove();
+      if (openTrigger) {
+        openTrigger.setAttribute("aria-expanded", "false");
+        if (refocus) openTrigger.focus();
+      }
+      if (openCleanup) { openCleanup(); openCleanup = null; }
+      openPopup = null;
+      openTrigger = null;
+    }
+
+    function syncTriggerLabel(sel) {
+      const rec = enhanced.get(sel);
+      if (!rec) return;
+      const opt = sel.options[sel.selectedIndex] || sel.options[0];
+      const txt = opt ? opt.textContent.trim() : "";
+      rec.textEl.textContent = txt || "請選擇…";
+      rec.trigger.title = sel.title || txt;
+      rec.trigger.disabled = Boolean(sel.disabled);
+    }
+
+    function openMenuFor(sel) {
+      const rec = enhanced.get(sel);
+      if (!rec || sel.disabled) return;
+      if (openTrigger === rec.trigger) {
+        closeMenu(false);
+        return;
+      }
+      closeMenu(false);
+
+      const popup = document.createElement("div");
+      popup.className = "lg-menu-popup";
+      popup.setAttribute("role", "listbox");
+
+      const list = document.createElement("div");
+      list.className = "lg-menu-list";
+
+      const hl = document.createElement("div");
+      hl.className = "lg-menu-hl";
+      list.appendChild(hl);
+
+      const moveHl = (btn) => {
+        if (!btn) { hl.classList.remove("visible"); return; }
+        hl.style.transform = `translateY(${btn.offsetTop}px)`;
+        hl.style.height = `${btn.offsetHeight}px`;
+        hl.classList.add("visible");
+      };
+
+      const opts = Array.from(sel.options);
+      let focusIdx = Math.max(0, sel.selectedIndex);
+      const optBtns = [];
+
+      opts.forEach((o, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `lg-menu-opt${idx === sel.selectedIndex ? " selected" : ""}`;
+        b.setAttribute("role", "option");
+        b.setAttribute("aria-selected", idx === sel.selectedIndex ? "true" : "false");
+        b.disabled = Boolean(o.disabled);
+
+        const chk = document.createElement("span");
+        chk.className = "lg-menu-check";
+        chk.textContent = idx === sel.selectedIndex ? "✓" : "";
+
+        const lbl = document.createElement("span");
+        lbl.className = "lg-menu-opt-label";
+        lbl.textContent = o.textContent;
+
+        b.appendChild(chk);
+        b.appendChild(lbl);
+        b.addEventListener("pointerenter", () => { focusIdx = idx; moveHl(b); });
+        b.onclick = () => {
+          const changed = sel.value !== o.value;
+          sel.value = o.value;
+          syncTriggerLabel(sel);
+          closeMenu(true);
+          if (changed) {
+            sel.dispatchEvent(new Event("input", { bubbles: true }));
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        };
+        list.appendChild(b);
+        optBtns.push(b);
+      });
+
+      list.addEventListener("pointerleave", () => {
+        const selBtn = optBtns[sel.selectedIndex];
+        if (selBtn) moveHl(selBtn);
+        else hl.classList.remove("visible");
+      });
+
+      popup.appendChild(list);
+      document.body.appendChild(popup);
+
+      // Position smartly inside viewport using unscaled offsetWidth/offsetHeight (flip upward if near bottom)
+      const tr = rec.trigger.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = document.documentElement.clientHeight || window.innerHeight;
+      const minW = Math.min(Math.max(tr.width, 196), vw - 24);
+      popup.style.minWidth = `${Math.round(minW)}px`;
+      popup.style.maxWidth = `${Math.min(540, vw - 24)}px`;
+
+      const spaceBelow = vh - tr.bottom - 12;
+      const spaceAbove = tr.top - 12;
+      const popH = popup.offsetHeight;
+      const openUp = spaceBelow < Math.min(popH, 260) && spaceAbove > spaceBelow;
+      const availH = Math.max(120, Math.min(320, (openUp ? spaceAbove : spaceBelow) - 14));
+      list.style.maxHeight = `${Math.round(availH)}px`;
+
+      const finalW = popup.offsetWidth;
+      const finalH = popup.offsetHeight;
+      let left = tr.left;
+      if (left + finalW > vw - 12) left = Math.max(12, vw - finalW - 12);
+      const top = openUp
+        ? Math.max(12, tr.top - finalH - 6)
+        : Math.min(vh - finalH - 12, tr.bottom + 6);
+
+      popup.style.left = `${Math.round(left)}px`;
+      popup.style.top = `${Math.round(top)}px`;
+      if (openUp) popup.classList.add("open-up");
+
+      rec.trigger.setAttribute("aria-expanded", "true");
+      openPopup = popup;
+      openTrigger = rec.trigger;
+
+      requestAnimationFrame(() => {
+        const activeBtn = optBtns[focusIdx];
+        if (activeBtn) {
+          activeBtn.scrollIntoView({ block: "nearest" });
+          moveHl(activeBtn);
+        }
+      });
+
+      const onDocDown = (ev) => {
+        if (popup.contains(ev.target) || rec.trigger.contains(ev.target)) return;
+        closeMenu(false);
+      };
+      const onKey = (ev) => {
+        if (ev.key === "Escape") { ev.preventDefault(); closeMenu(true); return; }
+        if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+          ev.preventDefault();
+          const dir = ev.key === "ArrowDown" ? 1 : -1;
+          focusIdx = (focusIdx + dir + optBtns.length) % optBtns.length;
+          const b = optBtns[focusIdx];
+          if (b) { b.scrollIntoView({ block: "nearest" }); moveHl(b); }
+        } else if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          const b = optBtns[focusIdx];
+          if (b) b.click();
+        }
+      };
+      const onScrollOrResize = (ev) => {
+        if (ev.type === "scroll" && popup.contains(ev.target)) return;
+        closeMenu(false);
+      };
+
+      document.addEventListener("pointerdown", onDocDown, true);
+      document.addEventListener("keydown", onKey, true);
+      window.addEventListener("resize", onScrollOrResize);
+      window.addEventListener("scroll", onScrollOrResize, true);
+      openCleanup = () => {
+        document.removeEventListener("pointerdown", onDocDown, true);
+        document.removeEventListener("keydown", onKey, true);
+        window.removeEventListener("resize", onScrollOrResize);
+        window.removeEventListener("scroll", onScrollOrResize, true);
+      };
+    }
+
+    function enhanceOne(sel) {
+      if (!sel || sel.tagName !== "SELECT" || enhanced.has(sel) || sel.dataset.nativeSelect === "1") return;
+      if (!sel.parentNode) return;
+
+      const wrap = document.createElement("span");
+      wrap.className = "lg-select-wrap";
+      if (sel.classList.contains("unit-select")) wrap.classList.add("lg-select-block");
+      if (sel.classList.contains("ai-model-select")) wrap.classList.add("lg-select-compact");
+
+      const trigger = document.createElement("button");
+      trigger.type = "button";
+      trigger.className = "lg-select-trigger";
+      trigger.setAttribute("aria-haspopup", "listbox");
+      trigger.setAttribute("aria-expanded", "false");
+
+      const textEl = document.createElement("span");
+      textEl.className = "lg-select-text";
+      const chev = document.createElement("span");
+      chev.className = "lg-select-chevron";
+      chev.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+      trigger.appendChild(textEl);
+      trigger.appendChild(chev);
+
+      sel.parentNode.insertBefore(wrap, sel);
+      wrap.appendChild(sel);
+      wrap.appendChild(trigger);
+      sel.classList.add("lg-native-select");
+      sel.tabIndex = -1;
+
+      enhanced.set(sel, { wrap, trigger, textEl });
+
+      if (nativeValueDesc && nativeValueDesc.set && nativeValueDesc.get) {
+        try {
+          Object.defineProperty(sel, "value", {
+            configurable: true,
+            get() { return nativeValueDesc.get.call(this); },
+            set(v) {
+              nativeValueDesc.set.call(this, v);
+              syncTriggerLabel(this);
+            }
+          });
+        } catch {}
+      }
+
+      sel.addEventListener("change", () => syncTriggerLabel(sel));
+      trigger.onclick = (e) => { e.preventDefault(); openMenuFor(sel); };
+
+      if (typeof MutationObserver !== "undefined") {
+        const optObs = new MutationObserver(() => syncTriggerLabel(sel));
+        optObs.observe(sel, { childList: true, subtree: true, characterData: true, attributes: true });
+      }
+      syncTriggerLabel(sel);
+    }
+
+    function enhanceAll(root = document) {
+      if (!root || !root.querySelectorAll) return;
+      if (root.tagName === "SELECT") enhanceOne(root);
+      root.querySelectorAll("select").forEach(enhanceOne);
+    }
+
+    function init() {
+      enhanceAll(document);
+      if (typeof MutationObserver !== "undefined") {
+        const obs = new MutationObserver((muts) => {
+          for (const m of muts) {
+            for (const n of m.addedNodes) {
+              if (n && n.nodeType === 1) enhanceAll(n);
+            }
+          }
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
+      }
+    }
+
+    return { init, enhanceAll, closeMenu };
+  })();
+
   window.AppSettings = {
     open: openSettingsModal,
     refreshSidebarBadge: updateSettingsButtonState
@@ -1462,6 +1715,7 @@
 
   async function init() {
     initRippleEngine();
+    LiquidSelect.init();
     const hadStoredAppearance = loadAppearanceFromStorage();
     document.querySelectorAll(".nav-btn").forEach((b) => { b.onclick = () => switchView(b.dataset.view); });
     const brandHomeBtn = document.getElementById("brandHomeBtn");

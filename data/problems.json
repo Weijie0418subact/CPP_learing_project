@@ -6796,17 +6796,17 @@
         "is_sample": false
       },
       {
-        "input": "2\npfefe\npefef\npppfeeeee\npppppfeeeeeeeee\n",
+        "input": "2\npfefe\npefef\npppfeeeeeeeee\npppppfeeeeeeeeeeeeeee\n",
         "output": "There are 1024 black pixels.\nThere are 16 black pixels.\n",
         "is_sample": false
       },
       {
-        "input": "1\npppppefeee\ne\n",
+        "input": "1\npppppefeeeeeeeeeeeeee\ne\n",
         "output": "There are 1 black pixels.\n",
         "is_sample": false
       },
       {
-        "input": "2\npfeee\npfefe\nppefepfefe\nppeefpeefe\n",
+        "input": "2\npfeee\npfefe\nppefepfefeeee\nppeefpeefeeee\n",
         "output": "There are 512 black pixels.\nThere are 160 black pixels.\n",
         "is_sample": false
       }
