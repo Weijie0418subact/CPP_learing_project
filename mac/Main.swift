@@ -183,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             backing: .buffered,
             defer: false
         )
-        win.title = "Amber C++ Academy — 琥珀書房・72 題互動學院 v1.1.0"
+        win.title = "Amber C++ & CPE Academy"
         win.minSize = NSSize(width: 1024, height: 660)
         win.appearance = NSAppearance(named: .darkAqua)
         win.backgroundColor = NSColor(red: 0.094, green: 0.075, blue: 0.063, alpha: 1.0)

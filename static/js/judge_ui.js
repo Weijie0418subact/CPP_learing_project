@@ -51,32 +51,32 @@ window.JudgeUI = (() => {
       <div class="judge-layout">
         <aside class="judge-list" id="jList">
           <div class="judge-list-header">
-            <div id="jListTitle" style="font-weight:700;font-size:13px">全部 ${problems.length} 題 C++ 實戰題庫</div>
+            <div id="jListTitle" style="font-weight:700;font-size:13px">C++ &amp; CPE 實戰題庫</div>
             <input type="text" class="search-input" id="jSearchInput" placeholder="搜尋題號、標題或標籤…" />
             <select class="unit-select" id="jUnitFilter">
-              <option value="ALL">全部單元（${problems.length} 題）</option>
-              <option value="unit0">Unit 0 零基礎與商餘 (4)</option>
-              <option value="unit1">Unit 1 判斷迴圈與因數 (9)</option>
-              <option value="unit2">Unit 2 格式化/二進位/亂數 (9)</option>
-              <option value="unit3">Unit 3 字元與字串處理 (13)</option>
-              <option value="unit4">Unit 4 自訂函式與多載 (8)</option>
-              <option value="unit5">Unit 5 傳值/參考/指標 (8)</option>
-              <option value="unit6">Unit 6 vector 基礎與迭代 (9)</option>
-              <option value="unit7">Unit 7 vector 排序與容量 (8)</option>
-              <option value="unit8">Unit 8 指標走訪與雙指標 (4)</option>
-              <option value="unit9">Unit 9 STL 進階與綜合 (7)</option>
-              <option value="unit10">Unit 10 高精度大數運算 (2)</option>
-              <option value="unit11">Unit 11 Cantor 階乘排列 (1)</option>
-              <option value="src:CPE-CPE26F">CPE 專區：CPE26F (7)</option>
-              <option value="src:CPE-CPE26D">CPE 專區：CPE26D (7)</option>
-              <option value="src:CPE-CPE26H">CPE 專區：CPE26H (7)</option>
-              <option value="src:CPC17.5-CCEB-1111">來源：CPC17.5-CCEB-1111 (20)</option>
-              <option value="src:CPC13-自訂函數，傳情銘心">來源：CPC13 自訂函數 (14)</option>
-              <option value="src:CPC14-向量容器，一維陣列">來源：CPC14 向量容器 (20)</option>
-              <option value="src:CPC17.5-CCEB-1312">來源：CPC17.5-CCEB-1312 (18)</option>
-              <option value="src:CPC17.5-CCEB-1501">來源：CPC17.5-CCEB-1501 (4)</option>
-              <option value="src:CPC17.5-CCEB-1601">來源：CPC17.5-CCEB-1601 (2)</option>
-              <option value="src:CPC17.5-CCEB-1701">來源：CPC17.5-CCEB-1701 (4)</option>
+              <option value="ALL">全部單元</option>
+              <option value="unit0">Unit 0 零基礎與商餘</option>
+              <option value="unit1">Unit 1 判斷迴圈與因數</option>
+              <option value="unit2">Unit 2 格式化/二進位/亂數</option>
+              <option value="unit3">Unit 3 字元與字串處理</option>
+              <option value="unit4">Unit 4 自訂函式與多載</option>
+              <option value="unit5">Unit 5 傳值/參考/指標</option>
+              <option value="unit6">Unit 6 vector 基礎與迭代</option>
+              <option value="unit7">Unit 7 vector 排序與容量</option>
+              <option value="unit8">Unit 8 指標走訪與雙指標</option>
+              <option value="unit9">Unit 9 STL 進階與綜合</option>
+              <option value="unit10">Unit 10 高精度大數運算</option>
+              <option value="unit11">Unit 11 Cantor 階乘排列</option>
+              <option value="src:CPE-CPE26F">CPE 專區：CPE26F</option>
+              <option value="src:CPE-CPE26D">CPE 專區：CPE26D</option>
+              <option value="src:CPE-CPE26H">CPE 專區：CPE26H</option>
+              <option value="src:CPC17.5-CCEB-1111">來源：CPC17.5-CCEB-1111</option>
+              <option value="src:CPC13-自訂函數，傳情銘心">來源：CPC13 自訂函數</option>
+              <option value="src:CPC14-向量容器，一維陣列">來源：CPC14 向量容器</option>
+              <option value="src:CPC17.5-CCEB-1312">來源：CPC17.5-CCEB-1312</option>
+              <option value="src:CPC17.5-CCEB-1501">來源：CPC17.5-CCEB-1501</option>
+              <option value="src:CPC17.5-CCEB-1601">來源：CPC17.5-CCEB-1601</option>
+              <option value="src:CPC17.5-CCEB-1701">來源：CPC17.5-CCEB-1701</option>
             </select>
           </div>
           <div class="problem-items" id="jProblemItems"></div>
@@ -485,9 +485,9 @@ window.JudgeUI = (() => {
     problems = Array.isArray(newProblemList) ? newProblemList : [];
     if (!initialized || !rootEl) return;
     const titleEl = rootEl.querySelector("#jListTitle");
-    if (titleEl) titleEl.textContent = `全部 ${problems.length} 題 C++ 實戰題庫`;
+    if (titleEl) titleEl.textContent = "C++ & CPE 實戰題庫";
     const allOpt = rootEl.querySelector('#jUnitFilter option[value="ALL"]');
-    if (allOpt) allOpt.textContent = `全部單元（${problems.length} 題）`;
+    if (allOpt) allOpt.textContent = "全部單元";
     renderProblemList();
     if (currentId && problems.some((p) => p.id === currentId)) {
       const keepCode = editor ? editor.getValue() : null;

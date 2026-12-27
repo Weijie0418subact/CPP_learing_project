@@ -40,7 +40,7 @@ public sealed class MainForm : Form
         _cloud = new CloudSyncService(dataRoot);
         _contentUpdater = new ContentUpdateService(baseDir, dataRoot, AppVersion, _engine);
 
-        Text = $"Amber C++ & CPE Academy — 琥珀書房・103 題全攻略互動學院 v{AppVersion}";
+        Text = "Amber C++ & CPE Academy";
         Width = 1400;
         Height = 880;
         MinimumSize = new Size(1024, 660);
