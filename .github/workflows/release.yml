@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.3.0'
+        default: 'v1.3.1'
 
 permissions:
   contents: write
@@ -113,9 +113,9 @@ jobs:
               <key>CFBundleIdentifier</key>
               <string>com.weijie.cpplearningacademy</string>
               <key>CFBundleVersion</key>
-              <string>1.3.0</string>
+              <string>1.3.1</string>
               <key>CFBundleShortVersionString</key>
-              <string>1.3.0</string>
+              <string>1.3.1</string>
               <key>CFBundlePackageType</key>
               <string>APPL</string>
               <key>CFBundleExecutable</key>
@@ -258,12 +258,11 @@ jobs:
           body: |
             ## Amber C++ Learning Academy（琥珀書房・C++ 循序漸進 72 題互動學院）${{ steps.meta.outputs.tag }}
 
-            ### v1.3.0 雙學院合一版（Amber C++ & CPE Academy）
-            - **正式整合 Amber CPE Academy 進 Amber C++ Academy**：一套桌面 App 同時涵蓋 **82 題 C++ 循序實戰 + 21 題 CPE/UVa 經典演算法 = 103 題（515 組測資）**！
-            - **完整學習路徑**：**22 個單元**（Unit 0~11 C++ 基礎到高精度與 Cantor 展開 + 10 個 CPE 演算法專章）、**38 堂互動微課程**、**26 套動態視覺化教具**。
-            - **保留完整熱更新功能（`data/` + `static/`）**：題庫、單元、UI 與 26 套互動動畫皆支援啟動自動檢查與熱更新（離線優先、原子性快取）。
-            - **無痛相容既有雲端同步紀錄**：沿用 `amber-cpp-learning-progress.json` 私密 Gist，原有 XP、已 AC 題目與程式碼 100% 保留。
-            - **修復 macOS SSL 憑證驗證與 `JudgeUI.renderProblemList` null 防呆**。
+            ### v1.3.1 介面精簡、指標課程重寫與 BYOK AI 助教
+            - **新增 BYOK Google Gemini AI 助教**：支援側邊抽屜多輪對話、SSE 串流、自動同步題目／測資／帶行號程式碼與評測結果；`gemini-4-hydrogen` 強制低思考模式（`thinkingLevel: LOW`）與 429 自動降級（`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`）。API Key 僅存本機獨立 `localStorage`，絕不同步或匯出。
+            - **編譯錯誤（CE）紅色高亮行號 + 一鍵詢問 AI**：支援 `g++`、`clang++`、`MSVC cl.exe` 錯誤行號解析。
+            - **指標單元全面重寫（Unit 5 & Unit 8）**：由簡而深、零基礎友善，新增 `ptrBasicsViz`（信箱門牌）與 `ptrArithViz`（指標算術）。
+            - **精簡視窗標題與介面文字**：Windows / macOS 視窗標題統一只留 **`Amber C++ & CPE Academy`**，移除硬編碼題數與單元數避免熱更新後顯示過時。
 
             ### 雙平台下載
             - **Windows x64**：下載 `CPPLearningAcademy-Windows-x64.zip` 完整解壓縮（包含 `CPPLearningAcademy.exe`、`static/`、`data/`），雙擊 `CPPLearningAcademy.exe` 即可（本機舊紀錄與程式碼會自動保留！）。

@@ -21,7 +21,7 @@ public sealed class MainForm : Form
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-    private const string AppVersion = "1.3.0";
+    private const string AppVersion = "1.3.1";
     private readonly string _baseDir;
     private readonly JudgeEngine _engine;
     private readonly CloudSyncService _cloud;
