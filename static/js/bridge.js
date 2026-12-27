@@ -103,6 +103,11 @@ window.AiAssistant = (() => {
       desc: "預設｜免費額度高、速度最快，適合日常 CE 提示與 C++ 基礎題"
     },
     {
+      id: "gemini-helium",
+      shortLabel: "Helium Low",
+      desc: "新一代程式與推理主力模型（強制低思考模式 thinkingLevel: LOW，兼顧速度與品質）"
+    },
+    {
       id: "gemini-4-hydrogen",
       shortLabel: "Gemini 4 Hydrogen",
       desc: "進階邏輯與 CPE 演算法解析（強制低思考模式以節省額度）"
@@ -192,7 +197,7 @@ window.AiAssistant = (() => {
   }
 
   function buildFallbackChain(startModel) {
-    if (startModel === "gemini-4-hydrogen" || /^gemini-4-/i.test(startModel)) {
+    if (/^gemini-(?:4-|helium\b)/i.test(startModel)) {
       return [startModel, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
     }
     if (startModel === "gemini-3.5-flash-lite") {
@@ -202,8 +207,8 @@ window.AiAssistant = (() => {
   }
 
   function buildGenerationConfig(model) {
-    // Gemini 4 rule: enforce LOW thinkingLevel and NEVER send temperature!
-    if (/^gemini-4-/i.test(model)) {
+    // Gemini 4 / Gemini Helium rule: enforce LOW thinkingLevel and NEVER send temperature!
+    if (/^gemini-(?:4-|helium\b)/i.test(model)) {
       return { thinkingConfig: { thinkingLevel: "LOW" } };
     }
     return undefined;
@@ -699,7 +704,7 @@ window.AiAssistant = (() => {
       contents: [{ role: "user", parts: [{ text: "請只回覆 OK" }] }]
     };
     const genCfg = buildGenerationConfig(model);
-    if (genCfg) body.generationConfig = { ...genCfg, maxOutputTokens: 16 };
+    if (genCfg) body.generationConfig = { ...genCfg, maxOutputTokens: 64 };
     else body.generationConfig = { maxOutputTokens: 16 };
 
     const resp = await fetch(url, {
@@ -764,7 +769,7 @@ window.AiAssistant = (() => {
           <input type="text" id="aiCustomModelInput" class="ai-key-input" style="width:100%" placeholder="例如：gemini-3.5-flash 或其他相容模型 ID" value="${escHtml(savedCustom)}" />
         </div>
         <div class="tiny mt-xs" style="color:var(--fg-dim);line-height:1.6">
-          ⚡ 使用 <code class="inline-code">gemini-4-hydrogen</code> 時自動套用低思考模式 (<code class="inline-code">thinkingLevel: LOW</code>) 節省額度；遇 HTTP 429 限流時自動依序降級為 <code class="inline-code">gemini-3.5-flash-lite</code> → <code class="inline-code">gemini-3.1-flash-lite</code> 重試。
+          ⚡ 使用 <code class="inline-code">gemini-helium</code>（Helium Low）與 <code class="inline-code">gemini-4-hydrogen</code> 時自動套用低思考模式 (<code class="inline-code">thinkingLevel: LOW</code>) 節省額度；遇 HTTP 429 限流時自動依序降級為 <code class="inline-code">gemini-3.5-flash-lite</code> → <code class="inline-code">gemini-3.1-flash-lite</code> 重試。
         </div>
       </div>
 

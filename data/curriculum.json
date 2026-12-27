@@ -2,8 +2,8 @@
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
   "version": "1.4.0",
   "total_units": 22,
-  "total_lessons": 42,
-  "total_mini_labs": 42,
+  "total_lessons": 47,
+  "total_mini_labs": 47,
   "total_problems": 103,
   "units": [
     {
@@ -242,9 +242,75 @@
           ]
         },
         {
+          "id": "u1_l1b",
+          "type": "lesson",
+          "title": "1.2 迴圈三兄弟（for / while / do-while）與巢狀迴圈",
+          "subtitle": "大一程設必學：計數迴圈、break/continue 與二維圖形印製",
+          "xp": 45,
+          "est_min": 7,
+          "visualizer": null,
+          "steps": [
+            {
+              "type": "concept",
+              "title": "什麼時候用 for、while、do-while？",
+              "body": "C++ 的三種迴圈各有擅長情境：\n1. **`for (int i = 0; i < n; ++i)`**：已知重複次數時首選（例如跑 `1 ~ n`、走訪陣列）。\n2. **`while (條件)`**：不知道會跑幾次、只要條件成立就繼續（例如 `while (cin >> x)`、`while (n > 0)`）。\n3. **`do { ... } while (條件);`**：**至少會先執行一次**再檢查條件（常用於選單輸入或拆解 `n = 0` 的位數）。\n\n控制迴圈的兩個煞車鍵：\n- **`break;`**：立刻**跳出整層迴圈**。\n- **`continue;`**：跳過本輪剩下的程式，**直接進入下一輪**。",
+              "code_example": "// 巢狀迴圈印出 n 層直角三角形\nfor (int r = 1; r <= n; ++r) {      // 外層控制「第幾列」\n    for (int c = 1; c <= r; ++c) {  // 內層控制「該列印幾顆星」\n        cout << \"*\";\n    }\n    cout << \"\\n\";\n}",
+              "key_points": [
+                "在巢狀迴圈中，`break` 和 `continue` 只會影響**最內層**那一圈！",
+                "`do { ... } while (cond);` 結尾務必記得加分號 `;`。",
+                "寫巢狀圖形題（如乘法表、八邊形 `1701-B08`）先找出「第 r 列要印幾個空白、幾個符號」的數學公式就不會亂！"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "執行 `for (int i = 1; i <= 5; ++i) { if (i == 3) continue; if (i == 5) break; cout << i; }` 會印出什麼？",
+              "options": [
+                "1234",
+                "124",
+                "1245",
+                "12"
+              ],
+              "answer": 1,
+              "explanation": "i=3 被 continue 跳過不印；i=5 觸發 break 立刻結束迴圈，所以只印出 124！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊用巢狀迴圈印出 `n × n` 星號方陣的程式：",
+              "template": "for (int r = 0; r < n; ++r) {\n    for (int c = 0; c < {{0}}; ++c) cout << '*';\n    cout << {{1}};\n}",
+              "blanks": [
+                "n",
+                "'\\n'"
+              ],
+              "choices": [
+                "n",
+                "r",
+                "'\\n'",
+                "' '"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：巢狀迴圈印出數字三角形",
+              "prompt": "讀入正整數 `n`（`1 ≤ n ≤ 9`），輸出 `n` 列，第 `r` 列依序印出 `1` 到 `r`（數字間無空白，如 `n = 3` 輸出 `1`、`12`、`123`）。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // TODO: 使用雙層 for 迴圈印出數字三角形\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    for (int r = 1; r <= n; ++r) {\n        for (int c = 1; c <= r; ++c) cout << c;\n        cout << \"\\n\";\n    }\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "3\n",
+                  "output": "1\n12\n123\n"
+                },
+                {
+                  "input": "5\n",
+                  "output": "1\n12\n123\n1234\n12345\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "u1_l2",
           "type": "lesson",
-          "title": "1.2 while 除盡因數與最大奇因數",
+          "title": "1.3 while 除盡因數與最大奇因數",
           "subtitle": "用互動動畫看懂 n /= 2 與 n /= 9 的迴圈技巧",
           "xp": 50,
           "est_min": 6,
@@ -509,7 +575,7 @@
     {
       "id": "unit3",
       "index": 3,
-      "title": "字元 ASCII、string 與 getline 字串處理",
+      "title": "陣列基礎、字元 ASCII、string 與 getline 字串處理",
       "subtitle": "涵蓋 11 道字串題：ASCII、toupper、getline、標籤狀態機、find 與 reverse 回文",
       "badge": "UNIT 3・字串實戰大滿貫",
       "problem_ids": [
@@ -529,9 +595,76 @@
       ],
       "nodes": [
         {
+          "id": "u3_l0",
+          "type": "lesson",
+          "title": "3.1 一維與二維陣列基礎、越界防坑與 C 字串 '\\0'",
+          "subtitle": "在學 std::string 與 vector 之前，先打通大一必考的靜態陣列與矩陣",
+          "xp": 50,
+          "est_min": 7,
+          "visualizer": "arrayIndexViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "一維陣列、二維矩陣與 C 字串結尾 '\\0'",
+              "body": "在進入 `string` 和 `vector` 之前，資工大一上一定會先教傳統**靜態陣列**：\n1. **一維陣列**：`int a[5] = {10, 20, 30, 40, 50};`，合法索引是 **`0 ~ 4`**（`0` 到 `長度 - 1`）。寫 `int a[100] = {};` 可一鍵全部歸零！\n2. **二維陣列（矩陣）**：`int g[3][4];` 代表 `3` 列（row）× `4` 行（col），用雙層 `for` 走訪 `g[r][c]`。\n3. **C 風格字串 `char s[20]`**：本質上是字元陣列，結尾一定會多藏一個 **`'\\0'`（空字元，ASCII = 0）** 告訴程式字串到哪裡結束（所以存長度 5 的字串至少要開 6 格！）。",
+              "visualizer": "arrayIndexViz",
+              "code_example": "int a[100] = {};            // 全部初始化為 0（區域陣列沒初始化會是垃圾值！）\nint mat[2][3] = {\n    {1, 2, 3},\n    {4, 5, 6}\n};\nfor (int r = 0; r < 2; ++r)\n    for (int c = 0; c < 3; ++c)\n        cout << mat[r][c] << (c == 2 ? \"\\n\" : \" \");",
+              "key_points": [
+                "⚠️ 陣列越界（Out-of-Bounds）：C++ 不會幫你檢查 `a[5]` 或 `a[-1]`，越界會讀到垃圾值甚至直接當機（RE）！",
+                "區域陣列若沒寫 `= {}` 初始化，裡面裝的是記憶體殘留垃圾值。",
+                "實戰中除非題目要求固定陣列，否則之後學到 `std::string` 與 `std::vector` 會更安全好用！"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "宣告 `int a[5] = {1, 2};` 時，剩下的 `a[2]`、`a[3]`、`a[4]` 會是什麼值？",
+              "options": [
+                "隨機垃圾值",
+                "全都是 0",
+                "全都是 2",
+                "編譯錯誤"
+              ],
+              "answer": 1,
+              "explanation": "只要有提供 `{...}` 初始化列表，未填滿的剩餘元素都會自動補 0！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊計算 `R × C` 二維矩陣全部元素總和的程式：",
+              "template": "int sum = 0;\nfor (int r = 0; r < R; ++r)\n    for (int c = 0; c < {{0}}; ++c)\n        sum += mat[{{1}}][c];",
+              "blanks": [
+                "C",
+                "r"
+              ],
+              "choices": [
+                "C",
+                "R",
+                "r",
+                "c"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：二維矩陣每列總和",
+              "prompt": "讀入 `R`、`C`（`1 ≤ R, C ≤ 20`）與一個 `R × C` 的整數矩陣，依序輸出每一列的總和（每列佔一行）。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int R, C, mat[25][25];\n    cin >> R >> C;\n    // TODO: 讀入矩陣並輸出每一列的總和\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int R, C, mat[25][25];\n    cin >> R >> C;\n    for (int r = 0; r < R; ++r) {\n        long long rowSum = 0;\n        for (int c = 0; c < C; ++c) {\n            cin >> mat[r][c];\n            rowSum += mat[r][c];\n        }\n        cout << rowSum << \"\\n\";\n    }\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "2 3\n1 2 3\n4 5 6\n",
+                  "output": "6\n15\n"
+                },
+                {
+                  "input": "3 2\n10 -2\n0 5\n7 8\n",
+                  "output": "8\n5\n15\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "u3_l1",
           "type": "lesson",
-          "title": "3.1 0-based 字串索引、ASCII 與 <cctype>",
+          "title": "3.2 0-based 字串索引、ASCII 與 <cctype>",
           "subtitle": "點開字元格子看內碼、大小寫轉換與字元分類",
           "xp": 55,
           "est_min": 6,
@@ -582,7 +715,7 @@
         {
           "id": "u3_l2",
           "type": "lesson",
-          "title": "3.2 字串進階：狀態機、reverse 與 find_first_of",
+          "title": "3.3 字串進階：狀態機、reverse 與 find_first_of",
           "subtitle": "一次掌握移除 HTML 標籤、Email 擷取、回文判斷與找數字",
           "xp": 55,
           "est_min": 7,
@@ -640,7 +773,7 @@
     {
       "id": "unit4",
       "index": 4,
-      "title": "自訂函式與函式多載（CPC13 前半）",
+      "title": "自訂函式、變數作用域、多載與遞迴入門（CPC13 前半）",
       "subtitle": "模組化思考、回傳值、同名多載 (Overloading)、階乘與質數函式",
       "badge": "UNIT 4・CPC13 函式基礎",
       "problem_ids": [
@@ -759,6 +892,73 @@
                 {
                   "input": "99\n",
                   "output": "NOT\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u4_l3",
+          "type": "lesson",
+          "title": "4.3 變數作用域與遞迴入門（階乘、費氏數列與 GCD）",
+          "subtitle": "大一上程設大魔王：掌握基底條件、遞迴關係與呼叫堆疊思維",
+          "xp": 55,
+          "est_min": 8,
+          "visualizer": "f91RecursionViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "變數作用域（Scope）與遞迴兩大鐵律",
+              "body": "**1. 變數作用域**：\n- **區域變數**：宣告在 `{ ... }` 或函式內，離開大括號就銷毀，不會和別的函式撞名。\n- **全域變數**：宣告在所有函式外面，預設自動歸 `0`；適合開超大陣列，但應避免隨意混用。\n\n**2. 什麼是遞迴（Recursion）？**\n函式在自己裡面**呼叫自己**，把大問題拆成同型態的小問題！寫遞迴一定要同時具備兩大鐵律：\n- **基底條件（Base Case）**：最小、不用再拆的終止條件（沒寫就會無限遞迴導致 Stack Overflow 爆棧！）。\n- **遞迴關係（Recurrence）**：確保每次呼叫都往基底條件縮小（例如 `fact(n) = n * fact(n - 1)`、`gcd(a, b) = gcd(b, a % b)`）。",
+              "visualizer": "f91RecursionViz",
+              "code_example": "long long fact(int n) {\n    if (n <= 1) return 1;       // 基底條件\n    return n * fact(n - 1);     // 縮小問題\n}\nlong long gcd(long long a, long long b) {\n    if (b == 0) return a;       // 輾轉相除法基底\n    return gcd(b, a % b);\n}",
+              "key_points": [
+                "每次遞迴呼叫都會在堆疊（Call Stack）建立自己獨立的一份區域變數，不會互相覆蓋！",
+                "忘記寫基底條件或沒有縮小參數，會造成 Stack Overflow（RE）。",
+                "像費氏數列 `fib(n) = fib(n-1) + fib(n-2)` 若重複計算會變慢，後面 CPE 專區會學用陣列做「記憶化」加速！"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "用遞迴寫輾轉相除法 `gcd(a, b)` 時，當 `b == 0` 應該回傳什麼？",
+              "options": [
+                "0",
+                "1",
+                "a",
+                "b"
+              ],
+              "answer": 2,
+              "explanation": "任何正整數 a 與 0 的最大公因數就是 a 本身，這也是輾轉相除法的終止基底！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊遞迴計算最大公因數 `gcd(a, b)`：",
+              "template": "long long gcd(long long a, long long b) {\n    if (b == {{0}}) return a;\n    return gcd(b, {{1}});\n}",
+              "blanks": [
+                "0",
+                "a % b"
+              ],
+              "choices": [
+                "0",
+                "1",
+                "a % b",
+                "a / b"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：遞迴求最大公因數 GCD",
+              "prompt": "使用**遞迴函式** `long long gcd(long long a, long long b)`，讀入多組正整數 `a b`（直到 EOF）並輸出它們的最大公因數。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nlong long gcd(long long a, long long b) {\n    // TODO: 實作遞迴輾轉相除法\n    return 0;\n}\n\nint main() {\n    long long a, b;\n    while (cin >> a >> b) {\n        cout << gcd(a, b) << \"\\n\";\n    }\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nlong long gcd(long long a, long long b) {\n    if (b == 0) return a;\n    return gcd(b, a % b);\n}\n\nint main() {\n    long long a, b;\n    while (cin >> a >> b) {\n        cout << gcd(a, b) << \"\\n\";\n    }\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "12 18\n100 35\n",
+                  "output": "6\n5\n"
+                },
+                {
+                  "input": "17 13\n240 46\n",
+                  "output": "1\n2\n"
                 }
               ]
             }
@@ -1040,6 +1240,72 @@
                 {
                   "input": "10 4\n",
                   "output": "20 4\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u5_l3",
+          "type": "lesson",
+          "title": "5.4 動態記憶體入門：new / delete 與為什麼需要 vector",
+          "subtitle": "在執行期動態決定陣列大小，並看懂記憶體洩漏防坑（銜接 Unit 6 vector）",
+          "xp": 50,
+          "est_min": 6,
+          "visualizer": null,
+          "steps": [
+            {
+              "type": "concept",
+              "title": "當陣列大小在執行時才知道：new 與 delete[]",
+              "body": "傳統靜態陣列 `int a[100]` 必須在寫程式時就決定大小。如果要在程式執行時依輸入的 `n` 才向作業系統借記憶體（Heap 堆積區），C++ 提供 **`new`** 與 **`delete`**：\n- **配置單一變數**：`int* p = new int(42);` → 用完必須 **`delete p;`**\n- **配置動態陣列**：`int* arr = new int[n];` → 用完必須 **`delete[] arr;`**（注意方括號 `[]`！）\n- 釋放後養成習慣寫 **`arr = nullptr;`**，避免變成指向已歸還記憶體的「懸空指標（Dangling Pointer）」。\n\n如果忘了 `delete[]`，這塊記憶體就永遠回不來，稱為**記憶體洩漏（Memory Leak）**——也正因手動管理容易出錯，下一章 **Unit 6 的 `std::vector`** 會幫你自動配置、自動擴容、自動釋放，是現代 C++ 的首選！",
+              "code_example": "int n;\ncin >> n;\nint* arr = new int[n];       // 執行期才動態借 n 格 int\nfor (int i = 0; i < n; ++i) cin >> arr[i];\n// ... 使用 arr ...\ndelete[] arr;                // 陣列一定要用 delete[] 歸還！\narr = nullptr;               // 避免懸空指標",
+              "key_points": [
+                "配對口訣：`new` 配 `delete`；`new[]` 配 `delete[]`，不可混用！",
+                "忘記歸還叫 Memory Leak；歸還後還去讀寫叫 Use-After-Free（嚴重當機漏洞）。",
+                "理解 `new[] / delete[]` 的原理後，下個單元用 `vector<int> v(n)` 就能徹底告別手動釋放的煩惱！"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "用 `int* a = new int[n];` 動態配置陣列後，正確的記憶體釋放寫法是？",
+              "options": [
+                "delete a;",
+                "delete[] a;",
+                "free(a);",
+                "a = 0;"
+              ],
+              "answer": 1,
+              "explanation": "使用 `new[]` 配置的動態陣列，必須搭配 `delete[] a;` 歸還整段陣列記憶體！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊動態配置長度 `n` 的整數陣列並安全釋放：",
+              "template": "int* a = {{0}} int[n];\n// ... 使用 a ...\n{{1}} a;\na = nullptr;",
+              "blanks": [
+                "new",
+                "delete[]"
+              ],
+              "choices": [
+                "new",
+                "delete[]",
+                "delete",
+                "malloc"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：用 new[] / delete[] 計算動態陣列總和",
+              "prompt": "讀入正整數 `n` 與 `n` 個整數，使用 `int* a = new int[n];` 儲存、計算總和並輸出，最後用 `delete[] a;` 釋放記憶體。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    // TODO: 使用 new int[n] 讀入、加總輸出並 delete[]\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    int* a = new int[n];\n    long long sum = 0;\n    for (int i = 0; i < n; ++i) {\n        cin >> a[i];\n        sum += a[i];\n    }\n    cout << sum << \"\\n\";\n    delete[] a;\n    a = nullptr;\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "4\n10 20 30 40\n",
+                  "output": "100\n"
+                },
+                {
+                  "input": "3\n-5 5 12\n",
+                  "output": "12\n"
                 }
               ]
             }
@@ -1575,7 +1841,7 @@
     {
       "id": "unit9",
       "index": 9,
-      "title": "STL 進階容器與綜合模擬",
+      "title": "struct 封裝、STL 進階容器與綜合模擬",
       "subtitle": "set 自動排序去重、map 鍵值映射、stringstream 拆行與大數取餘",
       "badge": "UNIT 9・綜合挑戰",
       "problem_ids": [
@@ -1589,9 +1855,76 @@
       ],
       "nodes": [
         {
+          "id": "u9_l0",
+          "type": "lesson",
+          "title": "9.1 struct 結構體封裝、自訂排序與 stack / queue",
+          "subtitle": "把相關資料打包成自訂型別，並掌握最常用的兩大基礎資料結構",
+          "xp": 55,
+          "est_min": 7,
+          "visualizer": "queueCardsViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "用 struct 打包資料 + 自訂 sort 比較函式",
+              "body": "當每筆資料不只一個數字（例如學生有「姓名」與「分數」、座標有 `x, y`），就該用 **`struct` 結構體** 把它們打包在一起！\n搭配 **`sort(v.begin(), v.end(), cmp)`** 可以用任意規則排序（例如先比分數由高到低，同分再比姓名由小到大）。\n\n另外，大一下與競賽最常考的兩大線性容器也只需 3 行就上手：\n- **`stack<int>`（堆疊，後進先出 LIFO）**：`push`、`top`、`pop`（如括號匹配、反轉）。\n- **`queue<int>`（佇列，先進先出 FIFO）**：`push`、`front`、`pop`（如排隊模擬、BFS）。",
+              "visualizer": "queueCardsViz",
+              "code_example": "struct Student {\n    string name;\n    int score;\n};\n// 自訂比較：分數高在前，同分按名字字典序\nbool cmp(const Student& a, const Student& b) {\n    if (a.score != b.score) return a.score > b.score;\n    return a.name < b.name;\n}\n// sort(v.begin(), v.end(), cmp);",
+              "key_points": [
+                "`struct` 結尾的大括號後面**必須加分號 `;`**！",
+                "自訂 `cmp(a, b)` 在 `a` 與 `b` 相等時**一定要回傳 `false`**（嚴格弱序 Strict Weak Ordering，絕不可寫 `>=` 或 `<=`！）。",
+                "`stack` 看頂端用 `.top()`；`queue` 看隊首用 `.front()`，呼叫前都要先確認 `!empty()`。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "撰寫 `sort` 的自訂比較函式 `bool cmp(const Student& a, const Student& b)`，想依 `score` 由大到小排序，正確寫法是？",
+              "options": [
+                "return a.score >= b.score;",
+                "return a.score > b.score;",
+                "return a.score < b.score;",
+                "return a.score == b.score;"
+              ],
+              "answer": 1,
+              "explanation": "C++ sort 要求嚴格弱序（相等時必須回傳 false），寫 >= 可能導致程式崩潰，必須寫嚴格大於 >！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊 `struct` 定義並用 `sort` 依分數高到低排序：",
+              "template": "{{0}} Student {\n    string name;\n    int score;\n};\nsort(v.begin(), v.end(), [](const Student& a, const Student& b) {\n    return a.score {{1}} b.score;\n});",
+              "blanks": [
+                "struct",
+                ">"
+              ],
+              "choices": [
+                "struct",
+                "vector",
+                ">",
+                ">="
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：struct 學生成績排名",
+              "prompt": "讀入 `n` 位學生的「姓名 分數」，使用 `struct` 與自訂 `sort` 依**分數由高到低**（同分依姓名字典序由小到大）排序後，逐行輸出 `姓名 分數`。",
+              "starter_code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int score;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (auto& s : v) cin >> s.name >> s.score;\n    // TODO: 依分數降冪、同分依姓名升冪排序並輸出\n    return 0;\n}\n",
+              "reference_code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int score;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (auto& s : v) cin >> s.name >> s.score;\n    sort(v.begin(), v.end(), [](const Student& a, const Student& b) {\n        if (a.score != b.score) return a.score > b.score;\n        return a.name < b.name;\n    });\n    for (const auto& s : v) cout << s.name << \" \" << s.score << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "3\nBob 90\nAlice 90\nCarl 95\n",
+                  "output": "Carl 95\nAlice 90\nBob 90\n"
+                },
+                {
+                  "input": "2\nTom 70\nAmy 85\n",
+                  "output": "Amy 85\nTom 70\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "u9_l1",
           "type": "lesson",
-          "title": "9.1 set / map / stringstream 與大數取餘",
+          "title": "9.2 set / map / stringstream 與大數取餘",
           "subtitle": "一次打通 P08、P16、1312-B12 ~ B15 六道綜合題！",
           "xp": 75,
           "est_min": 8,
