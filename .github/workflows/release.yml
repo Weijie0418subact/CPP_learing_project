@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.5.0'
+        default: 'v1.5.1'
 
 permissions:
   contents: write
@@ -105,14 +105,11 @@ jobs:
             ## Amber Academy（琥珀書房・互動學院）${{ steps.meta.outputs.tag }}
 
             ### 本版更新重點
-            - **全新毛玻璃視覺重設計與流暢微互動動畫**：
-              - 側邊欄導覽、設定分頁與評測輸出分頁皆新增**彈性滑動指示膠囊**（按鈕切換流暢滑移），並加入全域按鈕點擊水波紋、按壓回彈、雙色呼吸光暈、頁面與彈窗進場動效及 XP / AC 回饋動畫。
-              - 全介面適度導入**毛玻璃（Glassmorphism）**層次，並提供模糊強度（關閉／適中／通透）與動效模式切換。
-            - **主題選擇器與主／副雙色調自訂**：
-              - 內建 6 套精選主題（琥珀書房深／淺、黑曜琉璃、松林靜謐、午夜星海、和紙晨霧），並可透過預設色票或自訂取色盤即時調整**主色調（Primary）**與**副色調（Secondary）**。
-            - **統一「⚙️ 設定」中心與精簡品牌名**：
-              - 將外觀主題、AI 助教（BYOK Google Gemini，含 `gemini-helium` Helium Low）與雲端同步／更新／離線備份整合進單一分頁式設定視窗。
-              - 應用名稱精簡為 **Amber Academy**，點擊左側欄 Logo 圖示即可一鍵回到主頁（學習路徑），並支援左側邊欄收合為純圖示模式。
+            - **Liquid Glass 液態玻璃美學升級（參考 `glassapp.dev/liquid-glass`）**：
+              - 導入 **Regular（柔霧液態玻璃）** 與 **Clear（澄澈折射玻璃）** 雙材質切換、5 層漸進式模糊頂部列（Progressive Blur）、非對稱鏡面邊緣高光（Specular Rim Bevel）、游標動態反光、膠囊按鈕與跳動抬升式透鏡導覽膠囊（Lifted Lens Pill），以及液態玻璃開關控制項。
+            - **淺色模式預設維持深色程式碼編輯器**：
+              - 切換為淺色主題（琥珀書房・淺／和紙晨霧）時，程式碼編輯器、範例程式碼與測資區塊預設仍維持護眼深色語法配色，並可於「⚙️ 設定 → 🎨 外觀與主題」隨時切換為隨主題同步。
+            - **完整保留 `v1.5.0` 新功能**：6 套主題、主／副雙色調自訂、統一設定中心、精簡 `Amber Academy` 品牌名、點擊左側欄 Logo 回到主頁與左側邊欄純圖示收合。
 
             ### 下載與更新方式
             - **Windows x64**：已安裝 `v1.4.0` 以上版本可直接在左下角「⚙️ 設定 → 同步與更新」一鍵下載更新並重啟；或手動下載 `CPPLearningAcademy-Windows-x64.zip` 解壓後執行 `CPPLearningAcademy.exe`（既有紀錄與程式碼會自動保留）。

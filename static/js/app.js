@@ -21,8 +21,9 @@
     preset: "amber-dark",
     primary: "#d98a42",
     secondary: "#e8b86d",
-    glass: "medium",
-    motion: "on"
+    glass: "regular",
+    motion: "on",
+    darkEditorInLight: true
   };
   let activeSettingsTab = "appearance";
   const GH_TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&description=Amber-CPP-Academy-Cloud-Sync";
@@ -167,12 +168,17 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
           const validPreset = THEME_PRESETS.find((p) => p.id === parsed.preset) || THEME_PRESETS[0];
+          let glassMode = parsed.glass;
+          if (glassMode === "medium") glassMode = "regular";
+          if (glassMode === "high") glassMode = "clear";
+          if (!["off", "regular", "clear"].includes(glassMode)) glassMode = "regular";
           appearance = {
             preset: validPreset.id,
             primary: /^#[0-9a-fA-F]{6}$/.test(parsed.primary || "") ? parsed.primary : validPreset.primary,
             secondary: /^#[0-9a-fA-F]{6}$/.test(parsed.secondary || "") ? parsed.secondary : validPreset.secondary,
-            glass: ["off", "medium", "high"].includes(parsed.glass) ? parsed.glass : "medium",
-            motion: parsed.motion === "reduced" ? "reduced" : "on"
+            glass: glassMode,
+            motion: parsed.motion === "reduced" ? "reduced" : "on",
+            darkEditorInLight: parsed.darkEditorInLight !== false
           };
           return true;
         }
@@ -187,13 +193,15 @@
     const root = document.documentElement;
     root.setAttribute("data-theme", presetObj.mode);
     root.setAttribute("data-preset", presetObj.id);
+    root.setAttribute("data-glass", appearance.glass || "regular");
     root.setAttribute("data-motion", appearance.motion === "reduced" ? "reduced" : "on");
+    root.setAttribute("data-editor-theme", (isLight && !appearance.darkEditorInLight) ? "light" : "dark");
 
     const pRgb = hexToRgb(appearance.primary);
     const sRgb = hexToRgb(appearance.secondary);
     const pHover = shiftHex(appearance.primary, isLight ? -18 : 20);
     const codeFg = isLight ? shiftHex(appearance.primary, -16) : shiftHex(appearance.primary, 24);
-    const blurPx = appearance.glass === "off" ? "0px" : (appearance.glass === "high" ? "22px" : "14px");
+    const blurPx = appearance.glass === "off" ? "0px" : (appearance.glass === "clear" ? "4px" : "18px");
 
     root.style.setProperty("--primary", appearance.primary);
     root.style.setProperty("--primary-hover", pHover);
@@ -240,6 +248,13 @@
     applyAppearance(true);
   }
 
+  function pulseLensGlide(indEl) {
+    if (!indEl || appearance.motion === "reduced") return;
+    indEl.classList.add("gliding");
+    clearTimeout(indEl._glideTimer);
+    indEl._glideTimer = setTimeout(() => indEl.classList.remove("gliding"), 260);
+  }
+
   function moveNavIndicator(instant = false) {
     const list = document.getElementById("navList");
     const ind = document.getElementById("navIndicator");
@@ -250,6 +265,7 @@
       return;
     }
     if (instant) ind.style.transition = "none";
+    else pulseLensGlide(ind);
     ind.style.transform = `translateY(${activeBtn.offsetTop}px)`;
     ind.style.height = `${activeBtn.offsetHeight}px`;
     ind.classList.add("ready");
@@ -262,6 +278,7 @@
   function moveSegIndicator(tabsEl, indEl, activeBtn, instant = false) {
     if (!tabsEl || !indEl || !activeBtn) return;
     if (instant) indEl.style.transition = "none";
+    else pulseLensGlide(indEl);
     indEl.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
     indEl.style.width = `${activeBtn.offsetWidth}px`;
     indEl.classList.add("ready");
@@ -290,6 +307,26 @@
       target.appendChild(ripple);
       ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
       setTimeout(() => { if (ripple.parentNode) ripple.remove(); }, 600);
+    }, { passive: true });
+
+    // Liquid Glass dynamic specular cursor sheen (lightweight RAF-throttled)
+    const sheenSelector = ".hero-banner, .unit-header, .node-card, .theme-card";
+    let sheenRaf = 0;
+    let lastEvt = null;
+    document.addEventListener("pointermove", (e) => {
+      if (appearance.motion === "reduced" || appearance.glass === "off") return;
+      lastEvt = e;
+      if (sheenRaf) return;
+      sheenRaf = requestAnimationFrame(() => {
+        sheenRaf = 0;
+        const ev = lastEvt;
+        if (!ev || !ev.target || !ev.target.closest) return;
+        const card = ev.target.closest(sheenSelector);
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--lg-x", `${Math.round(ev.clientX - r.left)}px`);
+        card.style.setProperty("--lg-y", `${Math.round(ev.clientY - r.top)}px`);
+      });
     }, { passive: true });
   }
 
@@ -959,27 +996,35 @@
         </div>
 
         <div class="spec-box">
-          <h4>🫧 毛玻璃質感與流暢動畫</h4>
+          <h4>🫧 Liquid Glass 液態玻璃、程式碼編輯器與動效</h4>
           <div class="pref-row">
             <div>
-              <div style="font-weight:700;font-size:13px">毛玻璃模糊強度</div>
-              <div class="tiny" style="color:var(--fg-dim)">調整側邊欄、頂部列、卡片與彈窗的半透明霧化層次</div>
+              <div style="font-weight:700;font-size:13px">液態玻璃材質（Liquid Glass Material）</div>
+              <div class="tiny" style="color:var(--fg-dim)">柔霧 Regular 兼具閱讀對比與鏡面高光；澄澈 Clear 呈現低霧度水晶折射質感</div>
             </div>
             <div class="pill-choice-group">
               <button class="pill-choice ${appearance.glass === "off" ? "active" : ""}" data-glass-opt="off">關閉</button>
-              <button class="pill-choice ${appearance.glass === "medium" ? "active" : ""}" data-glass-opt="medium">適中</button>
-              <button class="pill-choice ${appearance.glass === "high" ? "active" : ""}" data-glass-opt="high">通透</button>
+              <button class="pill-choice ${appearance.glass === "regular" ? "active" : ""}" data-glass-opt="regular">柔霧 Regular</button>
+              <button class="pill-choice ${appearance.glass === "clear" ? "active" : ""}" data-glass-opt="clear">澄澈 Clear</button>
             </div>
           </div>
           <div class="pref-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px">
             <div>
-              <div style="font-weight:700;font-size:13px">微互動動畫與波紋回饋</div>
-              <div class="tiny" style="color:var(--fg-dim)">包含按鈕水波紋、滑動導覽膠囊、卡片彈性進場與 XP 跳動</div>
+              <div style="font-weight:700;font-size:13px">淺色模式維持深色程式碼編輯器</div>
+              <div class="tiny" style="color:var(--fg-dim)">開啟後（預設），切換至淺色主題時寫程式區與程式碼區塊仍維持護眼深色語法配色</div>
             </div>
-            <div class="pill-choice-group">
-              <button class="pill-choice ${appearance.motion === "on" ? "active" : ""}" data-motion-opt="on">完整動效</button>
-              <button class="pill-choice ${appearance.motion === "reduced" ? "active" : ""}" data-motion-opt="reduced">精簡動效</button>
+            <button type="button" role="switch" id="darkEditorSwitch" class="lg-switch" aria-checked="${appearance.darkEditorInLight ? "true" : "false"}" title="切換淺色模式下是否維持深色程式碼編輯器">
+              <span class="lg-switch-thumb"></span>
+            </button>
+          </div>
+          <div class="pref-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px">
+            <div>
+              <div style="font-weight:700;font-size:13px">微互動動畫、透鏡滑動與動態反光</div>
+              <div class="tiny" style="color:var(--fg-dim)">包含按鈕水波紋、透鏡膠囊跳動、游標玻璃高光、卡片進場與 XP 跳動</div>
             </div>
+            <button type="button" role="switch" id="motionSwitch" class="lg-switch" aria-checked="${appearance.motion !== "reduced" ? "true" : "false"}" title="切換完整動效或精簡動效">
+              <span class="lg-switch-thumb"></span>
+            </button>
           </div>
         </div>
       </div>`;
@@ -1052,13 +1097,22 @@
         host.querySelectorAll("[data-glass-opt]").forEach((x) => x.classList.toggle("active", x === btn));
       };
     });
-    host.querySelectorAll("[data-motion-opt]").forEach((btn) => {
-      btn.onclick = () => {
-        appearance.motion = btn.dataset.motionOpt;
+    const darkEdSw = host.querySelector("#darkEditorSwitch");
+    if (darkEdSw) {
+      darkEdSw.onclick = () => {
+        appearance.darkEditorInLight = !appearance.darkEditorInLight;
+        darkEdSw.setAttribute("aria-checked", appearance.darkEditorInLight ? "true" : "false");
         applyAppearance(true);
-        host.querySelectorAll("[data-motion-opt]").forEach((x) => x.classList.toggle("active", x === btn));
       };
-    });
+    }
+    const motionSw = host.querySelector("#motionSwitch");
+    if (motionSw) {
+      motionSw.onclick = () => {
+        appearance.motion = appearance.motion === "reduced" ? "on" : "reduced";
+        motionSw.setAttribute("aria-checked", appearance.motion !== "reduced" ? "true" : "false");
+        applyAppearance(true);
+      };
+    }
   }
 
   async function renderSyncTab(host) {

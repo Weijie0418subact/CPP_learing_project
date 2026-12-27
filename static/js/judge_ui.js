@@ -122,11 +122,16 @@ window.JudgeUI = (() => {
       filterUnit = e.target.value;
       renderProblemList();
     });
-    function moveConsoleTabIndicator() {
+    function moveConsoleTabIndicator(animate = false) {
       const tabsEl = rootEl && rootEl.querySelector("#jConsoleTabs");
       const indEl = rootEl && rootEl.querySelector("#jConsoleTabIndicator");
       const activeBtn = tabsEl && tabsEl.querySelector(".console-tab.active");
       if (!tabsEl || !indEl || !activeBtn) return;
+      if (animate) {
+        indEl.classList.add("gliding");
+        clearTimeout(indEl._glideTimer);
+        indEl._glideTimer = setTimeout(() => indEl.classList.remove("gliding"), 260);
+      }
       indEl.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
       indEl.style.width = `${activeBtn.offsetWidth}px`;
       indEl.classList.add("ready");
@@ -136,12 +141,12 @@ window.JudgeUI = (() => {
       b.onclick = () => {
         consoleTab = b.dataset.ct;
         rootEl.querySelectorAll(".console-tab").forEach((x) => x.classList.toggle("active", x === b));
-        moveConsoleTabIndicator();
+        moveConsoleTabIndicator(true);
         renderConsole();
       };
     });
-    requestAnimationFrame(moveConsoleTabIndicator);
-    window.addEventListener("resize", moveConsoleTabIndicator);
+    requestAnimationFrame(() => moveConsoleTabIndicator(false));
+    window.addEventListener("resize", () => moveConsoleTabIndicator(false));
     rootEl.querySelector("#jResetCodeBtn").onclick = () => {
       if (!currentDetail) return;
       showingRef = false;
