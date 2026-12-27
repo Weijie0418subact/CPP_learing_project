@@ -2,8 +2,8 @@
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
   "version": "1.3.0",
   "total_units": 22,
-  "total_lessons": 40,
-  "total_mini_labs": 40,
+  "total_lessons": 41,
+  "total_mini_labs": 41,
   "total_problems": 103,
   "units": [
     {
@@ -416,6 +416,86 @@
                 {
                   "input": "255\n",
                   "output": "11111111\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u2_l3",
+          "type": "lesson",
+          "title": "2.3 位元運算入門：左移 <<、右移 >>、& 與 |",
+          "subtitle": "從十進位類比看懂 val = (val << 1) | 1（Decode The Tape 核心技巧）",
+          "xp": 50,
+          "est_min": 6,
+          "visualizer": "bitsetViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "用十進位類比一次看懂 << 與 |",
+              "body": "在十進位中，把一個數字字串讀成整數，我們會寫 **`val = val * 10 + d`**；換成**二進位**，就是 **`val = val * 2 + bit`**！\nC++ 提供更貼近硬體的**位元運算子（Bitwise Operators）**：\n- **`val << 1`（左移 1 位）**：把二進位整串往左推 1 格、右邊補 `0`，**等價於 `val * 2`**。\n- **`val >> 1`（右移 1 位）**：把二進位整串往右推 1 格、捨去最右邊那位，**等價於 `val / 2`**（非負數）。\n- **`a | b`（位元 OR）**：只要對應位元有一邊是 `1`，結果就是 `1`。所以 **`(val << 1) | 1`** 就是左移後把最右邊那格設成 `1`，**等價於 `val * 2 + 1`**！\n- **`a & b`（位元 AND）**：兩邊都是 `1` 才是 `1`。常用 **`x & 1`** 快速判斷奇偶（奇數為 `1`、偶數為 `0`）。",
+              "visualizer": "bitsetViz",
+              "code_example": "// 把二進位字串 \"1011\" 轉成十進位整數 11\nstring s = \"1011\";\nint val = 0;\nfor (char c : s) {\n    if (c == '1') val = (val << 1) | 1; // 等價 val = val * 2 + 1\n    else          val = val << 1;       // 等價 val = val * 2\n}\ncout << val << \"\\n\"; // 11",
+              "key_points": [
+                "`cout << x` 是輸出運算子；`val << 1` 是位元左移運算子——靠前後型別與情境就能區分！",
+                "優先權陷阱：位元運算子的優先權比 `+`、`-`、`==` 都低，混用時請養成加括號的好習慣（例如 `(val << 1) | 1`、`(x & 1) == 1`）。",
+                "`Decode The Tape`（UVa 10878）正是用 `'o'` → `(val << 1) | 1`、`' '` → `val << 1` 解碼 ASCII 字元。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "若 `int val = 5;`（二進位 `101`），執行 `val = (val << 1) | 1;` 後 `val` 會變成多少？",
+              "options": [
+                "10",
+                "11",
+                "6",
+                "12"
+              ],
+              "answer": 1,
+              "explanation": "5 << 1 左移 1 位變成 10（二進位 1010），再與 1 做位元 OR 變成 11（二進位 1011），完全等價於 5 * 2 + 1 = 11！"
+            },
+            {
+              "type": "trace",
+              "prompt": "追蹤以下程式，最後 `cout << val;` 會印出什麼？",
+              "code": "int val = 0;\nstring bits = \"1101\";\nfor (char c : bits) {\n    if (c == '1') val = (val << 1) | 1;\n    else val = val << 1;\n}\ncout << val << \"\\n\";",
+              "options": [
+                "11",
+                "13",
+                "14",
+                "15"
+              ],
+              "answer": 1,
+              "explanation": "依序：0 → 1 → 3 → 6 → 13（二進位 1101 = 8 + 4 + 0 + 1 = 13）。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊將二進位字串轉為整數的位元運算寫法：",
+              "template": "if (c == '1') val = (val {{0}} 1) {{1}} 1;\nelse val = val << 1;",
+              "blanks": [
+                "<<",
+                "|"
+              ],
+              "choices": [
+                "<<",
+                ">>",
+                "|",
+                "&"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：二進位字串轉十進位",
+              "prompt": "讀入一個只含 `'0'` 與 `'1'` 的二進位字串 `s`（長度 ≤ 30），使用位元運算 `<<` 與 `|` 將其轉成十進位整數並輸出。",
+              "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    int val = 0;\n    // TODO: 走訪 s，遇到 '1' 做 (val << 1) | 1，遇到 '0' 做 val << 1\n    cout << val << \"\\n\";\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    int val = 0;\n    for (char c : s) {\n        if (c == '1') val = (val << 1) | 1;\n        else if (c == '0') val = val << 1;\n    }\n    cout << val << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "1011\n",
+                  "output": "11\n"
+                },
+                {
+                  "input": "01000001\n",
+                  "output": "65\n"
                 }
               ]
             }
