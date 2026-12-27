@@ -1475,9 +1475,9 @@
     {
       "id": "unit9",
       "index": 9,
-      "title": "STL 進階容器與綜合模擬（畢業篇）",
+      "title": "STL 進階容器與綜合模擬",
       "subtitle": "set 自動排序去重、map 鍵值映射、stringstream 拆行與大數取餘",
-      "badge": "UNIT 9・畢業綜合挑戰",
+      "badge": "UNIT 9・綜合挑戰",
       "problem_ids": [
         "P08",
         "P16",
