@@ -1,6 +1,6 @@
 {
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "total_units": 22,
   "total_lessons": 42,
   "total_mini_labs": 42,
@@ -152,7 +152,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit1",
@@ -295,7 +296,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit2",
@@ -501,7 +503,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit3",
@@ -631,7 +634,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit4",
@@ -760,7 +764,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit5",
@@ -1040,7 +1045,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit6",
@@ -1251,7 +1257,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit7",
@@ -1370,7 +1377,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit8",
@@ -1561,7 +1569,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit9",
@@ -1632,7 +1641,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit10",
@@ -1712,7 +1722,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "unit11",
@@ -1791,14 +1802,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpp"
     },
     {
       "id": "cpe_unit1",
-      "index": 12,
-      "title": "【CPE】基礎理論與 C++ 競賽起手式",
+      "index": 0,
+      "title": "基礎理論與 C++ 競賽起手式",
       "subtitle": "高速 I/O、複雜度直覺、<iomanip> 格式化、ASCII、負數安全取模與二維方向陣列",
-      "badge": "CPE・CH 1・入門基石",
+      "badge": "CPE UNIT 0・入門基礎",
       "problem_ids": [
         "CPE26D1",
         "CPE26D2",
@@ -2050,14 +2062,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit2",
-      "index": 13,
-      "title": "【CPE】字串處理、遞迴記憶化與 STL 函式庫",
+      "index": 1,
+      "title": "字串處理、遞迴記憶化與 STL 函式庫",
       "subtitle": "getline 防空行、計數排序、巢狀遞迴 memo[] 與 std::queue 佇列模擬",
-      "badge": "CPE・CH 1・STL 入門",
+      "badge": "CPE UNIT 1・字串遞迴與 STL",
       "problem_ids": [
         "CPE26F2",
         "CPE26F1",
@@ -2288,14 +2301,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit3",
-      "index": 14,
-      "title": "【CPE】窮舉假設檢定與 struct 封裝",
+      "index": 2,
+      "title": "窮舉假設檢定與 struct 封裝",
       "subtitle": "用程式的暴力驗證取代容易漏判的人腦分類討論",
-      "badge": "CPE・CH 2・思維轉折",
+      "badge": "CPE UNIT 2・窮舉與模擬",
       "problem_ids": [
         "CPE26D4",
         "CPE26H3"
@@ -2371,14 +2385,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit4",
-      "index": 15,
-      "title": "【CPE】貪婪演算法與二分搜尋",
+      "index": 3,
+      "title": "貪婪演算法與二分搜尋",
       "subtitle": "Best-Fit + lower_bound (LIS / Dilworth) 與雙指標對稱字典序決策",
-      "badge": "CPE・CH 2・貪婪核心",
+      "badge": "CPE UNIT 3・貪婪與二分搜",
       "problem_ids": [
         "CPE26D5",
         "CPE26F4"
@@ -2526,14 +2541,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit5",
-      "index": 16,
-      "title": "【CPE】折半枚舉 Meet-in-the-Middle",
+      "index": 4,
+      "title": "折半枚舉 Meet-in-the-Middle",
       "subtitle": "巧妙移項把 O(N⁴) 降維打擊成 O(N² log N)",
-      "badge": "CPE・CH 2・降維搜尋",
+      "badge": "CPE UNIT 4・折半枚舉",
       "problem_ids": [
         "CPE26F5"
       ],
@@ -2609,14 +2625,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit6",
-      "index": 17,
-      "title": "【CPE】Dijkstra 圖論最短路徑",
+      "index": 5,
+      "title": "Dijkstra 圖論最短路徑",
       "subtitle": "map 字串編號、點權吸收進邊權、priority_queue 最小堆積與路徑回溯",
-      "badge": "CPE・CH 2・圖論演算法",
+      "badge": "CPE UNIT 5・圖論最短路徑",
       "problem_ids": [
         "CPE26F6"
       ],
@@ -2752,14 +2769,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit7",
-      "index": 18,
-      "title": "【CPE】四元樹分治法 Quadtrees",
+      "index": 6,
+      "title": "四元樹分治法 Quadtrees",
       "subtitle": "前序字串遞迴解析、關鍵傳參考 int& idx 與 32×32 畫布聯集",
-      "badge": "CPE・CH 2・分治技巧",
+      "badge": "CPE UNIT 6・四元樹分治",
       "problem_ids": [
         "CPE26D6"
       ],
@@ -2835,14 +2853,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit8",
-      "index": 19,
-      "title": "【CPE】0/1 背包動態規劃與組合排容原理",
+      "index": 7,
+      "title": "0/1 背包動態規劃與組合排容原理",
       "subtitle": "鄰項交換證明 + 狀態對調 DP（疊烏龜），以及帕斯卡表 + 廣義錯排排容壓軸",
-      "badge": "CPE・CH 3・王者壓軸",
+      "badge": "CPE UNIT 7・背包 DP 與排容",
       "problem_ids": [
         "CPE26F7",
         "CPE26D7",
@@ -2989,14 +3008,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit9",
-      "index": 20,
-      "title": "【CPE】回溯法與運算式搜尋（Backtracking & DFS）",
+      "index": 8,
+      "title": "回溯法與運算式搜尋（Backtracking & DFS）",
       "subtitle": "掌握狀態選取與還原的黃金模板，暴力窮舉排列與運算子組合",
-      "badge": "CPE・CH 9・回溯搜尋",
+      "badge": "CPE UNIT 8・回溯搜尋",
       "problem_ids": [
         "CPE26H4"
       ],
@@ -3068,14 +3088,15 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     },
     {
       "id": "cpe_unit10",
-      "index": 21,
-      "title": "【CPE】進階數論與數位動態規劃（擴展 GCD & Digit DP）",
+      "index": 9,
+      "title": "進階數論與數位動態規劃（擴展 GCD & Digit DP）",
       "subtitle": "從貝祖等式一路解鎖 2×10⁹ 大區間子字串計數的 KMP 數位 DP",
-      "badge": "CPE・CH 10・數論與數位 DP",
+      "badge": "CPE UNIT 9・數論與數位 DP",
       "problem_ids": [
         "CPE26H6",
         "CPE26H7"
@@ -3215,7 +3236,8 @@
             }
           ]
         }
-      ]
+      ],
+      "track": "cpe"
     }
   ]
 }

@@ -20,7 +20,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote
 
-APP_VERSION = "1.3.1"
+APP_VERSION = "1.4.0"
 APP_DATA_NAME = "CPPLearningAcademy"
 GIST_FILE_NAME = "amber-cpp-learning-progress.json"
 GIST_DESCRIPTION = "Amber C++ Academy — Cloud Progress Backup (Private)"
@@ -1126,6 +1126,18 @@ class Handler(BaseHTTPRequestHandler):
                 data = content_check_update(bool(payload.get("force", False)))
             elif action == "content_reset_cache":
                 data = content_reset_cache()
+            elif action == "app_check_update":
+                data = {
+                    "supported": False,
+                    "platform": "macos",
+                    "currentVersion": APP_VERSION,
+                    "latestVersion": "",
+                    "hasUpdate": False,
+                    "releaseUrl": f"https://github.com/{REMOTE_REPO}/releases/latest",
+                    "message": "macOS 請至 GitHub Releases 下載新版 .app（題庫與介面支援自動熱更新）",
+                }
+            elif action == "app_install_update":
+                raise ValueError("一鍵覆蓋重啟目前僅支援 Windows 版，macOS 請使用 GitHub Releases 下載新版 .app。")
             elif action == "open_url":
                 url = str(payload.get("url", ""))
                 if url.startswith(("https://", "http://")):

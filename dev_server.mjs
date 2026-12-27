@@ -90,6 +90,7 @@ http.createServer((req, res) => {
         else if (action === "load_progress") data = fs.existsSync(progressFile) ? JSON.parse(fs.readFileSync(progressFile, "utf8")) : null;
         else if (action === "save_progress") { fs.writeFileSync(progressFile, JSON.stringify(p.progress || {}), "utf8"); data = { saved: true }; }
         else if (action === "set_theme") data = { theme: p.theme };
+        else if (action === "app_check_update") data = { supported: false, platform: "dev", currentVersion: "1.4.0", latestVersion: "", hasUpdate: false, releaseUrl: "" };
         res.end(JSON.stringify({ ok: true, data }));
       } catch (err) { res.statusCode = 500; res.end(JSON.stringify({ ok: false, error: err.message })); }
     });

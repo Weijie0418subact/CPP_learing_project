@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.3.1'
+        default: 'v1.4.0'
 
 permissions:
   contents: write
@@ -113,9 +113,9 @@ jobs:
               <key>CFBundleIdentifier</key>
               <string>com.weijie.cpplearningacademy</string>
               <key>CFBundleVersion</key>
-              <string>1.3.1</string>
+              <string>1.4.0</string>
               <key>CFBundleShortVersionString</key>
-              <string>1.3.1</string>
+              <string>1.4.0</string>
               <key>CFBundlePackageType</key>
               <string>APPL</string>
               <key>CFBundleExecutable</key>
@@ -258,11 +258,13 @@ jobs:
           body: |
             ## Amber C++ Learning Academy（琥珀書房・C++ 循序漸進 72 題互動學院）${{ steps.meta.outputs.tag }}
 
-            ### v1.3.1 介面精簡、指標課程重寫與 BYOK AI 助教
-            - **新增 BYOK Google Gemini AI 助教**：支援側邊抽屜多輪對話、SSE 串流、自動同步題目／測資／帶行號程式碼與評測結果；`gemini-4-hydrogen` 強制低思考模式（`thinkingLevel: LOW`）與 429 自動降級（`gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`）。API Key 僅存本機獨立 `localStorage`，絕不同步或匯出。
-            - **編譯錯誤（CE）紅色高亮行號 + 一鍵詢問 AI**：支援 `g++`、`clang++`、`MSVC cl.exe` 錯誤行號解析。
-            - **指標單元全面重寫（Unit 5 & Unit 8）**：由簡而深、零基礎友善，新增 `ptrBasicsViz`（信箱門牌）與 `ptrArithViz`（指標算術）。
-            - **精簡視窗標題與介面文字**：Windows / macOS 視窗標題統一只留 **`Amber C++ & CPE Academy`**，移除硬編碼題數與單元數避免熱更新後顯示過時。
+            ### v1.4.0 CPE 獨立專區、Windows 一鍵重啟熱更新與 AI 側欄優化
+            - **左側主選單獨立「🏆 CPE 專區」**：C++ 基礎（Unit 0~11）與 CPE 演算法專區分離，CPE 單元從 **Unit 0（入門基礎）** 重新編號至 Unit 9，並保留既有全部進度與 AC 紀錄。
+            - **新增 Windows 一鍵更新並重啟**：內建 GitHub Releases 版本檢測與背景下載器，發現新版時可於「☁️ 雲端同步／備份」一鍵下載、自動備份防失敗回滾、覆蓋並重啟（完全保留 `progress.json`、雲端 Token 與 Gemini API Key）。
+            - **AI 助教體驗全面升級**：
+              - 改為**停靠式右側分欄**（不再遮擋頂部欄或題目敘述，與原本三欄並存成第四欄），並支援**左右拖曳分隔線調整寬度**（自動記憶寬度）。
+              - 設定中新增**自訂系統提示詞（System Prompt）**與「一鍵還原預設提示詞」。
+            - 完整保留 `data/` + `static/` 熱更新、BYOK Gemini AI 助教、CE 紅色高亮行號與 Unit 2.3 / 6.3 新課程。
 
             ### 雙平台下載
             - **Windows x64**：下載 `CPPLearningAcademy-Windows-x64.zip` 完整解壓縮（包含 `CPPLearningAcademy.exe`、`static/`、`data/`），雙擊 `CPPLearningAcademy.exe` 即可（本機舊紀錄與程式碼會自動保留！）。

@@ -34,10 +34,13 @@
   let problemsMap = new Map();
   let health = null;
   let currentView = "path";
+  let lastTrackView = "path";
   let activeLabKey = "cppTypesViz";
+  let appUpdateState = null;
 
   const VIEW_META = {
-    path: ["循序學習路徑", "從 C++ 基礎循序進階至 CPE 演算法實戰"],
+    path: ["循序學習路徑", "從 C++ 基礎語法、指標與 STL 出發，循序累積實戰力"],
+    cpe: ["CPE 專區", "獨立 CPE / UVa 演算法學習路徑，從 Unit 0 入門基礎開始挑戰"],
     lesson: ["互動微課程", "概念視覺化 → 快問快答 → 語法填空 → 即時 C++ 微實作"],
     judge: ["實戰評測工作區", "支援搜尋、單元與 CPE 系列篩選、雙編譯器（g++ / MSVC）與 AC / PE / WA / CE / RE / TLE 診斷"],
     lab: ["C++ & 演算法互動實驗室", "涵蓋 C++ 基礎、指標記憶體到 CPE 圖論／DP／數論的動態視覺化教具"],
@@ -112,7 +115,8 @@
     document.getElementById("topbarTitle").textContent = t;
     document.getElementById("topbarSub").textContent = s;
 
-    if (view === "path") renderPath();
+    if (view === "path") { lastTrackView = "path"; renderPath(); }
+    if (view === "cpe") { lastTrackView = "cpe"; renderCpe(); }
     if (view === "judge") mountJudge();
     if (view === "lab") renderLab();
     if (view === "cheatsheet") renderCheatSheet();
@@ -129,40 +133,47 @@
     }
   }
 
-  function renderPath() {
-    const host = document.getElementById("view-path");
-    if (!curriculum) return;
+  function isCpeUnit(unit) {
+    return unit && (unit.track === "cpe" || String(unit.id || "").startsWith("cpe_"));
+  }
+
+  function renderTrackPath(hostId, units, { heroTitle, heroSub, returnView }) {
+    const host = document.getElementById(hostId);
+    if (!host || !curriculum) return;
     const doneSet = new Set(progress.completedNodes);
     const solvedSet = new Set(progress.solvedProblems);
 
-    const totalLessons = curriculum.units.reduce((acc, u) => acc + u.nodes.length, 0);
-    const doneLessons = curriculum.units.reduce((acc, u) => acc + u.nodes.filter((n) => doneSet.has(n.id)).length, 0);
+    const trackPids = new Set();
+    units.forEach((u) => (u.problem_ids || []).forEach((id) => trackPids.add(id)));
+    const doneLessons = units.reduce((acc, u) => acc + u.nodes.filter((n) => doneSet.has(n.id)).length, 0);
+    const solvedTrack = [...trackPids].filter((id) => solvedSet.has(id)).length;
 
     host.innerHTML = `
       <div class="path-container">
         <div class="hero-banner">
           <div>
-            <h2>歡迎來到琥珀書房・C++ &amp; CPE 互動學院</h2>
-            <p>整合 C++ 循序實戰與 CPE/UVa 經典演算法，一套軟體打通基礎語法到進階競賽！</p>
+            <h2>${heroTitle}</h2>
+            <p>${heroSub}</p>
           </div>
           <div class="hero-stats">
-            <div class="hero-stat"><strong>${doneLessons}/${totalLessons}</strong><span>互動課程</span></div>
-            <div class="hero-stat"><strong>${solvedSet.size}/${problems.length || 72}</strong><span>題庫 AC</span></div>
+            <div class="hero-stat"><strong>${doneLessons}</strong><span>已完成課程</span></div>
+            <div class="hero-stat"><strong>${solvedTrack}</strong><span>本區 AC</span></div>
             <div class="hero-stat"><strong>${progress.xp}</strong><span>總 XP</span></div>
           </div>
         </div>
-        <div id="pathUnits"></div>
+        <div class="track-units"></div>
       </div>`;
 
-    const unitsHost = host.querySelector("#pathUnits");
+    const unitsHost = host.querySelector(".track-units");
     let prevUnitLessonsDone = true;
 
-    curriculum.units.forEach((unit) => {
+    units.forEach((unit, ui) => {
       const unitLessonsDone = unit.nodes.every((n) => doneSet.has(n.id));
       const unitUnlocked = progress.freeExplore || prevUnitLessonsDone;
       const pIds = unit.problem_ids || [];
       const pDone = pIds.filter((id) => solvedSet.has(id)).length;
       const lDone = unit.nodes.filter((n) => doneSet.has(n.id)).length;
+      const displayIdx = typeof unit.index === "number" ? unit.index : ui;
 
       const block = document.createElement("div");
       block.className = "unit-block";
@@ -170,7 +181,7 @@
         <div class="unit-header">
           <div>
             <span class="unit-badge">${unit.badge}</span>
-            <h3 class="unit-title">Unit ${unit.index}｜${unit.title}</h3>
+            <h3 class="unit-title">Unit ${displayIdx}｜${unit.title}</h3>
             <p class="unit-sub">${unit.subtitle}</p>
           </div>
           <div class="unit-progress">課程 ${lDone}/${unit.nodes.length} · 題目 ${pDone}/${pIds.length}</div>
@@ -206,7 +217,7 @@
           if (!unlocked) { toast("請先完成上一課，或左下角切換「自由探索模式」"); return; }
           switchView("lesson");
           window.Exercises.startLesson(document.getElementById("view-lesson"), node, {
-            onExit: () => switchView("path"),
+            onExit: () => switchView(returnView),
             onXp: (x) => addXp(x),
             onMistake: (m) => {
               progress.mistakes.unshift({ ...m, time: new Date().toLocaleString() });
@@ -221,7 +232,7 @@
                 addXp(15, `複習「${dn.title}」`);
               }
               scheduleAutoCloudSync(1200);
-              switchView("path");
+              switchView(returnView);
             }
           });
         };
@@ -253,6 +264,26 @@
 
       prevUnitLessonsDone = unitLessonsDone;
       unitsHost.appendChild(block);
+    });
+  }
+
+  function renderPath() {
+    if (!curriculum) return;
+    const cppUnits = curriculum.units.filter((u) => !isCpeUnit(u));
+    renderTrackPath("view-path", cppUnits, {
+      heroTitle: "歡迎來到琥珀書房・C++ 互動學院",
+      heroSub: "從基礎語法、指標與 STL 出發，循序練習並親手完成實戰題組！",
+      returnView: "path"
+    });
+  }
+
+  function renderCpe() {
+    if (!curriculum) return;
+    const cpeUnits = curriculum.units.filter((u) => isCpeUnit(u));
+    renderTrackPath("view-cpe", cpeUnits, {
+      heroTitle: "🏆 CPE 演算法專區",
+      heroSub: "從 Unit 0 入門基礎出發，循序攻略經典 CPE / UVa 演算法與解題思維！",
+      returnView: "cpe"
     });
   }
 
@@ -503,6 +534,7 @@
     applyTheme(progress.theme);
     updateHud();
     if (currentView === "path") renderPath();
+    if (currentView === "cpe") renderCpe();
     if (currentView === "mistakes") renderMistakes();
     window.JudgeUI.renderProblemList();
     window.JudgeUI.reloadCurrentEditor();
@@ -599,6 +631,7 @@
       await window.JudgeUI.updateProblems(problems);
     }
     if (currentView === "path") renderPath();
+    else if (currentView === "cpe") renderCpe();
     else if (currentView === "lab") renderLab();
     else if (currentView === "cheatsheet") renderCheatSheet();
     else if (currentView === "mistakes") renderMistakes();
@@ -682,6 +715,25 @@
         </div>
       </div>
       ${cloudHtml}
+      <div class="spec-box">
+        <h4>🚀 主程式版本更新（Windows 一鍵更新並重啟）</h4>
+        <div class="tiny" id="appUpdateInfo" style="line-height:1.7">
+          ${appUpdateState
+            ? (appUpdateState.hasUpdate
+                ? `目前版本：<code class="inline-code">v${esc(appUpdateState.currentVersion)}</code> → 發現新版：<strong style="color:var(--primary)">${esc(appUpdateState.latestVersion)}</strong>`
+                : `目前版本：<code class="inline-code">v${esc(appUpdateState.currentVersion)}</code>（已是最新正式版）`)
+            : `點擊下方按鈕檢查 GitHub Releases 是否有新版主程式。`}
+        </div>
+        <div class="toolbar-group mt-sm" style="flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" id="appCheckUpdateBtn">🔍 檢查新版主程式</button>
+          ${appUpdateState && appUpdateState.hasUpdate && appUpdateState.supported
+            ? `<button class="btn btn-primary btn-sm" id="appInstallUpdateBtn">⬇ 一鍵更新至 ${esc(appUpdateState.latestVersion)} 並重啟</button>`
+            : (appUpdateState && appUpdateState.hasUpdate && appUpdateState.releaseUrl
+                ? `<button class="btn btn-primary btn-sm" id="appOpenReleaseBtn">🔗 前往 GitHub 下載 ${esc(appUpdateState.latestVersion)} ↗</button>`
+                : "")}
+        </div>
+        <div class="tiny mt-xs" id="appUpdateMsg" style="color:var(--fg-dim)">Windows 版支援自動下載覆蓋並重啟（所有進度、程式碼與金鑰 100% 保留）。</div>
+      </div>
       <div class="spec-box">
         <h4>🔄 題庫與課程熱更新（啟動時自動檢查）</h4>
         <div class="tiny" style="line-height:1.7">
@@ -780,6 +832,47 @@
       };
     }
 
+    const setAppUpdMsg = (html) => {
+      const el = document.getElementById("appUpdateMsg");
+      if (el) el.innerHTML = html;
+    };
+    const appCheckBtn = document.getElementById("appCheckUpdateBtn");
+    if (appCheckBtn) {
+      appCheckBtn.onclick = async () => {
+        setAppUpdMsg("⏳ 正在查詢 GitHub Releases 最新版本…");
+        try {
+          appUpdateState = await window.Bridge.checkAppUpdate();
+          openBackupModal();
+          setTimeout(() => {
+            if (appUpdateState?.offline) setAppUpdMsg(`<span style="color:var(--error)">⚠️ ${esc(appUpdateState.message || "無法連線")}</span>`);
+            else if (appUpdateState?.hasUpdate) setAppUpdMsg(`<strong style="color:var(--primary)">🎉 發現新版本 ${esc(appUpdateState.latestVersion)}！</strong>`);
+            else setAppUpdMsg(`✔ 目前已是最新主程式版本（v${esc(appUpdateState?.currentVersion || "")}）。`);
+          }, 30);
+        } catch (err) {
+          setAppUpdMsg(`<span style="color:var(--error)">✖ 檢查失敗：${esc(err.message)}</span>`);
+        }
+      };
+    }
+    const appInstallBtn = document.getElementById("appInstallUpdateBtn");
+    if (appInstallBtn) {
+      appInstallBtn.onclick = async () => {
+        appInstallBtn.disabled = true;
+        setAppUpdMsg("⏳ 正在下載新版主程式並驗證檔案，完成後將自動關閉並重啟…");
+        try {
+          const r = await window.Bridge.installAppUpdate();
+          setAppUpdMsg(`✔ ${esc(r?.message || "正在套用更新並重新啟動…")}`);
+          toast("🚀 正在套用更新並自動重啟…");
+        } catch (err) {
+          appInstallBtn.disabled = false;
+          setAppUpdMsg(`<span style="color:var(--error)">✖ 更新失敗：${esc(err.message)}</span>`);
+        }
+      };
+    }
+    const appOpenRelBtn = document.getElementById("appOpenReleaseBtn");
+    if (appOpenRelBtn && appUpdateState?.releaseUrl) {
+      appOpenRelBtn.onclick = () => window.Bridge.openUrl(appUpdateState.releaseUrl);
+    }
+
     const setContentMsg = (html) => {
       const el = document.getElementById("contentUpdateMsg");
       if (el) el.innerHTML = html;
@@ -876,6 +969,7 @@
       progress.freeExplore = !progress.freeExplore;
       updateHud(); persist();
       if (currentView === "path") renderPath();
+      if (currentView === "cpe") renderCpe();
       toast(progress.freeExplore ? "已切換為自由探索模式" : "已切換為循序解鎖模式");
     };
     document.getElementById("quickHelpBtn").onclick = () => {
@@ -945,8 +1039,18 @@
       }
     }).catch(() => {});
 
-    // Non-blocking startup hot-update check for problems & curriculum
+    // Non-blocking startup hot-update check for problems, curriculum & static
     checkContentUpdateNow({ silent: true, force: false }).catch(() => {});
+
+    // Non-blocking startup check for newer app release (Windows one-click self-update)
+    window.Bridge.checkAppUpdate().then((st) => {
+      if (st && typeof st === "object") {
+        appUpdateState = st;
+        if (st.hasUpdate) {
+          toast(`🚀 發現新版主程式 ${st.latestVersion}，可至左下角「雲端同步／備份」一鍵更新並重啟！`);
+        }
+      }
+    }).catch(() => {});
   }
 
   document.addEventListener("DOMContentLoaded", init);

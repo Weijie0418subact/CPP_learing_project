@@ -398,6 +398,22 @@ code, pre, .mono {
   color: var(--primary);
 }
 
+/* Workspace Row (Views + Docked AI Pane) */
+.workspace-row {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.workspace-views {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 /* Views */
 .view {
   display: none;
@@ -1799,23 +1815,31 @@ html[data-theme="light"] .quad-canvas {
   color: var(--primary-fg);
 }
 
-/* ========= AI ASSISTANT SIDE DRAWER (Amber Study Dark & Light) ========= */
+/* ========= AI ASSISTANT DOCKED PANE (Amber Study Dark & Light) ========= */
+.ai-resizer {
+  width: 6px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+.ai-resizer:hover,
+.ai-resizer.dragging {
+  background: var(--primary-border);
+}
 .ai-drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 430px;
-  max-width: 94vw;
+  position: relative;
+  width: 390px;
+  min-width: 280px;
+  max-width: 720px;
+  flex-shrink: 0;
+  height: 100%;
   background: var(--card);
   color: var(--fg);
   border-left: 1px solid var(--card-border-strong);
-  box-shadow: var(--shadow);
-  z-index: 900;
   display: flex;
   flex-direction: column;
-  transform: translateX(0);
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  overflow: hidden;
 }
 .ai-drawer.hidden {
   display: none;

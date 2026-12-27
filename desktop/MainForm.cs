@@ -21,11 +21,12 @@ public sealed class MainForm : Form
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
-    private const string AppVersion = "1.3.1";
+    private const string AppVersion = "1.4.0";
     private readonly string _baseDir;
     private readonly JudgeEngine _engine;
     private readonly CloudSyncService _cloud;
     private readonly ContentUpdateService _contentUpdater;
+    private readonly AppUpdateService _appUpdater;
     private readonly WebView2 _webView;
     private readonly string _progressFile;
 
@@ -39,6 +40,7 @@ public sealed class MainForm : Form
         _progressFile = Path.Combine(dataRoot, "progress.json");
         _cloud = new CloudSyncService(dataRoot);
         _contentUpdater = new ContentUpdateService(baseDir, dataRoot, AppVersion, _engine);
+        _appUpdater = new AppUpdateService(baseDir, AppVersion);
 
         Text = "Amber C++ & CPE Academy";
         Width = 1400;
@@ -176,6 +178,14 @@ public sealed class MainForm : Form
         "content_check_update" => _contentUpdater.CheckAndApplyUpdate(
             payload.TryGetProperty("force", out var fr) && fr.ValueKind == JsonValueKind.True),
         "content_reset_cache" => _contentUpdater.ResetCache(),
+        "app_check_update" => _appUpdater.CheckForUpdate(),
+        "app_install_update" => _appUpdater.DownloadAndScheduleRestart(() =>
+        {
+            Task.Delay(350).ContinueWith(_ =>
+            {
+                try { BeginInvoke(() => Application.Exit()); } catch { }
+            });
+        }),
         "open_url" => OpenExternalUrl(payload.TryGetProperty("url", out var u) ? (u.GetString() ?? "") : ""),
         _ => throw new InvalidOperationException($"未知的動作: {action}")
     };

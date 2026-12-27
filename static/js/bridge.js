@@ -79,6 +79,8 @@ window.Bridge = (() => {
     getContentStatus: () => call("content_status"),
     checkContentUpdate: (force = false) => call("content_check_update", { force: Boolean(force) }),
     resetContentCache: () => call("content_reset_cache"),
+    checkAppUpdate: () => call("app_check_update"),
+    installAppUpdate: () => call("app_install_update"),
     openUrl: (url) => call("open_url", { url }).catch(() => { window.open(url, "_blank"); }),
     setTheme: (theme) => call("set_theme", { theme })
   };
@@ -89,6 +91,8 @@ window.AiAssistant = (() => {
   const LS_API_KEY = "amber_cpp_gemini_api_key";
   const LS_MODEL = "amber_cpp_gemini_model";
   const LS_CUSTOM_MODEL = "amber_cpp_gemini_custom_model";
+  const LS_SYSTEM_PROMPT = "amber_cpp_gemini_system_prompt";
+  const LS_DRAWER_WIDTH = "amber_cpp_ai_drawer_width";
   const DEFAULT_MODEL = "gemini-3.5-flash-lite";
   const AI_STUDIO_URL = "https://aistudio.google.com/apikey";
 
@@ -105,7 +109,7 @@ window.AiAssistant = (() => {
     }
   ];
 
-  const SYSTEM_INSTRUCTION = [
+  const DEFAULT_SYSTEM_INSTRUCTION = [
     "你是「Amber C++ & CPE Academy」的專屬 C++17 與 CPE 程式競賽 AI 助教，請一律使用繁體中文回答。",
     "你非常熟悉 g++、clang++ 與 MSVC cl.exe 的編譯錯誤訊息與行為差異。",
     "1. 面對 CE（編譯錯誤）：請先明確指出出錯的行號（參考使用者附帶的 1-based 行號），用白話解釋出錯原因與背後的 C++ 語法觀念，再給出具體修改方向。",
@@ -167,6 +171,24 @@ window.AiAssistant = (() => {
   }
   function getEffectiveModel() {
     return getCustomModel() || getPresetModel();
+  }
+  function getSystemInstruction() {
+    try {
+      const custom = (localStorage.getItem(LS_SYSTEM_PROMPT) || "").trim();
+      return custom || DEFAULT_SYSTEM_INSTRUCTION;
+    } catch {
+      return DEFAULT_SYSTEM_INSTRUCTION;
+    }
+  }
+  function setSystemInstruction(text) {
+    try {
+      const trimmed = String(text || "").trim();
+      if (!trimmed || trimmed === DEFAULT_SYSTEM_INSTRUCTION.trim()) {
+        localStorage.removeItem(LS_SYSTEM_PROMPT);
+      } else {
+        localStorage.setItem(LS_SYSTEM_PROMPT, trimmed);
+      }
+    } catch {}
   }
 
   function buildFallbackChain(startModel) {
@@ -431,7 +453,7 @@ window.AiAssistant = (() => {
   async function callGeminiStream({ apiKey, model, apiContents, signal, onChunk }) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
     const body = {
-      systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+      systemInstruction: { parts: [{ text: getSystemInstruction() }] },
       contents: apiContents
     };
     const genCfg = buildGenerationConfig(model);
@@ -620,8 +642,10 @@ window.AiAssistant = (() => {
 
   function openDrawer() {
     const drawer = document.getElementById("aiDrawer");
+    const resizer = document.getElementById("aiResizer");
     if (!drawer) return;
     drawer.classList.remove("hidden");
+    if (resizer) resizer.classList.remove("hidden");
     syncQuickModelSelect();
     updateContextBar();
     renderMessages();
@@ -629,7 +653,9 @@ window.AiAssistant = (() => {
 
   function closeDrawer() {
     const drawer = document.getElementById("aiDrawer");
+    const resizer = document.getElementById("aiResizer");
     if (drawer) drawer.classList.add("hidden");
+    if (resizer) resizer.classList.add("hidden");
   }
 
   function toggleDrawer() {
@@ -742,6 +768,15 @@ window.AiAssistant = (() => {
         </div>
       </div>
 
+      <div class="spec-box">
+        <h4>📝 3. 系統提示詞（System Prompt，可自訂助教風格）</h4>
+        <textarea id="aiSystemPromptInput" class="stdin-area" style="min-height:110px;width:100%;font-size:12px;line-height:1.55">${escHtml(getSystemInstruction())}</textarea>
+        <div class="toolbar-group mt-xs" style="justify-content:space-between;flex-wrap:wrap">
+          <span class="tiny" style="color:var(--fg-dim)">可自由修改 AI 助教的語氣、教學風格或是否允許直接給程式碼（僅存於本機）。</span>
+          <button class="btn btn-ghost btn-sm" id="aiResetPromptBtn">↩ 還原預設提示詞</button>
+        </div>
+      </div>
+
       <div class="toolbar-group mt-sm" style="flex-wrap:wrap">
         <button class="btn btn-primary btn-sm" id="aiSaveSettingsBtn">💾 儲存設定</button>
         <button class="btn btn-ghost btn-sm" id="aiTestConnBtn">⚡ 測試連線</button>
@@ -755,6 +790,7 @@ window.AiAssistant = (() => {
     const visBtn = document.getElementById("aiToggleKeyVisBtn");
     const modelSel = document.getElementById("aiModelSelect");
     const customInput = document.getElementById("aiCustomModelInput");
+    const promptInput = document.getElementById("aiSystemPromptInput");
     const statusEl = document.getElementById("aiSettingsStatus");
 
     const setStatus = (html) => { if (statusEl) statusEl.innerHTML = html; };
@@ -765,10 +801,16 @@ window.AiAssistant = (() => {
       keyInput.type = showing ? "password" : "text";
       visBtn.textContent = showing ? "👁" : "🙈";
     };
+    document.getElementById("aiResetPromptBtn").onclick = () => {
+      promptInput.value = DEFAULT_SYSTEM_INSTRUCTION;
+      setSystemInstruction("");
+      setStatus("已還原為預設教學系統提示詞。");
+    };
     document.getElementById("aiSaveSettingsBtn").onclick = () => {
       setApiKey(keyInput.value);
       setPresetModel(modelSel.value);
       setCustomModel(customInput.value);
+      setSystemInstruction(promptInput.value);
       renderMessages();
       setStatus(`<span style="color:var(--success)">✔ 已儲存！目前使用模型：<code class="inline-code">${escHtml(getEffectiveModel())}</code></span>`);
     };
@@ -853,6 +895,42 @@ window.AiAssistant = (() => {
         } else {
           setCustomModel(chosen);
         }
+      };
+    }
+
+    // Left-right drag resizer for docked AI pane
+    const drawer = document.getElementById("aiDrawer");
+    const resizer = document.getElementById("aiResizer");
+    if (drawer) {
+      try {
+        const savedW = parseInt(localStorage.getItem(LS_DRAWER_WIDTH) || "", 10);
+        if (savedW >= 280 && savedW <= 720) drawer.style.width = `${savedW}px`;
+      } catch {}
+    }
+    if (drawer && resizer) {
+      resizer.onmousedown = (e) => {
+        e.preventDefault();
+        const startX = e.clientX;
+        const startW = drawer.getBoundingClientRect().width;
+        resizer.classList.add("dragging");
+        document.body.style.cursor = "col-resize";
+        const onMove = (ev) => {
+          const maxW = Math.min(720, Math.floor(window.innerWidth * 0.55));
+          const nextW = Math.max(280, Math.min(maxW, Math.round(startW - (ev.clientX - startX))));
+          drawer.style.width = `${nextW}px`;
+        };
+        const onUp = () => {
+          resizer.classList.remove("dragging");
+          document.body.style.cursor = "";
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          try {
+            const w = Math.round(drawer.getBoundingClientRect().width);
+            if (w >= 280) localStorage.setItem(LS_DRAWER_WIDTH, String(w));
+          } catch {}
+        };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
       };
     }
 
