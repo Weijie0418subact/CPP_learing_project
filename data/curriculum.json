@@ -1172,9 +1172,9 @@
             {
               "type": "concept",
               "title": "auto、auto& 與 const auto& 一次搞懂",
-              "body": "`auto` 會讓編譯器**自動推導變數型別**，特別常搭配範圍 `for` 使用。關鍵在於有沒有加上 **`&`（參考）**：\n1. **`for (auto x : v)`**：把每個元素**複製一份影本**到 `x`。適合只讀取 `int` 等小型資料，**改 `x` 不會改到原本的 `v`**！\n2. **`for (auto& x : v)`**：`x` 是元素的**本尊參考（別名）**，直接寫 `x *= 2;` 就能修改 `v` 裡面的值！\n3. **`for (const auto& x : v)`**：不複製（省時間省記憶體），同時**禁止修改**，最適合讀取 `string`、`vector`、`pair` 等大型物件。",
+              "body": "`auto` 會讓編譯器**自動推導變數型別**，特別常搭配範圍 `for` 來**取代傳統的 `for (int i = 0; i < n; i++)`**，寫起來更短、也不容易打錯邊界！\n關鍵在於有沒有加上 **`&`（參考）**：\n1. **`for (auto x : v)`**：把每個元素**複製一份影本**到 `x`。只適合讀取小型資料，**改 `x` 不會改到原本的 `v`**！\n2. **`for (auto& x : v)`**：`x` 是元素的**本尊參考（別名）**，可直接讀入（`cin >> x`）或修改（`x *= 2`）原本的 `v`！\n3. **`for (const auto& x : v)`**：不複製（省時間省記憶體），同時**禁止修改**，最適合讀取 `string`、`vector`、`pair` 等大型物件。",
               "visualizer": "vectorOpsViz",
-              "code_example": "vector<int> v = {1, 2, 3};\nfor (auto x : v) x *= 10;        // 改影本：v 仍是 {1, 2, 3}\nfor (auto& x : v) x *= 10;       // 改本尊：v 變成 {10, 20, 30}\nfor (const auto& x : v) cout << x << \" \"; // 唯讀不複製",
+              "code_example": "// 以前：傳統索引迴圈\nvector<int> v(n);\nfor (int i = 0; i < n; i++) cin >> v[i];\nfor (int i = 0; i < n; i++) v[i] *= 2;\nfor (int i = 0; i < n; i++) cout << v[i] << \" \";\n\n// 現在：用 auto& / const auto& 取代（更短、不怕越界！）\nfor (auto& x : v) cin >> x;              // 直接寫進 v\nfor (auto& x : v) x *= 2;                // 直接修改 v\nfor (const auto& x : v) cout << x << \" \"; // 唯讀不複製",
               "key_points": [
                 "想修改容器元素一定要加 `&`：`for (auto& x : v)`。",
                 "讀大型元素（如 `string`）請優先寫 `const auto&`，避免每圈無謂複製。",
