@@ -414,11 +414,15 @@
 
     units.forEach((unit, ui) => {
       const unitLessonsDone = unit.nodes.every((n) => doneSet.has(n.id));
-      const unitUnlocked = progress.freeExplore || prevUnitLessonsDone;
+      const unitUnlocked = Boolean(unit.is_bonus) || progress.freeExplore || prevUnitLessonsDone;
       const pIds = unit.problem_ids || [];
       const pDone = pIds.filter((id) => solvedSet.has(id)).length;
       const lDone = unit.nodes.filter((n) => doneSet.has(n.id)).length;
       const displayIdx = typeof unit.index === "number" ? unit.index : ui;
+      const unitLabel = unit.display_label || `Unit ${displayIdx}`;
+      const progressText = pIds.length > 0
+        ? `課程 ${lDone}/${unit.nodes.length} · 題目 ${pDone}/${pIds.length}`
+        : `補充課程 ${lDone}/${unit.nodes.length}`;
 
       const block = document.createElement("div");
       block.className = "unit-block";
@@ -426,19 +430,19 @@
         <div class="unit-header">
           <div>
             <span class="unit-badge">${unit.badge}</span>
-            <h3 class="unit-title">Unit ${displayIdx}｜${unit.title}</h3>
+            <h3 class="unit-title">${unitLabel}｜${unit.title}</h3>
             <p class="unit-sub">${unit.subtitle}</p>
           </div>
-          <div class="unit-progress">課程 ${lDone}/${unit.nodes.length} · 題目 ${pDone}/${pIds.length}</div>
+          <div class="unit-progress">${progressText}</div>
         </div>
         <div class="path-nodes"></div>
-        <div class="boss-pack">
+        ${pIds.length > 0 ? `<div class="boss-pack">
           <div class="boss-pack-head">
             <span>⚔ 本單元實戰題組（寫完上方課程即可挑戰！）</span>
             <span>${pDone} / ${pIds.length} AC</span>
           </div>
           <div class="boss-grid"></div>
-        </div>`;
+        </div>` : ""}`;
 
       const nodesHost = block.querySelector(".path-nodes");
       unit.nodes.forEach((node, ni) => {
@@ -487,27 +491,29 @@
       });
 
       const grid = block.querySelector(".boss-grid");
-      pIds.forEach((pid) => {
-        const p = problemsMap.get(pid);
-        if (!p) return;
-        const isAc = solvedSet.has(pid);
-        const chip = document.createElement("button");
-        chip.className = `boss-chip ${isAc ? "ac" : ""}`;
-        chip.innerHTML = `
-          <div class="boss-chip-top">
-            <span>${p.id}</span>
-            <span class="pill ${isAc ? "success" : "muted"}">${isAc ? "AC" : p.difficulty}</span>
-          </div>
-          <div class="boss-chip-title">${window.CodeEditor.escHtml(p.title)}</div>`;
-        chip.onclick = async () => {
-          switchView("judge");
-          await mountJudge();
-          await window.JudgeUI.openProblem(pid);
-        };
-        grid.appendChild(chip);
-      });
+      if (grid) {
+        pIds.forEach((pid) => {
+          const p = problemsMap.get(pid);
+          if (!p) return;
+          const isAc = solvedSet.has(pid);
+          const chip = document.createElement("button");
+          chip.className = `boss-chip ${isAc ? "ac" : ""}`;
+          chip.innerHTML = `
+            <div class="boss-chip-top">
+              <span>${p.id}</span>
+              <span class="pill ${isAc ? "success" : "muted"}">${isAc ? "AC" : p.difficulty}</span>
+            </div>
+            <div class="boss-chip-title">${window.CodeEditor.escHtml(p.title)}</div>`;
+          chip.onclick = async () => {
+            switchView("judge");
+            await mountJudge();
+            await window.JudgeUI.openProblem(pid);
+          };
+          grid.appendChild(chip);
+        });
+      }
 
-      prevUnitLessonsDone = unitLessonsDone;
+      if (!unit.is_bonus) prevUnitLessonsDone = unitLessonsDone;
       unitsHost.appendChild(block);
     });
   }

@@ -2,8 +2,8 @@
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
   "version": "1.4.0",
   "total_units": 22,
-  "total_lessons": 48,
-  "total_mini_labs": 48,
+  "total_lessons": 49,
+  "total_mini_labs": 49,
   "total_problems": 103,
   "units": [
     {
@@ -2254,6 +2254,97 @@
         }
       ],
       "track": "cpp"
+    },
+    {
+      "id": "unit_const",
+      "track": "cpp",
+      "is_bonus": true,
+      "display_label": "補充單元",
+      "badge": "BONUS · 進階補充",
+      "title": "const 唯讀保護入門：常數、const& 與唯讀迭代器",
+      "subtitle": "課堂沒教也沒關係！帶你輕鬆看懂教科書、網路題解與 CPE 程式碼常見的 const 寫法",
+      "problem_ids": [],
+      "nodes": [
+        {
+          "id": "u_const_l1",
+          "type": "lesson",
+          "title": "補充 1｜看懂 const：常數定義、const& 參考與 cbegin/cend",
+          "subtitle": "把 const 想成「只准看、不准改」的防呆貼紙，6 分鐘看懂網路題解與標準寫法",
+          "xp": 60,
+          "est_min": 7,
+          "steps": [
+            {
+              "type": "concept",
+              "title": "const 就是「唯讀防呆貼紙」：常數變數與 const T& 參數",
+              "body": "`const` 是英文 **constant（常數／固定不變）** 的縮寫。就算課堂上老師平常不寫 `const`，你在網路題解、教科書或 CPE 範本中也一定會常常看到它！其實只要把它想成貼在變數上的**「只准看、不准改」防呆貼紙**，一秒就能看懂：\n\n1. **定義常數（取代魔術數字）**：像 `const int MOD = 1000000007;`、`const double PI = 3.1415926535;`。之後只要手滑寫到 `MOD = 5;`，編譯器就會立刻報錯（CE）救你一命。\n2. **函式參數 `const T&`（不複製＋防改壞＋可接暫時值）**：\n   - 傳大型物件（`string`、`vector`、`struct`）時寫 `void print(const string& s)`：\n   - 有 `&` → 不用整份複製，速度快；有 `const` → 保證函式內不會誤改原本的資料。\n   - **隱藏超能力**：`const string& s` 可以直接傳入字串常值如 `print(\"Amber\")`（普通的 `string&` 反而不能直接接 `\"Amber\"`！），這也是為什麼 `std::sort` 常見 `bool cmp(const Student& a, const Student& b)`。",
+              "code_example": "// 1. 常數定義（有型別檢查，比 #define 更安全）\nconst int PASS_LINE = 60;\nconst long long MOD = 1000000007;\n// PASS_LINE = 50; // ❌ 編譯錯誤 CE：唯讀變數不可修改！\n\n// 2. const 參考參數：不複製、不怕誤改，還能直接接字串常值\nint countUpper(const string& s) {\n    int cnt = 0;\n    for (char c : s) {\n        if (isupper((unsigned char)c)) cnt++;\n    }\n    return cnt;\n}\n// countUpper(\"AmberCPP\"); // ✅ 普通 string& 不能這樣傳，const string& 可以！",
+              "key_points": [
+                "`const` 不會改變程式邏輯，主要目的是「防呆」與「表達只讀不改的意圖」。",
+                "平常自己寫小題目不加 `const` 也能 AC，但看懂 `const T&` 就能順暢讀懂各種線上題解與競賽模板。",
+                "`const T&` 是唯一能直接綁定暫時值（如 `\"Hello\"` 或 `a + b`）的參考型別。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "迴圈與迭代器裡的 const：const auto&、cbegin/cend 與指標口訣",
+              "body": "在網路程式碼或現代 C++ 風格指南中，還會常看到這三種 `const` 搭配：\n\n1. **`for (const auto& x : v)`**（唯讀參考遍歷）：\n   - 跟你們課堂常用的 `for (auto& x : v)` 幾乎一樣，都不會複製元素；差別只在加上 `const` 鎖住唯讀，萬一在印出迴圈裡手滑寫成 `x = 0`，編譯器會馬上提醒你。\n   - 遍歷 `map` 也常見 `for (const auto& [k, v] : mp)`。\n2. **唯讀迭代器 `cbegin()` / `cend()`**：\n   - 前面多一個 `c` 就是 `const`，回傳 `const_iterator`，確保只能讀 `*it`、不能改 `*it`。\n3. **（進階小口訣）`const` 遇上指標怎麼分辨？「從右往左念」**：\n   - `const int* p`（指向 `const int` 的指標）：**不能改 `*p`**，但 `p` 可以改指別的變數。\n   - `int* const p`（`const` 的指標）：**不能改 `p` 指向哪裡**，但可以改 `*p` 的值。",
+              "code_example": "vector<string> names = {\"Alice\", \"Bob\", \"Charlie\"};\n\n// 1. const auto&：不複製字串，又確保只讀不改\nfor (const auto& name : names) {\n    cout << name << \"\\n\";\n    // name += \"!\"; // ❌ CE：const 幫你擋下誤改\n}\n\n// 2. cbegin() / cend()：唯讀迭代器\nfor (auto it = names.cbegin(); it != names.cend(); ++it) {\n    cout << it->size() << \" \";\n}\n\n// 3. 指標搭配 const（從右往左念）\nint a = 10, b = 20;\nconst int* p1 = &a; // *p1 唯讀，但 p1 = &b 合法\nint* const p2 = &a; // p2 固定指著 a，但 *p2 = 99 合法",
+              "key_points": [
+                "`for (const auto& x : v)` = 不複製（`&`）+ 唯讀保護（`const`），常用於讀取 `string` / `vector` / `struct`。",
+                "`cbegin()` / `cend()` 就是唯讀版的 `begin()` / `end()`。",
+                "遇到 `const` 指標記住「由右往左念」：`const` 在 `*` 左邊鎖「值（`*p`）」，在 `*` 右邊鎖「位址（`p`）」。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "看到別人的程式碼寫 `int lenSum(const vector<string>& v)`，請問這組參數寫法的用意是什麼？",
+              "options": [
+                "把整個 vector 複製一份進去，並允許函式隨意清空原 vector",
+                "避免整份複製大型 vector（省時間），同時保證函式內部不會誤改原本的資料",
+                "強制讓 vector 只能存 1 個元素",
+                "把 vector 轉成固定大小的傳統陣列"
+              ],
+              "answer": 1,
+              "explanation": "`&` 代表傳參考（不複製整份 vector），`const` 代表唯讀保護（函式內不准修改 `v`），這正是 C++ 傳遞大型唯讀物件最常見的寫法！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊以下程式中的 `const` 常數宣告與唯讀參考遍歷寫法：",
+              "template": "{{0}} int PASS_LINE = 60;\nint countPass({{1}} vector<int>& v) {\n    int cnt = 0;\n    for ({{2}} x : v) {\n        if (x >= PASS_LINE) cnt++;\n    }\n    return cnt;\n}",
+              "blanks": [
+                "const",
+                "const",
+                "const auto&"
+              ],
+              "choices": [
+                "const",
+                "const",
+                "const auto&",
+                "auto&",
+                "static",
+                "void"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：用 const 常數與 const vector<int>& 統計及格人數與總分",
+              "prompt": "讀入整數 n 與 n 個考試分數存入 vector<int> scores。\n請在程式中使用 `const int PASS_LINE = 60;` 與接收 `const vector<int>&` 的函式 `countPass`，並搭配 `for (const auto& x : scores)` 計算總分，最後輸出兩數（以單一空白隔開）：`及格人數 總分`。",
+              "starter_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nconst int PASS_LINE = 60;\n\nint countPass(const vector<int>& scores) {\n    // TODO: 計算 >= PASS_LINE 的人數並回傳\n    return 0;\n}\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> scores(n);\n    for (auto& x : scores) cin >> x;\n\n    int total = 0;\n    // TODO: 用 for (const auto& x : scores) 累加 total\n\n    cout << countPass(scores) << \" \" << total << \"\\n\";\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nconst int PASS_LINE = 60;\n\nint countPass(const vector<int>& scores) {\n    int cnt = 0;\n    for (const auto& x : scores) {\n        if (x >= PASS_LINE) cnt++;\n    }\n    return cnt;\n}\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> scores(n);\n    for (auto& x : scores) cin >> x;\n\n    int total = 0;\n    for (const auto& x : scores) {\n        total += x;\n    }\n\n    cout << countPass(scores) << \" \" << total << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "5\n55 60 82 40 93\n",
+                  "output": "3 330\n"
+                },
+                {
+                  "input": "3\n10 20 59\n",
+                  "output": "0 89\n"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "cpe_unit1",
