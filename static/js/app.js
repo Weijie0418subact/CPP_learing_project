@@ -605,7 +605,7 @@
       ["<string>", "getline(cin, s) / substr / find / find_first_of", "整行含空白用 getline；找不到字元回傳 string::npos"],
       ["<cctype>", "isalpha / isdigit / toupper / tolower", "字元判斷與大小寫轉換（建議傳 (unsigned char)c）"],
       ["<vector>", "push_back / pop_back / insert / erase / reserve / resize", "reserve 只改 capacity；resize 會改變 size（多退少補）"],
-      ["<algorithm>", "sort / reverse / count / swap / min / max", "sort(v.begin(), v.end())；去極總和累加索引 1..n-2"],
+      ["<algorithm>", "sort / reverse / count / next_permutation / prev_permutation", "sort(v.begin(), v.end())；全排列必先 sort 再配 do-while + next_permutation（自動去重）"],
       ["<set>", "set<int> s; s.insert(x);", "自動由小到大排序且去除重複元素"],
       ["<map>", "map<string, int> mp; mp[k]++;", "統計字串/字元/撲克牌出現次數"],
       ["<bitset>", "bitset<8>(n)", "一行印出固定 8 位元二進位"],

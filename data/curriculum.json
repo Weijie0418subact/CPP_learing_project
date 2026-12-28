@@ -2,8 +2,8 @@
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
   "version": "1.4.0",
   "total_units": 22,
-  "total_lessons": 49,
-  "total_mini_labs": 49,
+  "total_lessons": 50,
+  "total_mini_labs": 50,
   "total_problems": 103,
   "units": [
     {
@@ -1647,7 +1647,7 @@
       "id": "unit7",
       "index": 7,
       "title": "vector 排序搜尋與容量管理（CPC14 中段）",
-      "subtitle": "sort、count、size vs capacity 倍增（g++ 2× vs MSVC 1.5×）、reserve 與 resize",
+      "subtitle": "sort、count、next_permutation / prev_permutation 全排列、size vs capacity 與 reserve / resize",
       "badge": "UNIT 7・CPC14 容量與搜尋",
       "problem_ids": [
         "140301A",
@@ -1710,9 +1710,103 @@
           ]
         },
         {
+          "id": "u7_l3",
+          "type": "lesson",
+          "title": "7.2 <algorithm> 全排列神器：next_permutation 與 prev_permutation",
+          "subtitle": "搭配 sort + do-while 一行枚舉所有字典序排列（自動去重！），CPE 暴力枚舉必備",
+          "xp": 75,
+          "est_min": 8,
+          "visualizer": "cantorPermViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "next_permutation：sort + do-while 枚舉所有排列",
+              "body": "`<algorithm>` 裡有一個寫競賽與考試超實用的函式 **`next_permutation(begin, end)`**：\n- 它會把容器或陣列**原地改成「字典序下一個排列」**，若有下一個排列就回傳 `true`；若已經是最大排列（完全由大到小），就會反轉回最小排列並回傳 `false`。\n\n**枚舉全部排列的兩大鐵則（缺一就會漏印！）**：\n1. **一定要先 `sort(v.begin(), v.end());`**：必須從「字典序最小」開始，否則排在初始狀態之前的排列全部會漏掉！\n2. **一定要用 `do { ... } while (next_permutation(...));`**：若改用 `while`，第一組初始排列還沒印出來就被換成下一組了！\n\n**超棒特性**：資料裡有**重複元素**時（例如 `{1, 1, 2}` 或 `\"aab\"`），`next_permutation` 會**自動略過重複排列**，只列出不重複的 3 組！`vector`、`string`、傳統陣列 `a, a + n` 全部支援。",
+              "visualizer": "cantorPermViz",
+              "code_example": "#include <algorithm>\nvector<int> v = {3, 1, 2};\n\n// 鐵則 1：先排序到字典序最小 {1, 2, 3}\nsort(v.begin(), v.end());\n\n// 鐵則 2：使用 do-while 確保第一組排列也有印到！\ndo {\n    for (int i = 0; i < (int)v.size(); ++i)\n        cout << \" \" + !i << v[i];\n    cout << \"\\n\";\n} while (next_permutation(v.begin(), v.end()));\n\n// 傳統陣列也能直接用：next_permutation(a, a + n);\n// 字串也能直接用：next_permutation(s.begin(), s.end());",
+              "key_points": [
+                "枚舉全排列標準起手式：`sort(...)` → `do { 處理當前排列 } while (next_permutation(...));`。",
+                "重複元素會自動去重：`\"aab\"` 只會跑出 `aab`、`aba`、`baa` 共 3 次（不會跑 6 次）。",
+                "當 `next_permutation` 回傳 `false` 時，容器已經被自動重設回最小排列。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "prev_permutation、is_permutation 與時間複雜度限制",
+              "body": "除了往後找下一個排列，`<algorithm>` 還有兩個好幫手：\n1. **`prev_permutation(v.begin(), v.end())`**：\n   - 改成**「字典序上一個排列」**；想從最大排列一路倒著枚舉到最小排列，只要先降冪排序 **`sort(v.rbegin(), v.rend());`** 再配 `do ... while (prev_permutation(...))`！\n2. **`is_permutation(a.begin(), a.end(), b.begin())`**（C++11）：\n   - 判斷兩個相同長度的容器是否互為排列（例如兩字串是否為異位詞 Anagram，如 `\"listen\"` 與 `\"silent\"`），不用另外複製再排序。\n3. **複雜度與實戰提醒**：\n   - $n$ 個相異元素共有 $n!$ 種排列，單次 `next_permutation` 均攤只要 $O(1)$。\n   - 實戰上 **$n \\le 10$**（$10! \\approx 3.6 \\times 10^6$）通常可在 1 秒內枚舉完畢；像 CPE 經典題 `23 Out of 5`（$5! = 120$）搭配 `next_permutation` 就能輕鬆寫出！",
+              "code_example": "// 1. 由大到小倒序枚舉全部排列\nstring s = \"abc\";\nsort(s.rbegin(), s.rend()); // 先變成 \"cba\"\ndo {\n    cout << s << \" \"; // cba cab bca bac acb abc\n} while (prev_permutation(s.begin(), s.end()));\n\n// 2. 檢查兩字串是否互為排列（記得先確認長度相等！）\nstring a = \"listen\", b = \"silent\";\nbool same = (a.size() == b.size()) && is_permutation(a.begin(), a.end(), b.begin());",
+              "key_points": [
+                "`prev_permutation` 倒序枚舉前，記得先用 `sort(v.rbegin(), v.rend())` 排成最大排列。",
+                "`is_permutation(a.begin(), a.end(), b.begin())` 使用前務必先檢查 `a.size() == b.size()`，避免 `b` 較短造成越界！",
+                "$n$ 超過 11 時 $n!$ 會迅速暴增（$12! \\approx 4.79 \\times 10^8$），就不適合用全排列暴力枚舉。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "若要使用 `next_permutation` 印出 `vector<int> v = {2, 1, 1};` 的「所有」排列，下列哪一項敘述正確？",
+              "options": [
+                "不用先 sort，直接寫 while (next_permutation(v.begin(), v.end())) 就能印出全部排列",
+                "先 sort(v.begin(), v.end()) 再用 do-while + next_permutation，總共會印出 3 組不重複排列",
+                "先 sort(v.begin(), v.end()) 再用 do-while + next_permutation，總共會印出 6 組（含重複）",
+                "next_permutation 只能用在 int 陣列，不能用在 string 或 vector"
+              ],
+              "answer": 1,
+              "explanation": "一定要先 sort 排成最小 {1, 1, 2} 並用 do-while 才不會漏掉第一組；且 next_permutation 會自動跳過重複排列，{1, 1, 2} 只會產生 {1,1,2}、{1,2,1}、{2,1,1} 共 3 組！"
+            },
+            {
+              "type": "trace",
+              "prompt": "請追蹤以下程式的輸出結果：",
+              "code": "string s = \"aab\";\ndo {\n    cout << s << \" \";\n} while (next_permutation(s.begin(), s.end()));",
+              "options": [
+                "aab aba baa ",
+                "aba baa ",
+                "aab aab aba aba baa baa ",
+                "baa aba aab "
+              ],
+              "answer": 0,
+              "explanation": "\"aab\" 本身已是字典序最小排列，do-while 先印 aab，接著 next_permutation 自動去重依序產生 aba、baa，最後回傳 false 結束。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊枚舉 `vector<int> v` 所有字典序排列的標準模板：",
+              "template": "{{0}}(v.begin(), v.end());\n{{1}} {\n    for (auto x : v) cout << x << \" \";\n    cout << \"\\n\";\n} while ({{2}}(v.begin(), v.end()));",
+              "blanks": [
+                "sort",
+                "do",
+                "next_permutation"
+              ],
+              "choices": [
+                "sort",
+                "reverse",
+                "do",
+                "for",
+                "next_permutation",
+                "prev_permutation"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：依字典序輸出所有不重複排列",
+              "prompt": "讀入一個整數 n（1 <= n <= 7）與 n 個整數存入 vector<int> v（輸入順序不一定有排序，且可能包含重複數字）。\n請使用 `sort` 與 `do-while` 搭配 `next_permutation`，依字典序由小到大輸出所有不重複的排列（每行一組排列，數字間以單一空白隔開，行尾無多餘空白）。",
+              "starter_code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n\n    // TODO: 先 sort，再用 do-while + next_permutation 印出全部不重複排列\n\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n\n    sort(v.begin(), v.end());\n    do {\n        for (int i = 0; i < n; ++i) {\n            cout << \" \" + !i << v[i];\n        }\n        cout << \"\\n\";\n    } while (next_permutation(v.begin(), v.end()));\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "3\n3 1 2\n",
+                  "output": "1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1\n"
+                },
+                {
+                  "input": "3\n2 1 1\n",
+                  "output": "1 1 2\n1 2 1\n2 1 1\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "u7_l2",
           "type": "lesson",
-          "title": "7.2 capacity / reserve / resize 與編譯器差異",
+          "title": "7.3 capacity / reserve / resize 與編譯器差異",
           "subtitle": "看懂為什麼 140401A 在 g++ (2×) 與 MSVC (1.5×) 結果不同！",
           "xp": 65,
           "est_min": 7,
