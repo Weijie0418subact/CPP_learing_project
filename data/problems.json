@@ -7389,5 +7389,1274 @@
         "is_sample": false
       }
     ]
+  },
+  {
+    "id": "A01",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit0",
+    "source_file": "amber_unit_practice.json",
+    "title": "幾何量測與浮點誤差判等",
+    "difficulty": "基礎",
+    "tags": [
+      "cmath",
+      "ceil",
+      "三角函數",
+      "浮點誤差",
+      "EOF多筆測資"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "formatPreviewViz",
+    "statement": "給定多組幾何量測任務：每組輸入平面兩點 (x1, y1)、(x2, y2)，建築仰角測距 d 與仰角 deg（單位：度），以及需粉刷的牆壁總面積 area 與每罐油漆可刷面積 cover。\n請計算：\n1. 兩點距離 dist = sqrt((x2-x1)^2 + (y2-y1)^2)\n2. 大樓高度 h = d * tan(deg 轉弧度)，其中 π 請使用 acos(-1)\n3. 最少油漆罐數 cans = ceil(area / cover)\n4. 判斷 dist 與 h 是否在誤差 1e-6 內相等（EQUAL 或 DIFFERENT）。",
+    "input_spec": "多筆測資直到 EOF。每筆輸入 8 個浮點數：x1 y1 x2 y2 d deg area cover（0 < deg < 89，area > 0，cover > 0）。",
+    "output_spec": "每筆測資輸出一行，格式為：`dist h cans 判定結果`，其中 dist 與 h 固定輸出到小數點後 2 位，cans 為整數，判定結果為 EQUAL 或 DIFFERENT。",
+    "note": "C++ 的 sin / cos / tan 接收的是「弧度（徑度）」，請務必先將 deg 乘以 acos(-1) / 180.0；浮點相等判定請用 fabs(dist - h) < 1e-6。",
+    "syntax_tools": [
+      {
+        "code": "#include <cmath>",
+        "desc": "hypot / ceil / tan / acos / fabs"
+      },
+      {
+        "code": "#include <iomanip>",
+        "desc": "fixed 與 setprecision(2)"
+      }
+    ],
+    "hints": [
+      "利用 double PI = acos(-1);，再計算 double rad = deg * PI / 180.0;。",
+      "兩點距離可用 hypot(x2 - x1, y2 - y1)，油漆罐數用 (int)ceil(area / cover)。",
+      "判斷 dist 與 h 相等不要寫 dist == h，請寫 fabs(dist - h) < 1e-6。"
+    ],
+    "starter_code": "#include <iostream>\n#include <iomanip>\n#include <cmath>\nusing namespace std;\n\nint main() {\n    double x1, y1, x2, y2, d, deg, area, cover;\n    while (cin >> x1 >> y1 >> x2 >> y2 >> d >> deg >> area >> cover) {\n        // TODO: 計算 dist, h, cans 與浮點誤差判等\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <iomanip>\n#include <cmath>\nusing namespace std;\n\nint main() {\n    double x1, y1, x2, y2, d, deg, area, cover;\n    double PI = acos(-1);\n    while (cin >> x1 >> y1 >> x2 >> y2 >> d >> deg >> area >> cover) {\n        double dist = hypot(x2 - x1, y2 - y1);\n        double h = d * tan(deg * PI / 180.0);\n        int cans = (int)ceil(area / cover);\n        cout << fixed << setprecision(2) << dist << \" \" << h << \" \" << cans << \" \"\n             << (fabs(dist - h) < 1e-6 ? \"EQUAL\" : \"DIFFERENT\") << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "0 0 3 4 5 45 10.1 5.0\n",
+        "output": "5.00 5.00 3 EQUAL\n"
+      },
+      {
+        "input": "0 0 1 1 10 30 12.0 4.0\n",
+        "output": "1.41 5.77 3 DIFFERENT\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "0 0 3 4 5 45 10.1 5.0\n",
+        "output": "5.00 5.00 3 EQUAL\n",
+        "is_sample": true
+      },
+      {
+        "input": "0 0 1 1 10 30 12.0 4.0\n",
+        "output": "1.41 5.77 3 DIFFERENT\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 2 4 6 5 45 0.1 10.0\n0 0 0 10 10 45 25.5 5.0\n",
+        "output": "5.00 5.00 1 EQUAL\n10.00 10.00 6 EQUAL\n",
+        "is_sample": false
+      },
+      {
+        "input": "-3 -4 0 0 5 45 100.0 33.3\n0 0 6 8 10 45 9.99 10.0\n",
+        "output": "5.00 5.00 4 EQUAL\n10.00 10.00 1 EQUAL\n",
+        "is_sample": false
+      },
+      {
+        "input": "2.5 1.5 2.5 11.5 10 45 15.0 3.0\n0 0 5 12 13 45 7.5 2.5\n",
+        "output": "10.00 10.00 5 EQUAL\n13.00 13.00 3 EQUAL\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A02",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit0",
+    "source_file": "amber_unit_practice.json",
+    "title": "雙零中止與邏輯區間檢查",
+    "difficulty": "基礎",
+    "tags": [
+      "雙零中止",
+      "邏輯運算",
+      "區間判斷",
+      "多筆測資"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "cppTypesViz",
+    "statement": "連續讀取多組兩個整數 a 與 b，直到 **a 與 b 皆為 0** 時停止（0 0 本身不處理）。\n注意：若只有其中一個是 0（例如 0 5 或 -3 0），仍屬於有效測資，不可提早結束！\n對每組有效測資，請依序輸出三個 0 或 1 的邏輯結果：\n1. a 是否落在 [0, 100] 區間內\n2. b 是否為負數（< 0）或大於等於 65（>= 65）\n3. 若 b != 0 且 a 能被 b 整除為 1，否則為 0。",
+    "input_spec": "多行輸入，每行兩個整數 a 與 b（-10^6 <= a, b <= 10^6），最後一行保證為 `0 0`。",
+    "output_spec": "每筆有效測資輸出一行，三個 0 或 1（以單一空白隔開）。",
+    "note": "雙項皆為 0 停止的條件是 `(a != 0 || b != 0)`；判斷整除前務必先檢查 `b != 0` 避免除以零 RE！",
+    "syntax_tools": [
+      {
+        "code": "while (cin >> a >> b && (a != 0 || b != 0))",
+        "desc": "雙項皆為 0 才停止的讀取模板"
+      },
+      {
+        "code": "(b != 0 && a % b == 0)",
+        "desc": "短路求值避免除以零 RE"
+      }
+    ],
+    "hints": [
+      "「a 與 b 皆為 0 停止」等價於「只要 a != 0 或 b != 0 就繼續」。",
+      "千萬不要寫 `0 <= a <= 100`，要寫 `(a >= 0 && a <= 100)`。",
+      "檢查整除時，把 `b != 0` 寫在 `&&` 左邊，當 b 為 0 時 C++ 會短路略過右邊的 `a % b`。"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    while (cin >> a >> b && (a != 0 || b != 0)) {\n        // TODO: 輸出三個 0/1 邏輯判定結果\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    while (cin >> a >> b && (a != 0 || b != 0)) {\n        int r1 = (a >= 0 && a <= 100);\n        int r2 = (b < 0 || b >= 65);\n        int r3 = (b != 0 && a % b == 0);\n        cout << r1 << \" \" << r2 << \" \" << r3 << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "85 5\n0 70\n105 -3\n0 0\n",
+        "output": "1 0 1\n1 1 1\n0 1 1\n"
+      },
+      {
+        "input": "50 0\n-10 65\n0 0\n",
+        "output": "1 0 0\n0 1 0\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "85 5\n0 70\n105 -3\n0 0\n",
+        "output": "1 0 1\n1 1 1\n0 1 1\n",
+        "is_sample": true
+      },
+      {
+        "input": "50 0\n-10 65\n0 0\n",
+        "output": "1 0 0\n0 1 0\n",
+        "is_sample": true
+      },
+      {
+        "input": "0 1\n100 100\n101 1\n-1 -1\n0 0\n",
+        "output": "1 0 1\n1 1 1\n0 0 1\n0 1 1\n",
+        "is_sample": false
+      },
+      {
+        "input": "64 64\n65 65\n0 -5\n12 0\n0 0\n",
+        "output": "1 0 1\n1 1 1\n1 1 1\n1 0 0\n",
+        "is_sample": false
+      },
+      {
+        "input": "99 33\n77 10\n-100 0\n0 100\n0 0\n",
+        "output": "1 0 1\n1 0 0\n0 0 0\n1 1 1\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A03",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit1",
+    "source_file": "amber_unit_practice.json",
+    "title": "拆位反轉、階乘尾數零與閏年檢定",
+    "difficulty": "基礎",
+    "tags": [
+      "整數拆位",
+      "階乘尾數零",
+      "閏年",
+      "while(N--)"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "loopFactorViz",
+    "statement": "輸入筆數 N，接著有 N 筆測資。每筆測資包含三個整數：非負整數 n、階乘參數 m、以及西元年份 y。\n請對每筆測資計算並輸出：\n1. n 的各位數字總和 sum 與反轉後的數字 rev（n = 0 時皆為 0）\n2. m!（m 的階乘）尾端有幾個連續的 0（0 <= m <= 10^9，不可真的乘出 m!）\n3. 年份 y 是閏年（Leap）還是平年（Common）。",
+    "input_spec": "第一行一個整數 N（1 <= N <= 50）。接下來 N 行，每行三個整數 n m y（0 <= n <= 10^9，0 <= m <= 10^9，1 <= y <= 9999）。",
+    "output_spec": "共 N 行，每行輸出 `sum rev zeros Leap/Common`（以單一空白隔開）。",
+    "note": "請注意 1900 年是平年、2000 年是閏年；計算 m! 尾數零直接累加 m/5 + m/25 + ...。",
+    "syntax_tools": [
+      {
+        "code": "while (N--)",
+        "desc": "處理指定 N 筆測資"
+      },
+      {
+        "code": "while (m > 0) { m /= 5; zeros += m; }",
+        "desc": "O(log m) 計算 m! 尾數零"
+      }
+    ],
+    "hints": [
+      "拆位用 do { int d = n % 10; sum += d; rev = rev * 10 + d; n /= 10; } while (n > 0);，rev 建議用 long long。",
+      "m! 尾端零的個數等於 1..m 中質因數 5 的總數，不斷除以 5 累加即可。",
+      "閏年條件：(y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)。"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int N;\n    cin >> N;\n    while (N--) {\n        long long n, m;\n        int y;\n        cin >> n >> m >> y;\n        // TODO: 輸出 sum rev zeros Leap/Common\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int N;\n    cin >> N;\n    while (N--) {\n        long long n, m;\n        int y;\n        cin >> n >> m >> y;\n        long long sum = 0, rev = 0;\n        do {\n            long long d = n % 10;\n            sum += d;\n            rev = rev * 10 + d;\n            n /= 10;\n        } while (n > 0);\n        long long zeros = 0;\n        while (m > 0) {\n            m /= 5;\n            zeros += m;\n        }\n        bool leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);\n        cout << sum << \" \" << rev << \" \" << zeros << \" \" << (leap ? \"Leap\" : \"Common\") << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "2\n12340 100 2000\n0 25 1900\n",
+        "output": "10 4321 24 Leap\n0 0 6 Common\n"
+      },
+      {
+        "input": "3\n999 0 2024\n1000 5 2025\n7 1000000000 2400\n",
+        "output": "27 999 0 Leap\n1 1 1 Common\n7 7 249999998 Leap\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "2\n12340 100 2000\n0 25 1900\n",
+        "output": "10 4321 24 Leap\n0 0 6 Common\n",
+        "is_sample": true
+      },
+      {
+        "input": "3\n999 0 2024\n1000 5 2025\n7 1000000000 2400\n",
+        "output": "27 999 0 Leap\n1 1 1 Common\n7 7 249999998 Leap\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\n10203 4 1700\n50000 125 1600\n987654321 625 2028\n1 10 2100\n",
+        "output": "6 30201 0 Common\n5 5 31 Leap\n45 123456789 156 Leap\n1 1 2 Common\n",
+        "is_sample": false
+      },
+      {
+        "input": "2\n1000000000 999999999 2020\n404 50 1800\n",
+        "output": "1 1 249999989 Leap\n8 404 12 Common\n",
+        "is_sample": false
+      },
+      {
+        "input": "3\n8888 30 400\n13579 1000 100\n24680 124 2096\n",
+        "output": "32 8888 7 Leap\n25 97531 249 Common\n20 8642 28 Leap\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A04",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit1",
+    "source_file": "amber_unit_practice.json",
+    "title": "矩陣雙層跳脫搜尋與百錢百雞",
+    "difficulty": "中等",
+    "tags": [
+      "巢狀迴圈",
+      "雙層跳脫旗標",
+      "枚舉解方程"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": null,
+    "statement": "本題包含兩個巢狀迴圈實戰任務：\n1. **矩陣首次搜尋**：給定 R × C 整數矩陣與目標值 target，請由上到下、由左到右尋找 target **第一次**出現的 0-based 座標 `(r, c)`（找到即以布林旗標跳出雙層迴圈）；若找不到則輸出 `NOT FOUND`。\n2. **百錢百雞**：公雞每隻 5 錢、母雞每隻 3 錢、小雞 3 隻 1 錢。給定整數 M，代表要用剛好 M 錢買剛好 M 隻雞（公雞、母雞、小雞數量皆 >= 1，且小雞數量必須為 3 的倍數）。請輸出「公雞數量最少」的那一組解 `公雞 母雞 小雞`；若無解輸出 `NONE`。",
+    "input_spec": "第一行輸入 R C target M（1 <= R, C <= 20，1 <= M <= 300）。接下來 R 行，每行 C 個整數為矩陣內容。",
+    "output_spec": "第一行輸出 `(r, c)` 或 `NOT FOUND`；第二行輸出 `公雞 母雞 小雞` 或 `NONE`。",
+    "note": "百錢百雞只要枚舉公雞 x 與母雞 y，小雞直接算 z = M - x - y，再檢查 z >= 3、z % 3 == 0 與 5*x + 3*y + z/3 == M！",
+    "syntax_tools": [
+      {
+        "code": "bool found = false; for (... && !found)",
+        "desc": "雙層迴圈旗標即時跳脫"
+      },
+      {
+        "code": "int z = M - x - y;",
+        "desc": "降維枚舉省去第三層迴圈"
+      }
+    ],
+    "hints": [
+      "內層找到 target 時設 found = true; break;，外層條件加 && !found 即可立刻停下，保證抓到首次出現座標。",
+      "百錢百雞記得題目要求每種雞至少 1 隻（x >= 1, y >= 1, z >= 1），且小雞價格為 z / 3 需先確認 z % 3 == 0。",
+      "因為 x 從 1 遞增枚舉，第一組滿足條件的 (x, y, z) 就是公雞最少的那一組，印完立刻跳脫雙層迴圈！"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int R, C, target, M;\n    cin >> R >> C >> target >> M;\n    int mat[25][25];\n    for (int i = 0; i < R; ++i)\n        for (int j = 0; j < C; ++j)\n            cin >> mat[i][j];\n    // TODO 1: 雙層迴圈 + found 旗標找首次出現座標\n    // TODO 2: 枚舉百錢百雞（公雞最少解）\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int R, C, target, M;\n    cin >> R >> C >> target >> M;\n    int mat[25][25];\n    for (int i = 0; i < R; ++i)\n        for (int j = 0; j < C; ++j)\n            cin >> mat[i][j];\n\n    bool found = false;\n    int ar = -1, ac = -1;\n    for (int i = 0; i < R && !found; ++i) {\n        for (int j = 0; j < C; ++j) {\n            if (mat[i][j] == target) {\n                ar = i; ac = j;\n                found = true;\n                break;\n            }\n        }\n    }\n    if (found) cout << \"(\" << ar << \", \" << ac << \")\\n\";\n    else cout << \"NOT FOUND\\n\";\n\n    bool ok = false;\n    for (int x = 1; x <= M && !ok; ++x) {\n        for (int y = 1; x + y < M; ++y) {\n            int z = M - x - y;\n            if (z % 3 == 0 && 5 * x + 3 * y + z / 3 == M) {\n                cout << x << \" \" << y << \" \" << z << \"\\n\";\n                ok = true;\n                break;\n            }\n        }\n    }\n    if (!ok) cout << \"NONE\\n\";\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "3 3 7 100\n1 2 3\n4 7 7\n7 8 9\n",
+        "output": "(1, 1)\n4 18 78\n"
+      },
+      {
+        "input": "2 3 99 10\n1 2 3\n4 5 6\n",
+        "output": "NOT FOUND\nNONE\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "3 3 7 100\n1 2 3\n4 7 7\n7 8 9\n",
+        "output": "(1, 1)\n4 18 78\n",
+        "is_sample": true
+      },
+      {
+        "input": "2 3 99 10\n1 2 3\n4 5 6\n",
+        "output": "NOT FOUND\nNONE\n",
+        "is_sample": true
+      },
+      {
+        "input": "3 4 5 200\n5 5 5 5\n1 2 3 4\n5 6 7 8\n",
+        "output": "(0, 0)\n4 43 153\n",
+        "is_sample": false
+      },
+      {
+        "input": "4 3 12 150\n1 2 3\n4 5 6\n7 8 9\n10 11 12\n",
+        "output": "(3, 2)\n2 34 114\n",
+        "is_sample": false
+      },
+      {
+        "input": "2 2 0 50\n1 -1\n2 0\n",
+        "output": "(1, 1)\n2 9 39\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A05",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit1",
+    "source_file": "amber_unit_practice.json",
+    "title": "實心菱形與空心矩形圖形列印",
+    "difficulty": "基礎",
+    "tags": [
+      "巢狀迴圈",
+      "圖形列印",
+      "邊界條件"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": null,
+    "statement": "輸入三個正整數 n、R、C。\n1. 先印出半高為 n（總高為 2n - 1 列）的**實心星號菱形**（每列右側不要有多餘空白）。\n2. 接著印出一行 `---` 作為分隔線。\n3. 最後印出高 R 列、寬 C 欄的**空心星號矩形**（四周邊界印 `*`，內部印空白 `' '`）。",
+    "input_spec": "一行三個正整數 n R C（1 <= n <= 12，2 <= R, C <= 15）。",
+    "output_spec": "依題目格式輸出實心菱形、`---` 與空心矩形。",
+    "note": "菱形第 i 列（0-based，上半 0..n-1、下半 n-2..0）需印 n - 1 - i 個空白與 2 * i + 1 個 '*'；空心矩形邊界為 i == 0 || i == R - 1 || j == 0 || j == C - 1。",
+    "syntax_tools": [
+      {
+        "code": "string(k, ' ') + string(m, '*')",
+        "desc": "快速建立重複空白與星號字串"
+      },
+      {
+        "code": "i == 0 || i == R - 1 || j == 0 || j == C - 1",
+        "desc": "空心矩形四周邊界判斷"
+      }
+    ],
+    "hints": [
+      "把菱形拆成兩個迴圈：上半 i 從 0 到 n-1，下半 i 從 n-2 倒數回 0。",
+      "空心矩形內層逐格檢查是否在四條邊上，是就印 '*'，否則印 ' '。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n, R, C;\n    cin >> n >> R >> C;\n    // TODO: 輸出實心菱形、--- 與空心矩形\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    int n, R, C;\n    cin >> n >> R >> C;\n    for (int i = 0; i < n; ++i)\n        cout << string(n - 1 - i, ' ') << string(2 * i + 1, '*') << '\\n';\n    for (int i = n - 2; i >= 0; --i)\n        cout << string(n - 1 - i, ' ') << string(2 * i + 1, '*') << '\\n';\n    cout << \"---\\n\";\n    for (int i = 0; i < R; ++i) {\n        for (int j = 0; j < C; ++j) {\n            if (i == 0 || i == R - 1 || j == 0 || j == C - 1) cout << '*';\n            else cout << ' ';\n        }\n        cout << '\\n';\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "3 4 5\n",
+        "output": "  *\n ***\n*****\n ***\n  *\n---\n*****\n*   *\n*   *\n*****\n"
+      },
+      {
+        "input": "1 2 2\n",
+        "output": "*\n---\n**\n**\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "3 4 5\n",
+        "output": "  *\n ***\n*****\n ***\n  *\n---\n*****\n*   *\n*   *\n*****\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 2 2\n",
+        "output": "*\n---\n**\n**\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 3 6\n",
+        "output": "   *\n  ***\n *****\n*******\n *****\n  ***\n   *\n---\n******\n*    *\n******\n",
+        "is_sample": false
+      },
+      {
+        "input": "2 5 3\n",
+        "output": " *\n***\n *\n---\n***\n* *\n* *\n* *\n***\n",
+        "is_sample": false
+      },
+      {
+        "input": "5 4 4\n",
+        "output": "    *\n   ***\n  *****\n *******\n*********\n *******\n  *****\n   ***\n    *\n---\n****\n*  *\n*  *\n****\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A06",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit2",
+    "source_file": "amber_unit_practice.json",
+    "title": "任意進制互轉（2～36 進制）",
+    "difficulty": "中等",
+    "tags": [
+      "進制轉換",
+      "霍納法則",
+      "短除法",
+      "EOF多筆測資"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "bitsetViz",
+    "statement": "給定多筆測資，每筆包含來源進制 B1、目標進制 B2（2 <= B1, B2 <= 36）以及一個非負的 B1 進制字串 s（數位使用 0-9 與大寫 A-Z，轉成十進制後不超過 10^15）。\n請將 s 轉換為 B2 進制的大寫字串並輸出。",
+    "input_spec": "多筆測資直到 EOF。每行輸入 B1 B2 s（2 <= B1, B2 <= 36）。",
+    "output_spec": "每筆測資輸出一行轉換後的 B2 進制大寫字串（數值為 0 時輸出 `0`）。",
+    "note": "請使用 long long 儲存中間十進制數值避免溢位，並務必特判數值為 0 的情況！",
+    "syntax_tools": [
+      {
+        "code": "val = val * B1 + d;",
+        "desc": "霍納法則：任意 B1 進制轉十進制"
+      },
+      {
+        "code": "tbl[val % B2]; val /= B2;",
+        "desc": "短除法：十進制轉任意 B2 進制（記得 reverse）"
+      }
+    ],
+    "hints": [
+      "先寫字元轉數值：'0'..'9' 對應 0..9，'A'..'Z' 對應 10..35。",
+      "用霍納法則算出 long long dec 後，若 dec == 0 直接印 \"0\"。",
+      "用對照表 \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\" 反覆取餘數再 reverse。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\n#include <algorithm>\n#include <cctype>\nusing namespace std;\n\nint main() {\n    int B1, B2;\n    string s;\n    while (cin >> B1 >> B2 >> s) {\n        // TODO: 將 B1 進制的 s 轉為 B2 進制大寫字串輸出\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\n#include <algorithm>\n#include <cctype>\nusing namespace std;\n\nint main() {\n    int B1, B2;\n    string s;\n    string tbl = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\";\n    while (cin >> B1 >> B2 >> s) {\n        long long dec = 0;\n        for (char c : s) {\n            int d = isdigit((unsigned char)c) ? (c - '0') : (c - 'A' + 10);\n            dec = dec * B1 + d;\n        }\n        if (dec == 0) {\n            cout << \"0\\n\";\n            continue;\n        }\n        string ans = \"\";\n        while (dec > 0) {\n            ans.push_back(tbl[dec % B2]);\n            dec /= B2;\n        }\n        reverse(ans.begin(), ans.end());\n        cout << ans << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "16 2 FF\n10 5 27\n2 16 10110101\n",
+        "output": "11111111\n102\nB5\n"
+      },
+      {
+        "input": "10 36 0\n36 10 Z\n8 2 75\n",
+        "output": "0\n35\n111101\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "16 2 FF\n10 5 27\n2 16 10110101\n",
+        "output": "11111111\n102\nB5\n",
+        "is_sample": true
+      },
+      {
+        "input": "10 36 0\n36 10 Z\n8 2 75\n",
+        "output": "0\n35\n111101\n",
+        "is_sample": true
+      },
+      {
+        "input": "2 8 111010110\n16 10 1A3F\n5 10 4321\n",
+        "output": "726\n6719\n586\n",
+        "is_sample": false
+      },
+      {
+        "input": "36 16 AMBER\n10 16 1000000000000\n2 10 0000\n",
+        "output": "1102D43\nE8D4A51000\n0\n",
+        "is_sample": false
+      },
+      {
+        "input": "16 36 DEADBEEF\n10 2 1023\n8 16 777\n",
+        "output": "1PS9WXB\n1111111111\n1FF\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A07",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit2",
+    "source_file": "amber_unit_practice.json",
+    "title": "位元二補數截斷與 IPv4 子網路遮罩",
+    "difficulty": "中等",
+    "tags": [
+      "位元運算",
+      "二補數",
+      "子網路遮罩",
+      "EOF多筆測資"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "bitsetViz",
+    "statement": "練習位元運算（<<、>>、&、|）與固定位元溢位：\n每筆測資輸入兩個 4-bit 整數 a、b（皆在 -8 ~ 15 範圍內）以及一個 CIDR 遮罩長度 k（0 <= k <= 32）。\n請計算並輸出一行：\n1. a + b 在 **4-bit 無號整數（0~15）**截斷後的結果\n2. a + b 在 **4-bit 有號二補數（-8~7）**截斷後的結果\n3. a * b 在 **4-bit 有號二補數（-8~7）**截斷後的結果\n4. 前 k 位為 1、後 32-k 位為 0 的 IPv4 子網路遮罩（如 `/24` -> `255.255.255.0`）。",
+    "input_spec": "多筆測資直到 EOF。每行輸入三個整數 a b k（-8 <= a, b <= 15，0 <= k <= 32）。",
+    "output_spec": "每筆輸出一行：`無號和 有號和 有號積 子網路遮罩`（以單一空白隔開）。",
+    "note": "注意 C++ 對 32-bit unsigned int 左移 32 位是未定義行為！計算遮罩時必須特判 k == 0 回傳 0u。",
+    "syntax_tools": [
+      {
+        "code": "int u4 = x & 15; int s4 = (u4 >= 8) ? u4 - 16 : u4;",
+        "desc": "4-bit 無號與有號二補數截斷"
+      },
+      {
+        "code": "unsigned int mask = (k == 0) ? 0u : (~0u << (32 - k));",
+        "desc": "安全產生 32-bit 子網路遮罩"
+      }
+    ],
+    "hints": [
+      "對任何整數 x（包含負數），在 C++ 二補數表示下 `x & 15` 都會精準保留低 4 個 bit（值域 0..15）。",
+      "若低 4 位 u4 >= 8，表示最高位（符號位）為 1，減去 16 就是對應的 4-bit 有號值（-8..-1）。",
+      "把 32-bit mask 拆成四段：(mask >> 24) & 255、(mask >> 16) & 255、(mask >> 8) & 255、mask & 255。"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b, k;\n    while (cin >> a >> b >> k) {\n        // TODO: 輸出 4-bit 截斷結果與 IPv4 子網路遮罩\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nint toSigned4(int x) {\n    int u = x & 15;\n    return (u >= 8) ? (u - 16) : u;\n}\n\nint main() {\n    int a, b, k;\n    while (cin >> a >> b >> k) {\n        int uSum = (a + b) & 15;\n        int sSum = toSigned4(a + b);\n        int sMul = toSigned4(a * b);\n        unsigned int mask = (k == 0) ? 0u : (~0u << (32 - k));\n        cout << uSum << \" \" << sSum << \" \" << sMul << \" \"\n             << ((mask >> 24) & 255) << '.'\n             << ((mask >> 16) & 255) << '.'\n             << ((mask >> 8) & 255) << '.'\n             << (mask & 255) << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "5 4 24\n12 7 25\n",
+        "output": "9 -7 4 255.255.255.0\n3 3 4 255.255.255.128\n"
+      },
+      {
+        "input": "-8 -1 0\n7 1 32\n",
+        "output": "7 7 -8 0.0.0.0\n8 -8 7 255.255.255.255\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "5 4 24\n12 7 25\n",
+        "output": "9 -7 4 255.255.255.0\n3 3 4 255.255.255.128\n",
+        "is_sample": true
+      },
+      {
+        "input": "-8 -1 0\n7 1 32\n",
+        "output": "7 7 -8 0.0.0.0\n8 -8 7 255.255.255.255\n",
+        "is_sample": true
+      },
+      {
+        "input": "-3 -6 16\n3 5 8\n",
+        "output": "7 7 2 255.255.0.0\n8 -8 -1 255.0.0.0\n",
+        "is_sample": false
+      },
+      {
+        "input": "15 15 30\n-4 4 1\n",
+        "output": "14 -2 1 255.255.255.252\n0 0 0 128.0.0.0\n",
+        "is_sample": false
+      },
+      {
+        "input": "-7 -7 20\n6 6 28\n",
+        "output": "2 2 1 255.255.240.0\n12 -4 4 255.255.255.240\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A08",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit3",
+    "source_file": "amber_unit_practice.json",
+    "title": "字串編修與雙向凱撒密碼輪轉",
+    "difficulty": "基礎",
+    "tags": [
+      "string",
+      "substr",
+      "find",
+      "凱撒密碼",
+      "EOF多筆測資"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "stringOpsViz",
+    "statement": "給定多筆測資，每筆包含字串 s（長度 >= 3，不含空白）、目標子字串 t、以及整數偏移量 k（k 可為正、負或超過 26）。\n請依序完成並輸出一行三個結果：\n1. t 在 s 中首次出現的 0-based 索引（找不到輸出 `-1`）\n2. 將 s 去頭去尾後的中間子字串 `s.substr(1, s.size() - 2)`\n3. 將 s 中的英文字母套用凱撒輪轉（大寫仍在 A~Z 輪轉、小寫仍在 a~z 輪轉、非字母保持原樣）後的結果字串。",
+    "input_spec": "多筆測資直到 EOF。每行輸入 s t k（3 <= |s| <= 100，-1000 <= k <= 1000）。",
+    "output_spec": "每筆輸出一行：`首次索引 去頭去尾字串 凱撒輪轉字串`（以單一空白隔開）。",
+    "note": "當偏移量 k 為負數時，C++ 取餘數可能得到負值，請用 `((c - 'A' + k) % 26 + 26) % 26 + 'A'` 保證安全！",
+    "syntax_tools": [
+      {
+        "code": "auto pos = s.find(t); if (pos == string::npos)",
+        "desc": "子字串搜尋與 npos 檢查"
+      },
+      {
+        "code": "((c - 'A' + k) % 26 + 26) % 26 + 'A'",
+        "desc": "支援正負任意 k 的字母安全輪轉"
+      }
+    ],
+    "hints": [
+      "記得先用 s.find(t) 與 s.substr(1, s.size() - 2) 算出前兩項，再對 s 做凱撒加密。",
+      "凱撒輪轉用 for (char& c : s)，分別用 isupper / islower 判斷大小寫，非英文字元（數字／符號）不要動。",
+      "負數安全取模：先加 k 後 `% 26`，再 `+ 26` 後 `% 26`。"
+    ],
+    "starter_code": "#include <iostream>\n#include <string>\n#include <cctype>\nusing namespace std;\n\nint main() {\n    string s, t;\n    int k;\n    while (cin >> s >> t >> k) {\n        // TODO: 輸出 find 結果、去頭去尾 substr 與凱撒輪轉結果\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <string>\n#include <cctype>\nusing namespace std;\n\nint main() {\n    string s, t;\n    int k;\n    while (cin >> s >> t >> k) {\n        auto pos = s.find(t);\n        int idx = (pos == string::npos) ? -1 : (int)pos;\n        string mid = s.substr(1, s.size() - 2);\n        for (char& c : s) {\n            if (isupper((unsigned char)c))\n                c = (char)(((c - 'A' + k) % 26 + 26) % 26 + 'A');\n            else if (islower((unsigned char)c))\n                c = (char)(((c - 'a' + k) % 26 + 26) % 26 + 'a');\n        }\n        cout << idx << \" \" << mid << \" \" << s << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "Amber2026 ber 3\nXYZxyz z -1\n",
+        "output": "2 mber202 Dpehu2026\n5 YZxy WXYwxy\n"
+      },
+      {
+        "input": "HelloWorld Cat 26\nabcABC bc -29\n",
+        "output": "-1 elloWorl HelloWorld\n1 bcAB xyzXYZ\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "Amber2026 ber 3\nXYZxyz z -1\n",
+        "output": "2 mber202 Dpehu2026\n5 YZxy WXYwxy\n",
+        "is_sample": true
+      },
+      {
+        "input": "HelloWorld Cat 26\nabcABC bc -29\n",
+        "output": "-1 elloWorl HelloWorld\n1 bcAB xyzXYZ\n",
+        "is_sample": true
+      },
+      {
+        "input": "CodingPass Pass 5\nTest_123 _12 100\n",
+        "output": "6 odingPas HtinslUfxx\n4 est_12 Paop_123\n",
+        "is_sample": false
+      },
+      {
+        "input": "aZbY Zb -52\nCPP17 P 13\n",
+        "output": "1 Zb aZbY\n1 PP1 PCC17\n",
+        "is_sample": false
+      },
+      {
+        "input": "QuickFox Fox -13\nAAA AA 0\n",
+        "output": "5 uickFo DhvpxSbk\n0 A AAA\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A09",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit3",
+    "source_file": "amber_unit_practice.json",
+    "title": "二維矩陣行列總和與轉置",
+    "difficulty": "基礎",
+    "tags": [
+      "二維陣列",
+      "矩陣轉置",
+      "巢狀迴圈"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "arrayIndexViz",
+    "statement": "輸入一個 R 列 C 欄的二維整數矩陣 A（1 <= R, C <= 20）。\n1. 第一行輸出原本每一列的總和（共 R 個數字，空白隔開）。\n2. 接著輸出 A 的**轉置矩陣**（共 C 列、每列 R 個數字，即原本的第 c 欄變成第 c 列，數字間以單一空白隔開）。",
+    "input_spec": "第一行輸入兩個整數 R 與 C（1 <= R, C <= 20）。接下來 R 行，每行 C 個整數。",
+    "output_spec": "第一行輸出 R 個列總和；接下來 C 行輸出轉置後的 C × R 矩陣。",
+    "note": "轉置時外層迴圈跑原欄索引 c = 0..C-1，內層迴圈跑原列索引 r = 0..R-1，輸出 A[r][c]！",
+    "syntax_tools": [
+      {
+        "code": "int a[25][25];",
+        "desc": "靜態二維陣列宣告"
+      },
+      {
+        "code": "cout << \" \" + !r << a[r][c];",
+        "desc": "首項不加空白輸出格式"
+      }
+    ],
+    "hints": [
+      "讀入時順便累加每列總和 rowSum[r] += a[r][c]。",
+      "轉置矩陣的大小是 C 列 × R 欄，第 c 列第 r 欄的值就是原矩陣的 a[r][c]。"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int R, C;\n    cin >> R >> C;\n    int a[25][25];\n    // TODO: 讀入矩陣、輸出各列總和與轉置矩陣\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int R, C;\n    cin >> R >> C;\n    int a[25][25];\n    for (int r = 0; r < R; ++r) {\n        long long sum = 0;\n        for (int c = 0; c < C; ++c) {\n            cin >> a[r][c];\n            sum += a[r][c];\n        }\n        cout << \" \" + !r << sum;\n    }\n    cout << \"\\n\";\n    for (int c = 0; c < C; ++c) {\n        for (int r = 0; r < R; ++r) {\n            cout << \" \" + !r << a[r][c];\n        }\n        cout << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "2 3\n1 2 3\n4 5 6\n",
+        "output": "6 15\n1 4\n2 5\n3 6\n"
+      },
+      {
+        "input": "3 2\n10 -5\n0 20\n7 3\n",
+        "output": "5 20 10\n10 0 7\n-5 20 3\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "2 3\n1 2 3\n4 5 6\n",
+        "output": "6 15\n1 4\n2 5\n3 6\n",
+        "is_sample": true
+      },
+      {
+        "input": "3 2\n10 -5\n0 20\n7 3\n",
+        "output": "5 20 10\n10 0 7\n-5 20 3\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 4\n5 10 15 20\n",
+        "output": "50\n5\n10\n15\n20\n",
+        "is_sample": false
+      },
+      {
+        "input": "4 1\n9\n8\n7\n6\n",
+        "output": "9 8 7 6\n9 8 7 6\n",
+        "is_sample": false
+      },
+      {
+        "input": "3 3\n1 0 2\n-1 3 1\n0 4 -2\n",
+        "output": "3 3 2\n1 -1 0\n0 3 4\n2 1 -2\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A10",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit3",
+    "source_file": "amber_unit_practice.json",
+    "title": "C 字串截斷、整行計長與跳脫路徑格式",
+    "difficulty": "基礎",
+    "tags": [
+      "C字串",
+      "跳脫字元",
+      "cin.getline",
+      "puts"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": null,
+    "statement": "練習 C 字串 `char[]`、`cin.getline()` 與跳脫字元（`\\\\`、`\\\"`）：\n輸入一整數 N，接著有 N 行含空白的檔案名稱字串（每行不超過 100 字元）。\n請對每一行：\n1. 使用 `cin.getline` 讀取，手動偵測 `'\\0'` 計算原長度 `len`。\n2. 複製到另一個字元陣列後，將中點索引 `len / 2` 設為 `'\\0'`（截半）。\n3. 輸出格式：`C:\\Amber\\\"原字串\" -> \"截半字串\" (len)`（注意反斜線與雙引號跳脫！）。",
+    "input_spec": "第一行一個整數 N（1 <= N <= 20），接著 N 行文字（可能含空白，每行長度 1..100）。",
+    "output_spec": "共 N 行，每行輸出跳脫格式化結果。",
+    "note": "讀完 N 後記得先吃掉該行剩餘換行（`cin.ignore()`），再用 `cin.getline(buf, 105)` 讀取含空白的每一行！",
+    "syntax_tools": [
+      {
+        "code": "cin.getline(buf, 105);",
+        "desc": "讀取含空白整行至 C 字元陣列"
+      },
+      {
+        "code": "strcpy(half, buf); half[len / 2] = '\\0';",
+        "desc": "C 字串複製與手動結尾截斷"
+      }
+    ],
+    "hints": [
+      "讀完 `cin >> N;` 後立刻呼叫 `cin.ignore(1000, '\\n');` 避免第一行讀到空字串。",
+      "印出反斜線要寫 `\\\\`，印出雙引號要寫 `\\\"`。"
+    ],
+    "starter_code": "#include <iostream>\n#include <cstring>\nusing namespace std;\n\nint main() {\n    int N;\n    cin >> N;\n    cin.ignore(1000, '\\n');\n    char buf[105], half[105];\n    while (N--) {\n        cin.getline(buf, 105);\n        // TODO: 手動偵測 '\\0' 算長度、截半並輸出跳脫格式\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <cstring>\nusing namespace std;\n\nint main() {\n    int N;\n    cin >> N;\n    cin.ignore(1000, '\\n');\n    char buf[105], half[105];\n    while (N--) {\n        cin.getline(buf, 105);\n        int len = 0;\n        while (buf[len] != '\\0') len++;\n        strcpy(half, buf);\n        half[len / 2] = '\\0';\n        cout << \"C:\\\\Amber\\\\\\\"\" << buf << \"\\\" -> \\\"\" << half << \"\\\" (\" << len << \")\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "2\nCodingPass\nHello World!\n",
+        "output": "C:\\Amber\\\"CodingPass\" -> \"Codin\" (10)\nC:\\Amber\\\"Hello World!\" -> \"Hello \" (12)\n"
+      },
+      {
+        "input": "1\nA\n",
+        "output": "C:\\Amber\\\"A\" -> \"\" (1)\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "2\nCodingPass\nHello World!\n",
+        "output": "C:\\Amber\\\"CodingPass\" -> \"Codin\" (10)\nC:\\Amber\\\"Hello World!\" -> \"Hello \" (12)\n",
+        "is_sample": true
+      },
+      {
+        "input": "1\nA\n",
+        "output": "C:\\Amber\\\"A\" -> \"\" (1)\n",
+        "is_sample": true
+      },
+      {
+        "input": "3\nMy Project\nC++17 Guide\nabcd\n",
+        "output": "C:\\Amber\\\"My Project\" -> \"My Pr\" (10)\nC:\\Amber\\\"C++17 Guide\" -> \"C++17\" (11)\nC:\\Amber\\\"abcd\" -> \"ab\" (4)\n",
+        "is_sample": false
+      },
+      {
+        "input": "2\n   \n123456789\n",
+        "output": "C:\\Amber\\\"   \" -> \" \" (3)\nC:\\Amber\\\"123456789\" -> \"1234\" (9)\n",
+        "is_sample": false
+      },
+      {
+        "input": "2\nAmber Academy 2026\nmain.cpp\n",
+        "output": "C:\\Amber\\\"Amber Academy 2026\" -> \"Amber Aca\" (18)\nC:\\Amber\\\"main.cpp\" -> \"main\" (8)\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A11",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit4",
+    "source_file": "amber_unit_practice.json",
+    "title": "遞迴 GCD、防溢位 LCM 與費氏數列",
+    "difficulty": "基礎",
+    "tags": [
+      "遞迴",
+      "GCD",
+      "LCM",
+      "費氏數列",
+      "EOF多筆測資"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "f91RecursionViz",
+    "statement": "撰寫遞迴函式 `long long gcd(long long a, long long b)`（歐幾里得輾轉相除法），以及求費氏數列第 k 項的函式（f(0)=0, f(1)=1, f(k)=f(k-1)+f(k-2)）。\n每筆測資輸入兩個正整數 a、b（1 <= a, b <= 10^9）與非負整數 k（0 <= k <= 50）。\n請輸出：`gcd(a, b) lcm(a, b) f(k)`。",
+    "input_spec": "多筆測資直到 EOF。每行輸入三個整數 a b k（1 <= a, b <= 10^9，0 <= k <= 50）。",
+    "output_spec": "每筆輸出一行三個整數：`gcd lcm fib`，皆使用 64 位元整數（long long）。",
+    "note": "計算 LCM 時請寫 `(a / g) * b`（先除後乘防溢位）；f(50) 約 1.25×10^10，若純樹狀遞迴不記憶會 TLE，可用記憶化陣列或迴圈快速求值！",
+    "syntax_tools": [
+      {
+        "code": "long long gcd(long long a, long long b) { return b == 0 ? a : gcd(b, a % b); }",
+        "desc": "歐幾里得遞迴 GCD"
+      },
+      {
+        "code": "long long lcm = (a / g) * b;",
+        "desc": "先除後乘防止 a * b 溢位"
+      }
+    ],
+    "hints": [
+      "遞迴終止條件：當 b == 0 時回傳 a，否則回傳 gcd(b, a % b)。",
+      "千萬別寫 `a * b / g`：當 a = b = 10^9 時 `a * b` 可能接近上限，養成習慣先除後乘 `(a / g) * b`。",
+      "k 最大到 50，記得用 `long long` 陣列記憶化遞迴（或迴圈）避免 $O(2^{50})$ TLE！"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nlong long gcd(long long a, long long b) {\n    // TODO: 歐幾里得遞迴\n    return 1;\n}\n\nint main() {\n    long long a, b;\n    int k;\n    while (cin >> a >> b >> k) {\n        // TODO: 輸出 gcd(a, b)、lcm(a, b) 與 f(k)\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nlong long memo[55];\nbool vis[55];\n\nlong long gcd(long long a, long long b) {\n    if (b == 0) return a;\n    return gcd(b, a % b);\n}\n\nlong long fib(int k) {\n    if (k <= 1) return k;\n    if (vis[k]) return memo[k];\n    vis[k] = true;\n    return memo[k] = fib(k - 1) + fib(k - 2);\n}\n\nint main() {\n    long long a, b;\n    int k;\n    while (cin >> a >> b >> k) {\n        long long g = gcd(a, b);\n        long long l = (a / g) * b;\n        cout << g << \" \" << l << \" \" << fib(k) << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "48 18 10\n7 13 0\n",
+        "output": "6 144 55\n1 91 0\n"
+      },
+      {
+        "input": "1000000000 999999999 50\n12 12 1\n",
+        "output": "1 999999999000000000 12586269025\n12 12 1\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "48 18 10\n7 13 0\n",
+        "output": "6 144 55\n1 91 0\n",
+        "is_sample": true
+      },
+      {
+        "input": "1000000000 999999999 50\n12 12 1\n",
+        "output": "1 999999999000000000 12586269025\n12 12 1\n",
+        "is_sample": true
+      },
+      {
+        "input": "252 105 20\n1 1000000000 30\n",
+        "output": "21 1260 6765\n1 1000000000 832040\n",
+        "is_sample": false
+      },
+      {
+        "input": "81 27 45\n100 75 2\n",
+        "output": "27 81 1134903170\n25 300 1\n",
+        "is_sample": false
+      },
+      {
+        "input": "999999937 999999929 40\n36 60 15\n",
+        "output": "1 999999866000004473 102334155\n12 180 610\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A12",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit5",
+    "source_file": "amber_unit_practice.json",
+    "title": "動態記憶體配置與前綴和區間查詢",
+    "difficulty": "基礎",
+    "tags": [
+      "動態記憶體",
+      "new/delete[]",
+      "指標",
+      "前綴和"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "ptrBasicsViz",
+    "statement": "實作動態記憶體管理（`new[]` 與 `delete[]`）：\n每筆測資先輸入陣列長度 n（1 <= n <= 100000）與查詢次數 q（1 <= q <= 100000），接著輸入 n 個整數。\n請以 `long long* pref = new long long[n + 1]` 動態配置前綴和陣列，回答 q 筆區間加總查詢 `[L, R]`（1-based 閉區間，1 <= L <= R <= n），並在每筆測資結束後以 `delete[] pref;` 正確釋放記憶體！",
+    "input_spec": "多筆測資直到 EOF。每筆測資第一行 n q；第二行 n 個整數；接著 q 行每行兩個整數 L R。",
+    "output_spec": "每筆查詢輸出一行，代表區間 [L, R] 的元素總和。",
+    "note": "請記得使用 `new[]` 配對 `delete[]`（不要漏掉 `[]`），並將指標歸零 `pref = nullptr;` 養成安全習慣！",
+    "syntax_tools": [
+      {
+        "code": "long long* pref = new long long[n + 1];",
+        "desc": "執行期依輸入大小配置動態陣列"
+      },
+      {
+        "code": "delete[] pref; pref = nullptr;",
+        "desc": "釋放陣列記憶體防 Memory Leak"
+      }
+    ],
+    "hints": [
+      "令 pref[0] = 0，pref[i] = pref[i - 1] + x（i 從 1 到 n）。",
+      "任何區間 [L, R] 的總和只要 O(1) 計算：pref[R] - pref[L - 1]。",
+      "每組測資處理完務必呼叫 delete[] pref;。"
+    ],
+    "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(NULL);\n    int n, q;\n    while (cin >> n >> q) {\n        // TODO: 用 new long long[n + 1] 建立前綴和、回答查詢並 delete[]\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(NULL);\n    int n, q;\n    while (cin >> n >> q) {\n        long long* pref = new long long[n + 1];\n        pref[0] = 0;\n        for (int i = 1; i <= n; ++i) {\n            long long x;\n            cin >> x;\n            pref[i] = pref[i - 1] + x;\n        }\n        while (q--) {\n            int l, r;\n            cin >> l >> r;\n            cout << (pref[r] - pref[l - 1]) << \"\\n\";\n        }\n        delete[] pref;\n        pref = nullptr;\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "5 3\n10 20 30 40 50\n1 3\n2 5\n4 4\n",
+        "output": "60\n140\n40\n"
+      },
+      {
+        "input": "4 2\n-5 10 -3 8\n1 4\n2 3\n",
+        "output": "10\n7\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "5 3\n10 20 30 40 50\n1 3\n2 5\n4 4\n",
+        "output": "60\n140\n40\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 2\n-5 10 -3 8\n1 4\n2 3\n",
+        "output": "10\n7\n",
+        "is_sample": true
+      },
+      {
+        "input": "1 2\n1000000000\n1 1\n1 1\n",
+        "output": "1000000000\n1000000000\n",
+        "is_sample": false
+      },
+      {
+        "input": "6 3\n1000000000 1000000000 1000000000 -500000000 250000000 250000000\n1 6\n1 3\n4 6\n3 2\n1 2 3\n1 3\n2 2\n",
+        "output": "3000000000\n3000000000\n0\n6\n2\n",
+        "is_sample": false
+      },
+      {
+        "input": "5 4\n0 0 0 0 0\n1 5\n2 4\n3 3\n1 1\n",
+        "output": "0\n0\n0\n0\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A13",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit6",
+    "source_file": "amber_unit_practice.json",
+    "title": "迭代器安全刪除與 map 結構化綁定統計",
+    "difficulty": "中等",
+    "tags": [
+      "迭代器",
+      "安全刪除",
+      "erase",
+      "map",
+      "結構化綁定"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "vectorOpsViz",
+    "statement": "實戰演練大一核心迭代器技巧：\n1. 輸入整數 n 與門檻值 T，接著輸入 n 個整數存入 `vector<int> v`。請使用迭代器迴圈安全刪除（`it = v.erase(it)`）移除所有**小於 T** 的元素（測資包含多個連續需刪除元素！），再以反向迭代器 `rbegin()`～`rend()` 由尾到頭印出剩餘元素（若全被刪光則印 `EMPTY`）。\n2. 接著輸入一行不含空白的字串 s，先用 `for (char& c : s)` 全部轉大寫，再用 `map<char, int>` 統計各字元出現次數，以 C++17 結構化綁定 `for (auto& [ch, cnt] : mp)` 依字典序輸出 `字元:次數`（空白隔開），最後一行輸出字典序最大的字元（可用 `prev(mp.end())->first`）。",
+    "input_spec": "第一行兩個整數 n T（1 <= n <= 1000）；第二行 n 個整數；第三行一個不含空白字串 s（1 <= |s| <= 200）。",
+    "output_spec": "第一行輸出反向剩餘元素或 EMPTY；第二行輸出字元統計 `A:2 B:1 ...`；第三行輸出字典序最大字元。",
+    "note": "切記迴圈內刪除寫 `if (*it < T) it = v.erase(it); else ++it;`！直接 `v.erase(it); ++it;` 遇到連續小於 T 的數字必會漏刪或崩潰。",
+    "syntax_tools": [
+      {
+        "code": "if (*it < T) it = v.erase(it); else ++it;",
+        "desc": "安全刪除避免迭代器失效"
+      },
+      {
+        "code": "for (auto& [ch, cnt] : mp)",
+        "desc": "C++17 結構化綁定走訪 map"
+      }
+    ],
+    "hints": [
+      "vector 刪除時不要在 for (...) 標頭寫 ++it，把 ++it 放進 else 裡。",
+      "map 本身是雙向迭代器（不能寫 mp.end() - 1），取最後一筆請用 prev(mp.end())->first 或 mp.rbegin()->first。"
+    ],
+    "starter_code": "#include <iostream>\n#include <vector>\n#include <string>\n#include <map>\n#include <cctype>\n#include <iterator>\nusing namespace std;\n\nint main() {\n    int n, T;\n    cin >> n >> T;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n    string s;\n    cin >> s;\n    // TODO 1: 迭代器安全刪除 < T 並反向輸出\n    // TODO 2: char& 轉大寫 + map 結構化綁定統計 + 印出最大鍵\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <vector>\n#include <string>\n#include <map>\n#include <cctype>\n#include <iterator>\nusing namespace std;\n\nint main() {\n    int n, T;\n    cin >> n >> T;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n    string s;\n    cin >> s;\n\n    for (auto it = v.begin(); it != v.end(); ) {\n        if (*it < T) it = v.erase(it);\n        else ++it;\n    }\n    if (v.empty()) {\n        cout << \"EMPTY\\n\";\n    } else {\n        int first = 1;\n        for (auto it = v.rbegin(); it != v.rend(); ++it) {\n            cout << \" \" + first << *it;\n            first = 0;\n        }\n        cout << \"\\n\";\n    }\n\n    map<char, int> mp;\n    for (char& c : s) {\n        c = (char)toupper((unsigned char)c);\n        mp[c]++;\n    }\n    int first = 1;\n    for (auto& [ch, cnt] : mp) {\n        cout << \" \" + first << ch << ':' << cnt;\n        first = 0;\n    }\n    cout << \"\\n\" << prev(mp.end())->first << \"\\n\";\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "6 10\n5 3 20 1 2 15\naBaCca\n",
+        "output": "15 20\nA:3 B:1 C:2\nC\n"
+      },
+      {
+        "input": "4 100\n10 20 30 40\nzzz\n",
+        "output": "EMPTY\nZ:3\nZ\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "6 10\n5 3 20 1 2 15\naBaCca\n",
+        "output": "15 20\nA:3 B:1 C:2\nC\n",
+        "is_sample": true
+      },
+      {
+        "input": "4 100\n10 20 30 40\nzzz\n",
+        "output": "EMPTY\nZ:3\nZ\n",
+        "is_sample": true
+      },
+      {
+        "input": "5 0\n-5 -4 0 -1 7\nAmber\n",
+        "output": "7 0\nA:1 B:1 E:1 M:1 R:1\nR\n",
+        "is_sample": false
+      },
+      {
+        "input": "7 5\n5 5 4 4 4 6 5\nCpp17\n",
+        "output": "5 6 5 5\n1:1 7:1 C:1 P:2\nP\n",
+        "is_sample": false
+      },
+      {
+        "input": "3 -10\n-20 -10 -5\nHelloWorld\n",
+        "output": "-5 -10\nD:1 E:1 H:1 L:3 O:2 R:1 W:1\nW\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A14",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit7",
+    "source_file": "amber_unit_practice.json",
+    "title": "不重複全排列與異位詞判定",
+    "difficulty": "基礎",
+    "tags": [
+      "algorithm",
+      "next_permutation",
+      "prev_permutation",
+      "is_permutation"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "cantorPermViz",
+    "statement": "熟練 `<algorithm>` 排列工具箱：\n1. 輸入字串 a 與字串 b，先判斷兩者是否互為異位詞（Anagram，可使用 `is_permutation`），輸出 `YES` 或 `NO`。\n2. 接著輸入整數 n（1 <= n <= 6）與 n 個整數（可能未排序且含重複數字），先印出所有**由小到大**的不重複字典序排列（每行一組），印出 `---`，再以 `prev_permutation` 印出所有**由大到小**的不重複字典序排列。",
+    "input_spec": "第一行兩個不含空白字串 a b；第二行一個整數 n（1 <= n <= 6）；第三行 n 個整數。",
+    "output_spec": "第一行 YES 或 NO；接著升冪全排列、一行 `---`、降冪全排列（數字間單一空白隔開）。",
+    "note": "升冪全排列前一定要先 `sort(v.begin(), v.end())`；降冪全排列前要先 `sort(v.rbegin(), v.rend())`；兩者皆使用 `do ... while`！",
+    "syntax_tools": [
+      {
+        "code": "a.size() == b.size() && is_permutation(a.begin(), a.end(), b.begin())",
+        "desc": "判斷兩字串是否互為排列"
+      },
+      {
+        "code": "do { ... } while (next_permutation(v.begin(), v.end()));",
+        "desc": "自動去重枚舉全排列"
+      }
+    ],
+    "hints": [
+      "使用 is_permutation 前務必先檢查 a.size() == b.size()！",
+      "利用 next_permutation 印完後，改用 sort(v.rbegin(), v.rend()) + do-while prev_permutation 印出降冪排列。"
+    ],
+    "starter_code": "#include <iostream>\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    string a, b;\n    int n;\n    cin >> a >> b >> n;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n    // TODO: 判斷異位詞，再輸出升冪與降冪不重複全排列\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    string a, b;\n    int n;\n    cin >> a >> b >> n;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n\n    bool anag = (a.size() == b.size()) && is_permutation(a.begin(), a.end(), b.begin());\n    cout << (anag ? \"YES\" : \"NO\") << \"\\n\";\n\n    sort(v.begin(), v.end());\n    do {\n        for (int i = 0; i < n; ++i) cout << \" \" + !i << v[i];\n        cout << \"\\n\";\n    } while (next_permutation(v.begin(), v.end()));\n\n    cout << \"---\\n\";\n\n    sort(v.rbegin(), v.rend());\n    do {\n        for (int i = 0; i < n; ++i) cout << \" \" + !i << v[i];\n        cout << \"\\n\";\n    } while (prev_permutation(v.begin(), v.end()));\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "listen silent\n3\n2 1 1\n",
+        "output": "YES\n1 1 2\n1 2 1\n2 1 1\n---\n2 1 1\n1 2 1\n1 1 2\n"
+      },
+      {
+        "input": "abc abcd\n2\n5 2\n",
+        "output": "NO\n2 5\n5 2\n---\n5 2\n2 5\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "listen silent\n3\n2 1 1\n",
+        "output": "YES\n1 1 2\n1 2 1\n2 1 1\n---\n2 1 1\n1 2 1\n1 1 2\n",
+        "is_sample": true
+      },
+      {
+        "input": "abc abcd\n2\n5 2\n",
+        "output": "NO\n2 5\n5 2\n---\n5 2\n2 5\n",
+        "is_sample": true
+      },
+      {
+        "input": "aab aba\n3\n3 1 2\n",
+        "output": "YES\n1 2 3\n1 3 2\n2 1 3\n2 3 1\n3 1 2\n3 2 1\n---\n3 2 1\n3 1 2\n2 3 1\n2 1 3\n1 3 2\n1 2 3\n",
+        "is_sample": false
+      },
+      {
+        "input": "hello world\n1\n7\n",
+        "output": "NO\n7\n---\n7\n",
+        "is_sample": false
+      },
+      {
+        "input": "aabb bbaa\n4\n2 1 2 1\n",
+        "output": "YES\n1 1 2 2\n1 2 1 2\n1 2 2 1\n2 1 1 2\n2 1 2 1\n2 2 1 1\n---\n2 2 1 1\n2 1 2 1\n2 1 1 2\n1 2 2 1\n1 2 1 2\n1 1 2 2\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A15",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit9",
+    "source_file": "amber_unit_practice.json",
+    "title": "struct 多條件成績排行榜",
+    "difficulty": "中等",
+    "tags": [
+      "struct",
+      "自訂排序",
+      "sort",
+      "Lambda"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": null,
+    "statement": "定義結構體 `struct Student { string name; int math; int eng; int total; };`，讀入 N 位學生的姓名、數學成績與英文成績（`total = math + eng`）。\n請撰寫自訂 `sort` 比較函式，依以下規則排序並輸出排行榜：\n1. **總分 `total` 由高到低**\n2. 若總分相同，**數學 `math` 由高到低**\n3. 若總分與數學皆相同，**姓名 `name` 依字典序由小到大**。",
+    "input_spec": "第一行整數 N（1 <= N <= 200）。接下來 N 行，每行輸入 `name math eng`。",
+    "output_spec": "共 N 行，依排名輸出 `名次 name total math eng`（名次從 1 到 N，以單一空白隔開）。",
+    "note": "自訂比較器必須滿足嚴格弱序（Strict Weak Ordering）：相等時一定要回傳 `false`，絕不可寫 `>=` 或 `<=`！",
+    "syntax_tools": [
+      {
+        "code": "struct Student { string name; int math, eng, total; };",
+        "desc": "以 struct 封裝多欄位資料"
+      },
+      {
+        "code": "sort(v.begin(), v.end(), cmp);",
+        "desc": "傳入自訂三層條件比較函式"
+      }
+    ],
+    "hints": [
+      "比較函式裡依序檢查：if (a.total != b.total) return a.total > b.total;。",
+      "接著檢查 if (a.math != b.math) return a.math > b.math;，最後 return a.name < b.name;。"
+    ],
+    "starter_code": "#include <iostream>\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int math, eng, total;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    // TODO: 讀入資料、多條件 sort 並輸出排行榜\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <vector>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int math, eng, total;\n};\n\nbool cmp(Student a, Student b) {\n    if (a.total != b.total) return a.total > b.total;\n    if (a.math != b.math) return a.math > b.math;\n    return a.name < b.name;\n}\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (int i = 0; i < n; ++i) {\n        cin >> v[i].name >> v[i].math >> v[i].eng;\n        v[i].total = v[i].math + v[i].eng;\n    }\n    sort(v.begin(), v.end(), cmp);\n    for (int i = 0; i < n; ++i) {\n        cout << (i + 1) << \" \" << v[i].name << \" \" << v[i].total << \" \"\n             << v[i].math << \" \" << v[i].eng << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "4\nBob 80 90\nAlice 90 80\nCharlie 80 90\nDave 100 95\n",
+        "output": "1 Dave 195 100 95\n2 Alice 170 90 80\n3 Bob 170 80 90\n4 Charlie 170 80 90\n"
+      },
+      {
+        "input": "3\nZoe 70 70\nAmy 70 70\nBen 70 70\n",
+        "output": "1 Amy 140 70 70\n2 Ben 140 70 70\n3 Zoe 140 70 70\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "4\nBob 80 90\nAlice 90 80\nCharlie 80 90\nDave 100 95\n",
+        "output": "1 Dave 195 100 95\n2 Alice 170 90 80\n3 Bob 170 80 90\n4 Charlie 170 80 90\n",
+        "is_sample": true
+      },
+      {
+        "input": "3\nZoe 70 70\nAmy 70 70\nBen 70 70\n",
+        "output": "1 Amy 140 70 70\n2 Ben 140 70 70\n3 Zoe 140 70 70\n",
+        "is_sample": true
+      },
+      {
+        "input": "5\nEve 60 100\nAda 95 65\nLeo 80 80\nMia 95 65\nKen 50 50\n",
+        "output": "1 Ada 160 95 65\n2 Mia 160 95 65\n3 Leo 160 80 80\n4 Eve 160 60 100\n5 Ken 100 50 50\n",
+        "is_sample": false
+      },
+      {
+        "input": "1\nSolo 88 92\n",
+        "output": "1 Solo 180 88 92\n",
+        "is_sample": false
+      },
+      {
+        "input": "4\nP4 10 90\nP3 50 50\nP2 50 50\nP1 90 10\n",
+        "output": "1 P1 100 90 10\n2 P2 100 50 50\n3 P3 100 50 50\n4 P4 100 10 90\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A16",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit9",
+    "source_file": "amber_unit_practice.json",
+    "title": "stack 括號匹配與 queue 排隊模擬",
+    "difficulty": "中等",
+    "tags": [
+      "stack",
+      "queue",
+      "資料結構",
+      "括號匹配"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": "queueCardsViz",
+    "statement": "同時練習 LIFO 的 `stack` 與 FIFO 的 `queue`：\n1. **括號合法檢查（`stack`）**：輸入一整數 M 與 M 行只含 `()[]{}` 的括號字串，對每一行判斷括號是否完全合法配對（輸出 `YES` 或 `NO`）。\n2. **佇列排隊模擬（`queue`）**：接著輸入操作次數 Q，每行指令為 `PUSH x`（將整數 x 加入隊尾）或 `POP`（若隊列非空則取出隊首並記錄；若為空則忽略）。最後輸出所有被 `POP` 出的數字（依取出順序空白隔開；若完全沒有取出任何數則輸出 `NONE`）。",
+    "input_spec": "第一行整數 M（1 <= M <= 20），接著 M 行括號字串；下一行整數 Q（1 <= Q <= 200），接著 Q 行指令（`PUSH x` 或 `POP`）。",
+    "output_spec": "前 M 行輸出 YES 或 NO；最後一行輸出所有被 POP 出的數字或 NONE。",
+    "note": "存取 `st.top()` 或 `q.front()` 前一定要先確認 `!st.empty()` / `!q.empty()`！括號掃完後還必須確認堆疊最後是空的（否則像 `((()` 會誤判為合法）。",
+    "syntax_tools": [
+      {
+        "code": "stack<char> st; st.push(c); st.top(); st.pop();",
+        "desc": "後進先出（LIFO）括號配對"
+      },
+      {
+        "code": "queue<int> q; q.push(x); q.front(); q.pop();",
+        "desc": "先進先出（FIFO）排隊模擬"
+      }
+    ],
+    "hints": [
+      "遇到左括號 ( [ { 就 push 進 stack；遇到右括號先看 stack 是否空，再檢查 top() 是否是對應的左括號。",
+      "掃完整個字串後，只有 `ok && st.empty()` 才是 YES。",
+      "queue 執行 POP 指令時，若 `!q.empty()` 先把 `q.front()` 存起來再 `q.pop()`。"
+    ],
+    "starter_code": "#include <iostream>\n#include <stack>\n#include <queue>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    int M;\n    cin >> M;\n    // TODO 1: 用 stack<char> 檢查 M 行括號字串\n    // TODO 2: 讀入 Q 與指令，用 queue<int> 模擬並輸出所有 POP 結果\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <stack>\n#include <queue>\n#include <vector>\n#include <string>\nusing namespace std;\n\nint main() {\n    int M;\n    cin >> M;\n    while (M--) {\n        string s;\n        cin >> s;\n        stack<char> st;\n        bool ok = true;\n        for (char c : s) {\n            if (c == '(' || c == '[' || c == '{') st.push(c);\n            else {\n                if (st.empty()) { ok = false; break; }\n                char t = st.top();\n                if ((c == ')' && t == '(') || (c == ']' && t == '[') || (c == '}' && t == '{')) st.pop();\n                else { ok = false; break; }\n            }\n        }\n        cout << ((ok && st.empty()) ? \"YES\" : \"NO\") << \"\\n\";\n    }\n    int Q;\n    cin >> Q;\n    queue<int> q;\n    vector<int> popped;\n    while (Q--) {\n        string op;\n        cin >> op;\n        if (op == \"PUSH\") {\n            int x;\n            cin >> x;\n            q.push(x);\n        } else if (op == \"POP\") {\n            if (!q.empty()) {\n                popped.push_back(q.front());\n                q.pop();\n            }\n        }\n    }\n    if (popped.empty()) cout << \"NONE\\n\";\n    else {\n        for (int i = 0; i < (int)popped.size(); ++i) cout << \" \" + !i << popped[i];\n        cout << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "3\n({[]})\n([)]\n((()\n5\nPUSH 10\nPUSH 20\nPOP\nPUSH 30\nPOP\n",
+        "output": "YES\nNO\nNO\n10 20\n"
+      },
+      {
+        "input": "2\n)\n[]{}()\n3\nPOP\nPUSH 5\nPUSH 6\n",
+        "output": "NO\nYES\nNONE\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "3\n({[]})\n([)]\n((()\n5\nPUSH 10\nPUSH 20\nPOP\nPUSH 30\nPOP\n",
+        "output": "YES\nNO\nNO\n10 20\n",
+        "is_sample": true
+      },
+      {
+        "input": "2\n)\n[]{}()\n3\nPOP\nPUSH 5\nPUSH 6\n",
+        "output": "NO\nYES\nNONE\n",
+        "is_sample": true
+      },
+      {
+        "input": "4\n((((()))))\n{[()()]}\n[(])\n{\n6\nPUSH 1\nPOP\nPOP\nPUSH 2\nPUSH 3\nPOP\n",
+        "output": "YES\nYES\nNO\nNO\n1 2\n",
+        "is_sample": false
+      },
+      {
+        "input": "2\n(()[])\n)(()\n4\nPUSH 9\nPUSH 8\nPOP\nPOP\n",
+        "output": "YES\nNO\n9 8\n",
+        "is_sample": false
+      },
+      {
+        "input": "2\n[({})]\n[({}]\n2\nPOP\nPOP\n",
+        "output": "YES\nNO\nNONE\n",
+        "is_sample": false
+      }
+    ]
+  },
+  {
+    "id": "A17",
+    "unit": "Amber-Unit-Practice",
+    "course_unit_id": "unit_const",
+    "source_file": "amber_unit_practice.json",
+    "title": "const 常數、唯讀參考與 cbegin/cend 統計",
+    "difficulty": "基礎",
+    "tags": [
+      "const",
+      "const參考",
+      "cbegin/cend",
+      "補充單元"
+    ],
+    "time_limit_sec": 2,
+    "preferred_compiler": "cpp_gpp",
+    "visualizer": null,
+    "statement": "（本題對應「補充單元：const 唯讀保護入門」）\n請定義常數 `const int PASS_LINE = 60;` 與唯讀統計函式 `int countPass(const vector<int>& v)`。\n每筆測資輸入人數 n（1 <= n <= 1000）與 n 個成績，請搭配 `const vector<int>&`、`for (const auto& x : v)` 與唯讀迭代器 `cbegin()/cend()`，計算並輸出：\n`及格人數 最高分 平均分`（平均分固定輸出到小數點後 2 位）。",
+    "input_spec": "多筆測資直到 EOF。每筆測資先輸入 n，接著 n 個整數成績（0 <= score <= 100）。",
+    "output_spec": "每筆輸出一行：`及格人數 最高分 平均分`（平均分至小數點後 2 位）。",
+    "note": "練習把不應被修改的常數與參考都加上 `const`，體會編譯器幫你防止誤改資料的保護作用。",
+    "syntax_tools": [
+      {
+        "code": "const int PASS_LINE = 60;",
+        "desc": "常數宣告防誤改"
+      },
+      {
+        "code": "int countPass(const vector<int>& v)",
+        "desc": "唯讀傳參考不複製又安全"
+      }
+    ],
+    "hints": [
+      "用 for (auto it = v.cbegin(); it != v.cend(); ++it) 走訪並找最大值。",
+      "計算平均分記得轉型成 double：(double)sum / v.size()。"
+    ],
+    "starter_code": "#include <iostream>\n#include <iomanip>\n#include <vector>\nusing namespace std;\n\nconst int PASS_LINE = 60;\n\nint countPass(const vector<int>& v) {\n    // TODO: 統計 >= PASS_LINE 的人數\n    return 0;\n}\n\nint main() {\n    int n;\n    while (cin >> n) {\n        vector<int> v(n);\n        for (auto& x : v) cin >> x;\n        // TODO: 用 const auto& / cbegin()..cend() 算出及格數、最高分與平均分\n    }\n    return 0;\n}\n",
+    "reference_code": "#include <iostream>\n#include <iomanip>\n#include <vector>\nusing namespace std;\n\nconst int PASS_LINE = 60;\n\nint countPass(const vector<int>& v) {\n    int cnt = 0;\n    for (const auto& x : v) {\n        if (x >= PASS_LINE) cnt++;\n    }\n    return cnt;\n}\n\nint main() {\n    int n;\n    while (cin >> n) {\n        vector<int> v(n);\n        for (auto& x : v) cin >> x;\n        int mx = *v.cbegin();\n        long long sum = 0;\n        for (auto it = v.cbegin(); it != v.cend(); ++it) {\n            if (*it > mx) mx = *it;\n            sum += *it;\n        }\n        cout << countPass(v) << \" \" << mx << \" \"\n             << fixed << setprecision(2) << ((double)sum / n) << \"\\n\";\n    }\n    return 0;\n}\n",
+    "samples": [
+      {
+        "input": "5\n55 60 82 40 93\n",
+        "output": "3 93 66.00\n"
+      },
+      {
+        "input": "3\n10 20 59\n",
+        "output": "0 59 29.67\n"
+      }
+    ],
+    "testcases": [
+      {
+        "input": "5\n55 60 82 40 93\n",
+        "output": "3 93 66.00\n",
+        "is_sample": true
+      },
+      {
+        "input": "3\n10 20 59\n",
+        "output": "0 59 29.67\n",
+        "is_sample": true
+      },
+      {
+        "input": "1\n100\n4\n60 60 60 60\n",
+        "output": "1 100 100.00\n4 60 60.00\n",
+        "is_sample": false
+      },
+      {
+        "input": "6\n0 100 50 75 88 61\n",
+        "output": "4 100 62.33\n",
+        "is_sample": false
+      },
+      {
+        "input": "4\n99 98 97 100\n",
+        "output": "4 100 98.50\n",
+        "is_sample": false
+      }
+    ]
   }
 ]

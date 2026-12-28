@@ -69,12 +69,12 @@ internal static class Program
             {
                 int units = doc.RootElement.GetProperty("units").GetArrayLength();
                 Log($"Curriculum loaded: {units} units");
-                if (units != 22) { Err($"Expected 22 units, got {units}"); Flush(); return 1; }
+                if (units < 22) { Err($"Expected at least 22 units, got {units}"); Flush(); return 1; }
             }
 
             var problems = engine.GetProblems();
             Log($"Problems loaded: {problems.Count}");
-            if (problems.Count != 103) { Err($"Expected 103 problems, got {problems.Count}"); Flush(); return 2; }
+            if (problems.Count < 103) { Err($"Expected at least 103 problems, got {problems.Count}"); Flush(); return 2; }
 
             var (peStatus, _) = JudgeEngine.CompareOutputs("1  2  3\n", "1 2 3\n");
             if (peStatus != "PE") { Err($"PE detection failed: {peStatus}"); Flush(); return 3; }
@@ -114,13 +114,14 @@ internal static class Program
                     gppPassed++;
                 }
             }
-            Log($"g++ problems passed: {gppPassed}/102");
+            int gppExpected = problems.Count - 1;
+            Log($"g++ problems passed: {gppPassed}/{gppExpected}");
 
             var mini = engine.JudgeMini("cpp_gpp", "#include <iostream>\nint main(){int a,b;std::cin>>a>>b;std::cout<<a+b<<'\\n';}",
                 new List<MiniCaseInput> { new() { Input = "3 4\n", Output = "7\n" } });
             if (mini.Verdict != "AC") { Err($"JudgeMini failed: {mini.Verdict}"); Flush(); return 12; }
             Log("JudgeMini test: PASS");
-            Log($"\nSELF-TEST PASSED: {gppPassed}/102 g++ AC, 140401A MSVC={(msvc140401A ? "AC" : "SKIP")}, PE PASS, JudgeMini PASS!");
+            Log($"\nSELF-TEST PASSED: {gppPassed}/{gppExpected} g++ AC, 140401A MSVC={(msvc140401A ? "AC" : "SKIP")}, PE PASS, JudgeMini PASS!");
             Flush();
             return 0;
         }
