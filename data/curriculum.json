@@ -2,8 +2,8 @@
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
   "version": "1.4.0",
   "total_units": 22,
-  "total_lessons": 47,
-  "total_mini_labs": 47,
+  "total_lessons": 48,
+  "total_mini_labs": 48,
   "total_problems": 103,
   "units": [
     {
@@ -678,7 +678,8 @@
               "code_example": "#include <cctype>\nstring s;\ngetline(cin, s); // 含空白整行讀取！\nfor (char &c : s) {\n    c = (char)toupper((unsigned char)c);\n}",
               "key_points": [
                 "字串包含空白時一定要用 getline(cin, s) 而非 cin >> s。",
-                "把 char 轉為 int 印出：(int)ch 即可看到 ASCII 內碼 (1312-B01)。"
+                "把 char 轉為 int 印出：(int)ch 即可看到 ASCII 內碼 (1312-B01)。",
+                "進階簡寫：`for (char c : s)` 可逐字唯讀走訪、`for (char& c : s)` 可直接原地改字元（詳見 Unit 6.4 迭代器完全攻略）。"
               ]
             },
             {
@@ -1518,6 +1519,122 @@
                 {
                   "input": "4\n-5 0 10 7\n",
                   "output": "-10 0 20 14\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u6_l4",
+          "type": "lesson",
+          "title": "6.4 大一迭代器完全攻略：char c : s、五大迭代器與安全刪除",
+          "subtitle": "一次掌握範圍 for（char c : s / auto&）、begin/end/rbegin、set/map 迭代器分級與 erase 安全刪除",
+          "xp": 80,
+          "est_min": 10,
+          "visualizer": "vectorOpsViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "看懂 for (char c : s)：範圍 for 的底層就是迭代器！",
+              "body": "很多初學者看到 **`for (char c : s)`** 會覺得很神奇，其實它是 C++11 的**範圍 `for`（Range-based `for`）語法糖**——編譯器在底層會自動把它展開成從 `s.begin()` 走到 `s.end()` 的迭代器迴圈！\n\n大一最常用的四種範圍 `for` 寫法：\n1. **`for (char c : s)`**（複製影本）：逐字讀取字串（計數、輸出），**改 `c` 不會影響原本的 `s`**。\n2. **`for (char& c : s)`**（加 `&` 改本尊）：直接原地修改字串中的每個字元（如轉大寫、凱撒加密）。\n3. **`for (const auto& x : v)`**（唯讀不複製）：遍歷 `vector<string>`、`set<string>` 等大物件最安全又快。\n4. **`for (const auto& [k, v] : mp)`**（C++17 結構化綁定）：直接拆出 `map` 或 `vector<pair>` 的鍵與值，不用再寫 `.first` / `.second`！",
+              "visualizer": "vectorOpsViz",
+              "code_example": "// 1. 唯讀遍歷字串（底層等價於 auto it = s.begin(); it != s.end(); ++it）\nstring s = \"Amber123\";\nint digits = 0;\nfor (char c : s) {\n    if (isdigit((unsigned char)c)) digits++;\n}\n\n// 2. 加 & 直接原地改寫字串（全部轉大寫！）\nfor (char& c : s) {\n    c = toupper((unsigned char)c); // s 變成 \"AMBER123\"\n}\n\n// 3. C++17 結構化綁定遍歷 map（省去 p.first / p.second）\nmap<string, int> score = {{\"Alice\", 95}, {\"Bob\", 88}};\nfor (const auto& [name, val] : score) {\n    cout << name << \": \" << val << \"\\n\";\n}",
+              "key_points": [
+                "`for (char c : s)` 只要支援 `begin()` / `end()` 的容器都能用（`string`、`vector`、`set`、`map`、固定大小陣列 `int a[5]`）。",
+                "想修改原容器內容一定要加 `&`：`for (char& c : s)` 或 `for (auto& x : v)`。",
+                "致命地雷：在範圍 `for` 走訪期間，絕不可對同一個容器呼叫 `push_back`、`insert` 或 `erase`（會讓隱藏迭代器失效造成未定義行為 UB）！"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "正向、唯讀與反向迭代器：begin/end、cbegin/cend、rbegin/rend",
+              "body": "迭代器（Iterator）就像**「容器專用的廣義指標」**，用 `*it` 取值、`++it` 前進到下一格，並永遠採**左閉右開區間 `[begin(), end())`**：\n- **`begin()` / `end()`（正向可改寫）**：`begin()` 指第 0 格；`end()` 指**最後一格的「下一格」（哨兵）**，**絕對不可寫 `*v.end()`！**\n- **`cbegin()` / `cend()`（唯讀 `const_iterator`）**：保證只能讀取 `*it`，若誤寫 `*it = 99` 編譯器立刻幫你擋下。\n- **`rbegin()` / `rend()`（反向迭代器）**：`rbegin()` 指最後一格、`rend()` 指第 0 格前面。**反向走訪時一樣是寫 `++it`（不是 `--it`！）**，且可直接用來降冪排序：`sort(v.rbegin(), v.rend());`！\n- **顯式型別 vs `auto`**：傳統課本會寫 `vector<int>::iterator it = v.begin();` 或 `map<string,int>::iterator it`，現代 C++ 一律用 `auto it = ...`；存取 `map` 成員用 **`it->first`** 與 **`it->second`**。",
+              "code_example": "vector<int> v = {10, 20, 30, 40};\n\n// 1. 正向迭代器（顯式寫法 vs auto 簡寫）\nfor (vector<int>::iterator it = v.begin(); it != v.end(); ++it) {\n    *it += 1; // 可直接改值\n}\n\n// 2. 唯讀迭代器（保護資料不被誤改）\nfor (auto it = v.cbegin(); it != v.cend(); ++it) {\n    cout << *it << \" \";\n}\n\n// 3. 反向迭代器（注意：往左走一樣是 ++it！）\nfor (auto it = v.rbegin(); it != v.rend(); ++it) {\n    cout << *it << \" \"; // 41 31 21 11\n}\nsort(v.rbegin(), v.rend()); // 一行降冪排序！\n\n// 4. map 迭代器：用箭頭 -> 取 key 與 value\nmap<string, int> mp = {{\"cpp\", 1}, {\"cpe\", 2}};\nfor (auto it = mp.begin(); it != mp.end(); ++it) {\n    cout << it->first << \"=\" << it->second << \"\\n\";\n}",
+              "key_points": [
+                "`end()` 與 `rend()` 都是「越過結尾的哨兵」，只用來比較 `it != c.end()`，絕對不能解參考 `*it`。",
+                "反向迭代器 `rbegin()` 往回走依然是用 `++it`（不是 `--it`）。",
+                "把 `v.rbegin(), v.rend()` 丟給 `std::sort` 是大一最省事的降冪排序寫法。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "大一必考能力分級：為什麼 vector 能 it + 1，set/map 卻會 CE？",
+              "body": "不同容器的底層記憶體結構不同，決定了它的迭代器能不能「跳格」——搞懂這三級就能避開 90% 的迭代器編譯錯誤（CE）：\n1. **隨機存取迭代器（Random Access）**：`vector`、`string`、`deque`、原生陣列指標 `a`～`a + n`\n   - 記憶體連續或可 O(1) 定位 → 支援 **`it + k`、`it - k`、`it2 - it1`（求索引／距離）、`it1 < it2`**，因此能直接呼叫 `std::sort`！\n2. **雙向迭代器（Bidirectional）**：`set`、`multiset`、`map`、`list`\n   - 節點散落在記憶體各處 → **只能 `++it` 和 `--it`**！**寫 `st.begin() + 1` 或 `it < st.end()` 會直接 CE！**\n   - 想前後移動要用 `<iterator>` 的 **`next(it, k)` / `prev(it, k)` / `advance(it, k)`**，求距離用 **`distance(a, b)`**，迴圈條件養成習慣一律寫 **`it != c.end()`**。\n3. **沒有迭代器的容器配接器（Adapters）**：`stack`、`queue`、`priority_queue` **沒有 `begin()` / `end()`**，不能用範圍 `for` 遍歷！",
+              "code_example": "// ✅ Random Access（vector / string / deque）：支援 it + k 與相減求索引\nvector<int> v = {5, 10, 15, 20};\nauto vit = v.begin() + 2;          // 指向 15\nint idx = vit - v.begin();         // 索引 = 2\n\n// ✅ Bidirectional（set / map / list）：不能 +1，要改用 next / prev\nset<int> st = {10, 30, 50};\n// auto bad = st.begin() + 1;      // ❌ 編譯錯誤 CE！\nauto secondIt = next(st.begin());  // ✅ 指向 30\nauto maxIt = prev(st.end());       // ✅ 取 set 最大值 50（前提：!st.empty()）\n\n// 通用迴圈寫法：一律寫 != 而不是 <，所有容器都能跑！\nfor (auto it = st.begin(); it != st.end(); ++it) {\n    cout << *it << \" \";\n}",
+              "key_points": [
+                "迴圈終止條件永遠寫 `it != c.end()`（不要寫 `<`），從 `vector` 換成 `set`/`map` 完全不用重寫。",
+                "取非空 `set` / `map` 的最大元素：`*prev(st.end())` 或 `*st.rbegin()`。",
+                "`stack`、`queue`、`priority_queue` 故意封裝成不提供迭代器，只能透過 `top()`/`front()` + `pop()` 取出。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "STL 演算法回傳迭代器 & 迴圈內安全刪除（it = v.erase(it)）",
+              "body": "大一寫題幾乎天天會用到回傳迭代器的 STL 演算法：`find`、`min_element`、`max_element`、`lower_bound`、`upper_bound`、`mp.find(key)`。\n- **黃金規則**：拿到回傳迭代器 `it` 後，**先判斷 `if (it != c.end())`**，確認有找到才能做 `*it` 或算索引 `it - v.begin()`！\n\n**大一最容易踩的崩潰地雷——邊走訪邊刪除元素**：\n- ❌ 錯誤：`for (auto it = v.begin(); it != v.end(); ++it) if (*it < 0) v.erase(it);` → `erase(it)` 後原本的 `it` 已經**失效**，再執行 `++it` 會跳過相鄰元素甚至直接 RE 崩潰！\n- ✅ 正確模板：**把 `++it` 移進 `else`，刪除時接住 `it = v.erase(it)`**（`erase` 會自動回傳「被刪元素原本的下一格」有效迭代器；`vector`、`set`、`map`、`string` 全部通用！）。",
+              "code_example": "vector<int> v = {3, -1, -2, 8, -5, 4};\n\n// 1. 演算法回傳迭代器：先確認 != v.end() 再使用！\nauto found = find(v.begin(), v.end(), 8);\nif (found != v.end()) {\n    cout << \"found 8 at index \" << (found - v.begin()) << \"\\n\";\n}\nauto mx = max_element(v.begin(), v.end()); // 非空時指向最大值 8\n\n// 2. 迴圈安全刪除所有負數（vector / set / map 通用標準寫法！）\nfor (auto it = v.begin(); it != v.end(); ) {\n    if (*it < 0) {\n        it = v.erase(it); // 接住下一個有效迭代器，不要 ++it！\n    } else {\n        ++it;\n    }\n}\n// 結果 v = {3, 8, 4}",
+              "key_points": [
+                "`find`、`lower_bound`、`mp.find(k)` 找不到時會回傳 `end()`，存取 `*it` 前一定要檢查 `it != c.end()`。",
+                "刪除元素的萬用口訣：「刪了接回傳（`it = c.erase(it)`），沒刪才 `++it`」。",
+                "對 `vector` 做 `push_back` 若觸發重新配置（reallocation），所有既有迭代器與參考都會失效，不可留著舊迭代器繼續用。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "關於大一常用的 C++ 迭代器與範圍 for，下列哪一項敘述「完全正確」？",
+              "options": [
+                "for (char c : s) { c = toupper(c); } 可以直接把字串 s 全部轉成大寫",
+                "對 set<int> st 使用 auto it = st.begin() + 1; 可以直接取得第二小的元素",
+                "反向迭代器 auto it = v.rbegin(); 往回走訪下一個元素時，依然要寫 ++it（不是 --it）",
+                "stack<int> 和 queue<int> 可以直接用 for (auto x : st) 遍歷所有元素"
+              ],
+              "answer": 2,
+              "explanation": "解析：1) for (char c : s) 是複製影本，要加 &（char& c : s）才會修改原字串；2) set 是雙向迭代器，不支援 + 1（會 CE），要用 next(st.begin())；3) 正確！rbegin() 到 rend() 方向已反轉，前進一律用 ++it；4) stack/queue 沒有 begin()/end()，不能用範圍 for。"
+            },
+            {
+              "type": "trace",
+              "prompt": "請追蹤這段結合 char& 範圍 for 與反向迭代器的程式，輸出會是什麼？",
+              "code": "string s = \"abc\";\nfor (char& c : s) c = c + 1;\nfor (auto it = s.rbegin(); it != s.rend(); ++it) {\n    cout << *it;\n}",
+              "options": [
+                "cba",
+                "bcd",
+                "dcb",
+                "編譯錯誤 CE"
+              ],
+              "answer": 2,
+              "explanation": "for (char& c : s) 加了 & 直接把 \"abc\" 改成 \"bcd\"；接著 rbegin() 到 rend() 搭配 ++it 由尾到頭印出，結果為 dcb！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊「迴圈內安全刪除 vector 所有負數」的標準迭代器寫法：",
+              "template": "for (auto it = v.begin(); it {{0}} v.end(); ) {\n    if (*it < 0) it = {{1}};\n    else {{2}};\n}",
+              "blanks": [
+                "!=",
+                "v.erase(it)",
+                "++it"
+              ],
+              "choices": [
+                "!=",
+                "<",
+                "v.erase(it)",
+                "v.pop_back()",
+                "++it",
+                "--it"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：大一迭代器綜合實戰（char& 轉大寫＋安全刪負數＋反向輸出）",
+              "prompt": "輸入第一行為一個不含空白的字串 s；第二行為整數 n，第三行為 n 個整數放入 vector<int> v。\n1. 使用範圍 for 參考 `for (char& c : s)` 把 s 中的小寫字母全轉成大寫並輸出第一行。\n2. 使用迭代器安全刪除（`it = v.erase(it)`）移除 v 中所有負數（`< 0`）。\n3. 使用反向迭代器 `rbegin()` 到 `rend()` 由尾到頭印出剩下的元素（元素間以單一空白隔開，行尾無多餘空白）；若全部被刪光則輸出 `EMPTY`。",
+              "starter_code": "#include <iostream>\n#include <string>\n#include <vector>\n#include <cctype>\nusing namespace std;\n\nint main() {\n    string s;\n    int n;\n    cin >> s >> n;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n\n    // TODO 1: 用 for (char& c : s) 將 s 轉大寫並輸出\n\n    // TODO 2: 用迭代器安全刪除 v 中所有 < 0 的元素\n\n    // TODO 3: 用 rbegin() ~ rend() 反向輸出剩餘元素（空則印 EMPTY）\n\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <string>\n#include <vector>\n#include <cctype>\nusing namespace std;\n\nint main() {\n    string s;\n    int n;\n    cin >> s >> n;\n    vector<int> v(n);\n    for (auto& x : v) cin >> x;\n\n    for (char& c : s) {\n        c = static_cast<char>(toupper(static_cast<unsigned char>(c)));\n    }\n    cout << s << \"\\n\";\n\n    for (auto it = v.begin(); it != v.end(); ) {\n        if (*it < 0) it = v.erase(it);\n        else ++it;\n    }\n\n    if (v.empty()) {\n        cout << \"EMPTY\\n\";\n    } else {\n        bool first = true;\n        for (auto it = v.rbegin(); it != v.rend(); ++it) {\n            if (!first) cout << ' ';\n            cout << *it;\n            first = false;\n        }\n        cout << \"\\n\";\n    }\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "AmberCpp2026\n6\n10 -3 -7 25 0 -1\n",
+                  "output": "AMBERCPP2026\n0 25 10\n"
+                },
+                {
+                  "input": "hello_world\n3\n-5 -2 -9\n",
+                  "output": "HELLO_WORLD\nEMPTY\n"
                 }
               ]
             }

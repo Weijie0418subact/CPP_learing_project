@@ -607,7 +607,11 @@
       ["<fstream>", "ofstream fout(\"square.txt\");", "寫出檔案內容"],
       ["<cstdlib>", "srand(seed); rand() % n;", "產生偽亂數序列（0 ~ n-1）"],
       ["參考與指標", "void f(int& a, int* b)", "傳參考直接改本尊；傳指標需傳位址 &x 並以 *b 存取"],
-      ["雙指標", "int *l = a, *r = a + n - 1;", "while (l < r) swap(*l++, *r--); 原地反轉"]
+      ["雙指標", "int *l = a, *r = a + n - 1;", "while (l < r) swap(*l++, *r--); 原地反轉"],
+      ["範圍 for（底層迭代器）", "for (char c : s) / for (char& c : s) / for (const auto& [k, v] : mp)", "不加 & 為影本、加 & 直接改本尊；遍歷中不可 push_back / erase"],
+      ["正向 / 反向迭代器", "begin()..end() / cbegin()..cend() / rbegin()..rend()", "end() 為超尾哨兵不可解參考 *end()；反向走訪一樣用 ++it；sort(v.rbegin(), v.rend()) 降冪"],
+      ["迭代器能力分級", "vector/string 支援 it+k；set/map 僅支援 ++it/--it", "set/map 不可寫 it+1（改用 next(it)/prev(it)）；迴圈條件一律寫 it != c.end()；stack/queue 無迭代器"],
+      ["安全刪除 & 查詢", "if (it != c.end()) ... / it = c.erase(it);", "find/lower_bound 必先判 != end()；迴圈內刪除寫 it = c.erase(it)，沒刪才 ++it"]
     ];
     return `
       <div class="card">
@@ -619,7 +623,7 @@
   }
 
   function renderCheatSheet() {
-    document.getElementById("view-cheatsheet").innerHTML = `<div class="sheet-container"><h2 style="margin:0 0 12px">C++ 72 題必備語法與標準函式庫速查</h2>${getCheatSheetHtml()}</div>`;
+    document.getElementById("view-cheatsheet").innerHTML = `<div class="sheet-container"><h2 style="margin:0 0 12px">C++ 必備語法、迭代器與標準函式庫速查</h2>${getCheatSheetHtml()}</div>`;
   }
 
   function renderMistakes() {
@@ -628,7 +632,7 @@
       host.innerHTML = `<div class="sheet-container"><div class="card" style="text-align:center;padding:48px">
         <div style="font-size:32px;margin-bottom:8px">🕯️</div>
         <h3 style="margin:0 0 6px">目前沒有任何錯題！</h3>
-        <p style="color:var(--fg-dim);margin:0">在互動課程或 72 題實戰評測中的失誤都會自動收錄於此。</p>
+        <p style="color:var(--fg-dim);margin:0">在互動課程或實戰評測中的失誤都會自動收錄於此。</p>
       </div></div>`;
       return;
     }
