@@ -1100,12 +1100,12 @@
             {
               "type": "concept",
               "title": "三種傳遞寫法與實戰心法對照",
-              "body": "寫指標交換 `ptr_swap(int* a, int* b)` 時，最常犯的錯誤是「忘記加 `*`」：\n- ❌ 錯誤：`int* tmp = a; a = b; b = tmp;` → 這只是把函式內兩張**紙條**互換，`main()` 裡的 `x, y` 完全沒換！\n- ✅ 正確：`int tmp = *a; *a = *b; *b = tmp;` → 透過 `*a`、`*b` 把兩個信箱裡的**實際整數**互換！\n\n**什麼時候用參考 `&`？什麼時候用指標 `*`？**\n- 單純想在函式內修改外部變數（或避免大 `vector` / `string` 複製，配合 `const vector<int>&`）→ **優先用傳參考 `&`**，語法安全簡潔。\n- 需要表示「可能沒有對象 (`nullptr`)」、走訪陣列區間 `[L, R)`、或配合 C 風格 API → **使用指標 `*`**。",
+              "body": "寫指標交換 `ptr_swap(int* a, int* b)` 時，最常犯的錯誤是「忘記加 `*`」：\n- ❌ 錯誤：`int* tmp = a; a = b; b = tmp;` → 這只是把函式內兩張**紙條**互換，`main()` 裡的 `x, y` 完全沒換！\n- ✅ 正確：`int tmp = *a; *a = *b; *b = tmp;` → 透過 `*a`、`*b` 把兩個信箱裡的**實際整數**互換！\n\n**什麼時候用參考 `&`？什麼時候用指標 `*`？**\n- 單純想在函式內修改外部變數（或避免大 `vector` / `string` 複製，直接用 `vector<int>&`）→ **優先用傳參考 `&`**，語法安全簡潔。\n- 需要表示「可能沒有對象 (`nullptr`)」、走訪陣列區間 `[L, R)`、或配合 C 風格 API → **使用指標 `*`**。",
               "code_example": "void ptr_swap(int* a, int* b) {\n    if (a == nullptr || b == nullptr) return; // 防呆\n    int tmp = *a;  // 取出 a 指向的值\n    *a = *b;       // 把 b 指向的值寫進 a 的信箱\n    *b = tmp;      // 把暫存值寫進 b 的信箱\n}\n// 呼叫端：int x = 3, y = 9; ptr_swap(&x, &y);",
               "key_points": [
                 "記憶口訣：「傳門牌用 `&x`，改內容用 `*p`」。",
                 "只交換 `a` 和 `b` 是換紙條；交換 `*a` 和 `*b` 才是換信箱裡的數值！",
-                "大型物件若「只讀不改」，可寫 `const string& s`：既不複製又防誤改。"
+                "傳遞大型 `string` 或 `vector` 時加上 `&`（如 `string& s`），就能避免整份複製、省下大量時間。"
               ]
             },
             {
@@ -1408,11 +1408,11 @@
               "options": [
                 "for (int x : v) x += 5;",
                 "for (int& x : v) x += 5;",
-                "for (const int& x : v) x += 5;",
+                "for (int x : v) v[x] += 5;",
                 "for (auto x : v) x = x + 5;"
               ],
               "answer": 1,
-              "explanation": "只有加上非 const 參考 int& x 才能直接修改 vector 內部元素！"
+              "explanation": "只有加上參考 int& x（本尊別名）才能直接修改 vector 中的每個元素；不加 & 的 int x 只是影本，而 v[x] 會誤把元素值當成索引！"
             },
             {
               "type": "mini_code",
@@ -1444,14 +1444,14 @@
           "steps": [
             {
               "type": "concept",
-              "title": "auto、auto& 與 const auto& 一次搞懂",
-              "body": "`auto` 會讓編譯器**自動推導變數型別**，特別常搭配範圍 `for` 來**取代傳統的 `for (int i = 0; i < n; i++)`**，寫起來更短、也不容易打錯邊界！\n關鍵在於有沒有加上 **`&`（參考）**：\n1. **`for (auto x : v)`**：把每個元素**複製一份影本**到 `x`。只適合讀取小型資料，**改 `x` 不會改到原本的 `v`**！\n2. **`for (auto& x : v)`**：`x` 是元素的**本尊參考（別名）**，可直接讀入（`cin >> x`）或修改（`x *= 2`）原本的 `v`！\n3. **`for (const auto& x : v)`**：不複製（省時間省記憶體），同時**禁止修改**，最適合讀取 `string`、`vector`、`pair` 等大型物件。",
+              "title": "auto 與 auto& 一次搞懂（取代傳統 for 迴圈）",
+              "body": "`auto` 會讓編譯器**自動推導變數型別**，特別常搭配範圍 `for` 來**取代傳統的 `for (int i = 0; i < n; i++)`**，寫起來更短、也不容易打錯邊界！\n關鍵在於有沒有加上 **`&`（參考）**：\n1. **`for (auto x : v)`**：把每個元素**複製一份影本**到 `x`。適合單純讀取輸出，**改 `x` 不會改到原本的 `v`**！\n2. **`for (auto& x : v)`**：`x` 是元素的**本尊參考（別名）**，可直接讀入（`cin >> x`）或修改（`x *= 2`）原本的 `v`，也不會浪費時間複製大型字串或 `vector`！",
               "visualizer": "vectorOpsViz",
-              "code_example": "// 以前：傳統索引迴圈\nvector<int> v(n);\nfor (int i = 0; i < n; i++) cin >> v[i];\nfor (int i = 0; i < n; i++) v[i] *= 2;\nfor (int i = 0; i < n; i++) cout << v[i] << \" \";\n\n// 現在：用 auto& / const auto& 取代（更短、不怕越界！）\nfor (auto& x : v) cin >> x;              // 直接寫進 v\nfor (auto& x : v) x *= 2;                // 直接修改 v\nfor (const auto& x : v) cout << x << \" \"; // 唯讀不複製",
+              "code_example": "// 以前：傳統索引迴圈\nvector<int> v(n);\nfor (int i = 0; i < n; i++) cin >> v[i];\nfor (int i = 0; i < n; i++) v[i] *= 2;\nfor (int i = 0; i < n; i++) cout << v[i] << \" \";\n\n// 現在：用 auto / auto& 取代（更短、不怕越界！）\nfor (auto& x : v) cin >> x;       // 直接寫進 v\nfor (auto& x : v) x *= 2;         // 直接修改 v\nfor (auto x : v) cout << x << \" \"; // 讀取輸出",
               "key_points": [
-                "想修改容器元素一定要加 `&`：`for (auto& x : v)`。",
-                "讀大型元素（如 `string`）請優先寫 `const auto&`，避免每圈無謂複製。",
-                "注意 `auto` 宣告時一定要給初始值，編譯器才有辦法推導型別（例如 `auto n = v.size();`）。"
+                "需要輸入 `cin >> x` 或改動原陣列／`vector` 的值，一定要寫 `for (auto& x : v)`。",
+                "遍歷大型元素（如 `vector<string>`）時寫 `auto&` 可省去每圈複製，效能更好。",
+                "注意 `auto` 只能推導「已經有初始值」的變數；若需要用到索引 `i`（例如印出位置或判斷首項），仍用傳統 `for (int i = 0; i < n; i++)`。"
               ]
             },
             {
@@ -1527,7 +1527,7 @@
         {
           "id": "u6_l4",
           "type": "lesson",
-          "title": "6.4 大一迭代器完全攻略：char c : s、五大迭代器與安全刪除",
+          "title": "6.4 大一迭代器完全攻略：char c : s、常用迭代器與安全刪除",
           "subtitle": "一次掌握範圍 for（char c : s / auto&）、begin/end/rbegin、set/map 迭代器分級與 erase 安全刪除",
           "xp": 80,
           "est_min": 10,
@@ -1536,9 +1536,9 @@
             {
               "type": "concept",
               "title": "看懂 for (char c : s)：範圍 for 的底層就是迭代器！",
-              "body": "很多初學者看到 **`for (char c : s)`** 會覺得很神奇，其實它是 C++11 的**範圍 `for`（Range-based `for`）語法糖**——編譯器在底層會自動把它展開成從 `s.begin()` 走到 `s.end()` 的迭代器迴圈！\n\n大一最常用的四種範圍 `for` 寫法：\n1. **`for (char c : s)`**（複製影本）：逐字讀取字串（計數、輸出），**改 `c` 不會影響原本的 `s`**。\n2. **`for (char& c : s)`**（加 `&` 改本尊）：直接原地修改字串中的每個字元（如轉大寫、凱撒加密）。\n3. **`for (const auto& x : v)`**（唯讀不複製）：遍歷 `vector<string>`、`set<string>` 等大物件最安全又快。\n4. **`for (const auto& [k, v] : mp)`**（C++17 結構化綁定）：直接拆出 `map` 或 `vector<pair>` 的鍵與值，不用再寫 `.first` / `.second`！",
+              "body": "很多初學者看到 **`for (char c : s)`** 會覺得很神奇，其實它是 C++11 的**範圍 `for`（Range-based `for`）語法糖**——編譯器在底層會自動把它展開成從 `s.begin()` 走到 `s.end()` 的迭代器迴圈！\n\n大一最常用的四種範圍 `for` 寫法：\n1. **`for (char c : s)`**（複製影本）：逐字讀取字串（計數、輸出），**改 `c` 不會影響原本的 `s`**。\n2. **`for (char& c : s)`**（加 `&` 改本尊）：直接原地修改字串中的每個字元（如轉大寫、凱撒加密）。\n3. **`for (auto& x : v)`**（參考本尊）：遍歷 `vector`、`set`、`string` 陣列，可直接讀寫且不浪費複製時間。\n4. **`for (auto& [k, v] : mp)`**（C++17 結構化綁定）：直接拆出 `map` 或 `vector<pair>` 的鍵與值，不用再寫 `.first` / `.second`！",
               "visualizer": "vectorOpsViz",
-              "code_example": "// 1. 唯讀遍歷字串（底層等價於 auto it = s.begin(); it != s.end(); ++it）\nstring s = \"Amber123\";\nint digits = 0;\nfor (char c : s) {\n    if (isdigit((unsigned char)c)) digits++;\n}\n\n// 2. 加 & 直接原地改寫字串（全部轉大寫！）\nfor (char& c : s) {\n    c = toupper((unsigned char)c); // s 變成 \"AMBER123\"\n}\n\n// 3. C++17 結構化綁定遍歷 map（省去 p.first / p.second）\nmap<string, int> score = {{\"Alice\", 95}, {\"Bob\", 88}};\nfor (const auto& [name, val] : score) {\n    cout << name << \": \" << val << \"\\n\";\n}",
+              "code_example": "// 1. 讀取遍歷字串（底層等價於 auto it = s.begin(); it != s.end(); ++it）\nstring s = \"Amber123\";\nint digits = 0;\nfor (char c : s) {\n    if (isdigit((unsigned char)c)) digits++;\n}\n\n// 2. 加 & 直接原地改寫字串（全部轉大寫！）\nfor (char& c : s) {\n    c = toupper((unsigned char)c); // s 變成 \"AMBER123\"\n}\n\n// 3. C++17 結構化綁定遍歷 map（省去 p.first / p.second）\nmap<string, int> score = {{\"Alice\", 95}, {\"Bob\", 88}};\nfor (auto& [name, val] : score) {\n    cout << name << \": \" << val << \"\\n\";\n}",
               "key_points": [
                 "`for (char c : s)` 只要支援 `begin()` / `end()` 的容器都能用（`string`、`vector`、`set`、`map`、固定大小陣列 `int a[5]`）。",
                 "想修改原容器內容一定要加 `&`：`for (char& c : s)` 或 `for (auto& x : v)`。",
@@ -1547,9 +1547,9 @@
             },
             {
               "type": "concept",
-              "title": "正向、唯讀與反向迭代器：begin/end、cbegin/cend、rbegin/rend",
-              "body": "迭代器（Iterator）就像**「容器專用的廣義指標」**，用 `*it` 取值、`++it` 前進到下一格，並永遠採**左閉右開區間 `[begin(), end())`**：\n- **`begin()` / `end()`（正向可改寫）**：`begin()` 指第 0 格；`end()` 指**最後一格的「下一格」（哨兵）**，**絕對不可寫 `*v.end()`！**\n- **`cbegin()` / `cend()`（唯讀 `const_iterator`）**：保證只能讀取 `*it`，若誤寫 `*it = 99` 編譯器立刻幫你擋下。\n- **`rbegin()` / `rend()`（反向迭代器）**：`rbegin()` 指最後一格、`rend()` 指第 0 格前面。**反向走訪時一樣是寫 `++it`（不是 `--it`！）**，且可直接用來降冪排序：`sort(v.rbegin(), v.rend());`！\n- **顯式型別 vs `auto`**：傳統課本會寫 `vector<int>::iterator it = v.begin();` 或 `map<string,int>::iterator it`，現代 C++ 一律用 `auto it = ...`；存取 `map` 成員用 **`it->first`** 與 **`it->second`**。",
-              "code_example": "vector<int> v = {10, 20, 30, 40};\n\n// 1. 正向迭代器（顯式寫法 vs auto 簡寫）\nfor (vector<int>::iterator it = v.begin(); it != v.end(); ++it) {\n    *it += 1; // 可直接改值\n}\n\n// 2. 唯讀迭代器（保護資料不被誤改）\nfor (auto it = v.cbegin(); it != v.cend(); ++it) {\n    cout << *it << \" \";\n}\n\n// 3. 反向迭代器（注意：往左走一樣是 ++it！）\nfor (auto it = v.rbegin(); it != v.rend(); ++it) {\n    cout << *it << \" \"; // 41 31 21 11\n}\nsort(v.rbegin(), v.rend()); // 一行降冪排序！\n\n// 4. map 迭代器：用箭頭 -> 取 key 與 value\nmap<string, int> mp = {{\"cpp\", 1}, {\"cpe\", 2}};\nfor (auto it = mp.begin(); it != mp.end(); ++it) {\n    cout << it->first << \"=\" << it->second << \"\\n\";\n}",
+              "title": "正向與反向迭代器：begin/end 與 rbegin/rend",
+              "body": "迭代器（Iterator）就像**「容器專用的廣義指標」**，用 `*it` 取值、`++it` 前進到下一格，並永遠採**左閉右開區間 `[begin(), end())`**：\n- **`begin()` / `end()`（正向迭代器）**：`begin()` 指第 0 格；`end()` 指**最後一格的「下一格」（哨兵）**，**絕對不可寫 `*v.end()`！**\n- **`rbegin()` / `rend()`（反向迭代器）**：`rbegin()` 指最後一格、`rend()` 指第 0 格前面。**反向走訪時一樣是寫 `++it`（不是 `--it`！）**，且可直接用來降冪排序：`sort(v.rbegin(), v.rend());`！\n- **顯式型別 vs `auto`**：傳統課本會寫 `vector<int>::iterator it = v.begin();` 或 `map<string,int>::iterator it`，現代 C++ 一律用 `auto it = ...`；存取 `map` 成員用 **`it->first`** 與 **`it->second`**。",
+              "code_example": "vector<int> v = {10, 20, 30, 40};\n\n// 1. 正向迭代器（顯式寫法 vs auto 簡寫）\nfor (vector<int>::iterator it = v.begin(); it != v.end(); ++it) {\n    *it += 1; // 可直接改值\n}\nfor (auto it = v.begin(); it != v.end(); ++it) {\n    cout << *it << \" \";\n}\n\n// 2. 反向迭代器（注意：往左走一樣是 ++it！）\nfor (auto it = v.rbegin(); it != v.rend(); ++it) {\n    cout << *it << \" \"; // 41 31 21 11\n}\nsort(v.rbegin(), v.rend()); // 一行降冪排序！\n\n// 3. map 迭代器：用箭頭 -> 取 key 與 value\nmap<string, int> mp = {{\"cpp\", 1}, {\"cpe\", 2}};\nfor (auto it = mp.begin(); it != mp.end(); ++it) {\n    cout << it->first << \"=\" << it->second << \"\\n\";\n}",
               "key_points": [
                 "`end()` 與 `rend()` 都是「越過結尾的哨兵」，只用來比較 `it != c.end()`，絕對不能解參考 `*it`。",
                 "反向迭代器 `rbegin()` 往回走依然是用 `++it`（不是 `--it`）。",
@@ -1985,7 +1985,7 @@
               "title": "用 struct 打包資料 + 自訂 sort 比較函式",
               "body": "當每筆資料不只一個數字（例如學生有「姓名」與「分數」、座標有 `x, y`），就該用 **`struct` 結構體** 把它們打包在一起！\n搭配 **`sort(v.begin(), v.end(), cmp)`** 可以用任意規則排序（例如先比分數由高到低，同分再比姓名由小到大）。\n\n另外，大一下與競賽最常考的兩大線性容器也只需 3 行就上手：\n- **`stack<int>`（堆疊，後進先出 LIFO）**：`push`、`top`、`pop`（如括號匹配、反轉）。\n- **`queue<int>`（佇列，先進先出 FIFO）**：`push`、`front`、`pop`（如排隊模擬、BFS）。",
               "visualizer": "queueCardsViz",
-              "code_example": "struct Student {\n    string name;\n    int score;\n};\n// 自訂比較：分數高在前，同分按名字字典序\nbool cmp(const Student& a, const Student& b) {\n    if (a.score != b.score) return a.score > b.score;\n    return a.name < b.name;\n}\n// sort(v.begin(), v.end(), cmp);",
+              "code_example": "struct Student {\n    string name;\n    int score;\n};\n// 自訂比較：分數高在前，同分按名字字典序\nbool cmp(Student a, Student b) {\n    if (a.score != b.score) return a.score > b.score;\n    return a.name < b.name;\n}\n// sort(v.begin(), v.end(), cmp);",
               "key_points": [
                 "`struct` 結尾的大括號後面**必須加分號 `;`**！",
                 "自訂 `cmp(a, b)` 在 `a` 與 `b` 相等時**一定要回傳 `false`**（嚴格弱序 Strict Weak Ordering，絕不可寫 `>=` 或 `<=`！）。",
@@ -1994,7 +1994,7 @@
             },
             {
               "type": "quiz",
-              "prompt": "撰寫 `sort` 的自訂比較函式 `bool cmp(const Student& a, const Student& b)`，想依 `score` 由大到小排序，正確寫法是？",
+              "prompt": "撰寫 `sort` 的自訂比較函式 `bool cmp(Student a, Student b)`，想依 `score` 由大到小排序，正確寫法是？",
               "options": [
                 "return a.score >= b.score;",
                 "return a.score > b.score;",
@@ -2007,7 +2007,7 @@
             {
               "type": "fill_blank",
               "prompt": "補齊 `struct` 定義並用 `sort` 依分數高到低排序：",
-              "template": "{{0}} Student {\n    string name;\n    int score;\n};\nsort(v.begin(), v.end(), [](const Student& a, const Student& b) {\n    return a.score {{1}} b.score;\n});",
+              "template": "{{0}} Student {\n    string name;\n    int score;\n};\nsort(v.begin(), v.end(), [](Student a, Student b) {\n    return a.score {{1}} b.score;\n});",
               "blanks": [
                 "struct",
                 ">"
@@ -2024,7 +2024,7 @@
               "title": "微實作：struct 學生成績排名",
               "prompt": "讀入 `n` 位學生的「姓名 分數」，使用 `struct` 與自訂 `sort` 依**分數由高到低**（同分依姓名字典序由小到大）排序後，逐行輸出 `姓名 分數`。",
               "starter_code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int score;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (auto& s : v) cin >> s.name >> s.score;\n    // TODO: 依分數降冪、同分依姓名升冪排序並輸出\n    return 0;\n}\n",
-              "reference_code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int score;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (auto& s : v) cin >> s.name >> s.score;\n    sort(v.begin(), v.end(), [](const Student& a, const Student& b) {\n        if (a.score != b.score) return a.score > b.score;\n        return a.name < b.name;\n    });\n    for (const auto& s : v) cout << s.name << \" \" << s.score << \"\\n\";\n    return 0;\n}\n",
+              "reference_code": "#include <algorithm>\n#include <iostream>\n#include <string>\n#include <vector>\nusing namespace std;\n\nstruct Student {\n    string name;\n    int score;\n};\n\nint main() {\n    int n;\n    cin >> n;\n    vector<Student> v(n);\n    for (auto& s : v) cin >> s.name >> s.score;\n    sort(v.begin(), v.end(), [](Student a, Student b) {\n        if (a.score != b.score) return a.score > b.score;\n        return a.name < b.name;\n    });\n    for (auto& s : v) cout << s.name << \" \" << s.score << \"\\n\";\n    return 0;\n}\n",
               "testcases": [
                 {
                   "input": "3\nBob 90\nAlice 90\nCarl 95\n",

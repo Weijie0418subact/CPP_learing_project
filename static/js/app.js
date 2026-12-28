@@ -608,8 +608,8 @@
       ["<cstdlib>", "srand(seed); rand() % n;", "產生偽亂數序列（0 ~ n-1）"],
       ["參考與指標", "void f(int& a, int* b)", "傳參考直接改本尊；傳指標需傳位址 &x 並以 *b 存取"],
       ["雙指標", "int *l = a, *r = a + n - 1;", "while (l < r) swap(*l++, *r--); 原地反轉"],
-      ["範圍 for（底層迭代器）", "for (char c : s) / for (char& c : s) / for (const auto& [k, v] : mp)", "不加 & 為影本、加 & 直接改本尊；遍歷中不可 push_back / erase"],
-      ["正向 / 反向迭代器", "begin()..end() / cbegin()..cend() / rbegin()..rend()", "end() 為超尾哨兵不可解參考 *end()；反向走訪一樣用 ++it；sort(v.rbegin(), v.rend()) 降冪"],
+      ["範圍 for（底層迭代器）", "for (char c : s) / for (char& c : s) / for (auto& [k, v] : mp)", "不加 & 為影本、加 & 直接改本尊；遍歷中不可 push_back / erase"],
+      ["正向 / 反向迭代器", "begin()..end() / rbegin()..rend()", "end() 為超尾哨兵不可解參考 *end()；反向走訪一樣用 ++it；sort(v.rbegin(), v.rend()) 降冪"],
       ["迭代器能力分級", "vector/string 支援 it+k；set/map 僅支援 ++it/--it", "set/map 不可寫 it+1（改用 next(it)/prev(it)）；迴圈條件一律寫 it != c.end()；stack/queue 無迭代器"],
       ["安全刪除 & 查詢", "if (it != c.end()) ... / it = c.erase(it);", "find/lower_bound 必先判 != end()；迴圈內刪除寫 it = c.erase(it)，沒刪才 ++it"]
     ];
