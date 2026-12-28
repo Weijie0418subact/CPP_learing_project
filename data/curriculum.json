@@ -2,8 +2,8 @@
   "title": "Amber C++ & CPE Academy — 琥珀書房・C++ 82 題 + CPE 21 題全攻略學院",
   "version": "1.4.0",
   "total_units": 22,
-  "total_lessons": 50,
-  "total_mini_labs": 50,
+  "total_lessons": 57,
+  "total_mini_labs": 57,
   "total_problems": 103,
   "units": [
     {
@@ -147,6 +147,159 @@
                 {
                   "input": "10000 10000 2 0\n",
                   "output": "200000000\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u0_l3",
+          "type": "lesson",
+          "title": "0.3 sizeof / typeid、浮點轉型與 <cmath> 數學函式庫",
+          "subtitle": "型別大小探測、ceil/floor/round/sqrt/三角函數弧度換算與浮點誤差判等（1e-6）",
+          "xp": 65,
+          "est_min": 8,
+          "steps": [
+            {
+              "type": "concept",
+              "title": "sizeof / typeid 與整數除法轉型陷阱",
+              "body": "在 C++ 裡，了解型別佔用多少空間與運算時怎麼轉型非常重要：\n1. **`sizeof(型別或變數)`**：回傳佔用的位元組數（例如 `char`=1、`int`=4、`long long`=8、`double`=8），算 `n` 個元素總空間直接寫 `n * sizeof(int)`。\n2. **`typeid(T).name()`**（需 `#include <typeinfo>`）：印出編譯器內部的型別名稱（注意 MSVC 會印出 `int`/`double`，g++ 會印出縮寫 `i`/`d`）。\n3. **整數除法地雷（CPC03 溫標轉換必考！）**：寫 **`5 / 9`** 時因為兩邊都是 `int`，C++ 會直接無條件捨去變成 **`0`**！想得到小數結果，必須把至少一邊改成浮點數或強制轉型：**`5.0 / 9`** 或 **`(double)a / b`**。",
+              "code_example": "#include <iostream>\n#include <typeinfo>\nusing namespace std;\n\nint main() {\n    cout << sizeof(long long) << \" \" << typeid(double).name() << \"\\n\";\n    double F = 212.0;\n    // ❌ double C = (5 / 9) * (F - 32);  // 5 / 9 會變成 0！\n    double C = (5.0 / 9.0) * (F - 32);    // ✅ 100.0\n    int s1 = 80, s2 = 81, s3 = 82;\n    double avg = (double)(s1 + s2 + s3) / 3; // ✅ 81.0\n}",
+              "key_points": [
+                "兩個 `int` 相除永遠是整數除法；想算精準小數請寫 `(double)a / b` 或乘以 `1.0`。",
+                "`sizeof(T)` 單位是 byte（位元組）；`typeid(T).name()` 需要 `#include <typeinfo>`。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "<cmath> 必考全家桶：進位捨去、三角弧度與浮點誤差判等",
+              "body": "導入 **`#include <cmath>`** 就能直接使用大一最常考的數學函式：\n1. **進位／捨去／四捨五入**：`ceil(x)`（無條件進位，租車／買油漆題必用！）、`floor(x)`（無條件捨去）、`round(x)`（四捨五入）。*小撇步*：正整數 `n` 除以 `m` 無條件進位也能免浮點直接寫 **`(n + m - 1) / m`**！\n2. **距離、開根號與絕對值**：`sqrt(x)`、`pow(a, b)`、`hypot(dx, dy)`（自動算 $\\sqrt{dx^2 + dy^2}$）、整數用 `abs(x)`、浮點用 `fabs(x)`。\n3. **三角函式與「角度轉弧度」**：`sin()` / `cos()` / `tan()` 吃的參數是**弧度（徑度）不是角度**！記得先用 **`double PI = acos(-1);`**，把角度換算成 **`double rad = deg * PI / 180.0;`**！\n4. **浮點數誤差判等（Epsilon 法）**：電腦存小數有極微誤差（如 `0.1 + 0.2 != 0.3`），判斷兩浮點數是否相等**不要寫 `x == y`**，改寫 **`fabs(x - y) < 1e-6`**！",
+              "code_example": "#include <cmath>\n// 1. 兩點距離與無條件進位買油漆\ndouble dist = hypot(x2 - x1, y2 - y1); // 等價 sqrt((x2-x1)*(x2-x1)+(y2-y1)*(y2-y1))\nint cans = (int)ceil(area / cover);    // 無條件進位\n\n// 2. 角度轉弧度 + 用 acos(-1) 求精準圓周率 PI\ndouble PI = acos(-1);\ndouble rad = deg * PI / 180.0;\ndouble height = d * tan(rad);\n\n// 3. 浮點數誤差判等（千萬別直接寫 x == y！）\nif (fabs(x - y) < 1e-6) cout << \"EQUAL\\n\";\nelse cout << \"DIFFERENT\\n\";",
+              "key_points": [
+                "`sin(30)` 算的是 30 弧度而非 30 度！一定要乘以 `PI / 180.0`。",
+                "`acos(-1)` 會回傳最精確的雙精度 $\\pi \\approx 3.141592653589793$。",
+                "判斷兩浮點數相等請用 `fabs(x - y) < 1e-6`；判斷是否為 0 請用 `fabs(val) < 1e-5`。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "下列哪一段 C++ 程式碼可以正確求出華氏 212 度對應的攝氏溫度（100 度），且判斷兩浮點數 x、y 是否在誤差 10^-6 內相等？",
+              "options": [
+                "double C = (5 / 9) * (212 - 32); 且 if (x == y)",
+                "double C = (5.0 / 9) * (212 - 32); 且 if (fabs(x - y) < 1e-6)",
+                "double C = (5 / 9) * (212.0 - 32); 且 if (abs(x - y) == 0)",
+                "double C = ceil(5 / 9) * (212 - 32); 且 if (x - y < 1e-6)"
+              ],
+              "answer": 1,
+              "explanation": "5 / 9 會因整數除法變成 0，必須至少有一邊是浮點數（5.0 / 9）；浮點數比較相等須用 fabs(x - y) < 1e-6（加上 fabs 才不會把大負數誤判為相等）。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊「角度轉弧度計算大樓高度」與「油漆罐數無條件進位」：",
+              "template": "double PI = {{0}}(-1);\ndouble h = d * tan(deg * PI / {{1}});\nint cans = (int){{2}}(area / cover);",
+              "blanks": [
+                "acos",
+                "180.0",
+                "ceil"
+              ],
+              "choices": [
+                "acos",
+                "sin",
+                "180.0",
+                "360.0",
+                "ceil",
+                "floor"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：<cmath> 距離、無條件進位與浮點誤差判等",
+              "prompt": "輸入四個浮點數 x1 y1 x2 y2（平面兩點座標），接著輸入兩個浮點數 area 與 cover（總牆壁面積與每罐油漆可粉刷面積），最後輸入兩個浮點數 a 與 b。\n1. 第一行輸出兩點距離（固定輸出到小數點後 2 位）。\n2. 第二行輸出最少需要買幾罐油漆（無條件進位為整數）。\n3. 第三行若 |a - b| < 1e-6 輸出 `EQUAL`，否則輸出 `DIFFERENT`。",
+              "starter_code": "#include <iostream>\n#include <iomanip>\n#include <cmath>\nusing namespace std;\n\nint main() {\n    double x1, y1, x2, y2, area, cover, a, b;\n    cin >> x1 >> y1 >> x2 >> y2 >> area >> cover >> a >> b;\n    // TODO: 依題目輸出 3 行結果\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <iomanip>\n#include <cmath>\nusing namespace std;\n\nint main() {\n    double x1, y1, x2, y2, area, cover, a, b;\n    cin >> x1 >> y1 >> x2 >> y2 >> area >> cover >> a >> b;\n    double dist = hypot(x2 - x1, y2 - y1);\n    int cans = (int)ceil(area / cover);\n    cout << fixed << setprecision(2) << dist << \"\\n\";\n    cout << cans << \"\\n\";\n    if (fabs(a - b) < 1e-6) cout << \"EQUAL\\n\";\n    else cout << \"DIFFERENT\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "0 0 3 4 10.5 3.0 0.3000001 0.3000002\n",
+                  "output": "5.00\n4\nEQUAL\n"
+                },
+                {
+                  "input": "1 2 4 6 12.0 4.0 1.5 1.51\n",
+                  "output": "5.00\n3\nDIFFERENT\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u0_l4",
+          "type": "lesson",
+          "title": "0.4 邏輯真值 (0/1) 與多筆測資四大讀取模板",
+          "subtitle": "徹底分清 EOF、單項為 0、雙項「皆為 0」vs「任一為 0」與指定 N 筆測資",
+          "xp": 65,
+          "est_min": 7,
+          "steps": [
+            {
+              "type": "concept",
+              "title": "邏輯運算子與「不能連寫區間」的地雷",
+              "body": "在 C++ 中，比較與邏輯運算式的結果就是 **`bool`（輸出成整數時真為 `1`、假為 `0`）**：\n- `cout << (5 > 3);` 會直接印出 `1`（記得加小括號，因為 `<<` 優先權比 `>` 高！）。\n- 三大邏輯運算子：**`&&`（且 AND）**、**`||`（或 OR）**、**`!`（非 NOT）**。\n- **大一頭號地雷**：判斷成績是否在 0～100 之間，**絕對不能寫 `0 <= score <= 100`！**\n  - 因為 C++ 會先算 `(0 <= score)` 得到 `0` 或 `1`，再拿 `0` 或 `1` 跟 `<= 100` 比較，結果永遠是 `1`（真）！\n  - 正確寫法一定要拆開用 `&&`：**`(score >= 0 && score <= 100)`**。",
+              "code_example": "int score = 105;\n// ❌ 錯誤：0 <= 105 是 1，接著 1 <= 100 還是 1！\n// cout << (0 <= score <= 100);\n\n// ✅ 正確：區間判斷一定要用 &&\ncout << (score >= 0 && score <= 100) << \"\\n\"; // 輸出 0\n\n// ✅ 幼兒 (< 7) 或 長者 (>= 65) 用 ||\nint age = 70;\ncout << (age < 7 || age >= 65) << \"\\n\";        // 輸出 1",
+              "key_points": [
+                "印出邏輯結果時記得用括號包住：`cout << (a > b);`。",
+                "區間判斷必寫 `x >= L && x <= R`，絕不連寫 `L <= x <= R`。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "大一必背：多筆測資四大標準讀取模板（CPC05 / CPC08）",
+              "body": "考試與線上評測題目常見四種連續測資格式，背熟這四行就再也不會 TLE 或 WA：\n1. **讀到檔尾（EOF）**：`while (cin >> x)`\n2. **單項哨兵為 0 停止**：`while (cin >> x && x != 0)`（字串則是 `s != \"0\"`）\n3. **雙項「皆為 0」停止 vs「任一為 0」停止（最容易搞反！）**：\n   - 題目說「**直到 `a` 與 `b` 皆為 0**」→ 只要還有一個不為 0 就繼續 → **`while (cin >> a >> b && (a != 0 || b != 0))`**（或寫 `!(a == 0 && b == 0)` 更直覺！）。\n   - 題目說「**直到任一項為 0**」→ 兩者都要不為 0 才繼續 → **`while (cin >> a >> b && a != 0 && b != 0)`**！\n4. **先給筆數 `N` 再讀 `N` 筆**：`int N; cin >> N; while (N--) { ... }`（`while (N--)` 會剛好執行 `N` 次）。",
+              "code_example": "// 模板 1：直到檔尾 EOF\nwhile (cin >> a >> b) { /* ... */ }\n\n// 模板 2：直到輸入為 0\nwhile (cin >> x && x != 0) { /* ... */ }\n\n// 模板 3A：直到 a 與 b「皆為 0」（用 || 或 !(a==0 && b==0)）\nwhile (cin >> a >> b && (a != 0 || b != 0)) { /* ... */ }\n\n// 模板 3B：直到 a 或 b「任一為 0」（用 &&）\nwhile (cin >> a >> b && a != 0 && b != 0) { /* ... */ }\n\n// 模板 4：先輸入筆數 N，再處理 N 筆測資\nint N;\ncin >> N;\nwhile (N--) {\n    int a, b;\n    cin >> a >> b;\n    cout << a + b << \"\\n\";\n}",
+              "key_points": [
+                "怕「皆為 0（`||`）」和「任一為 0（`&&`）」寫反？直接在迴圈開頭寫 `if (a == 0 && b == 0) break;` 或 `if (a == 0 || b == 0) break;`，語意 100% 直覺零失誤！",
+                "`while (N--)` 是 C++ 處理「輸入一整數 N 代表有 N 筆測資」最乾淨的慣用語。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "題目規定「連續輸入兩個整數 a 與 b，直到 a 與 b **皆為 0** 時結束」。下列哪一個 `while` 條件是正確的？",
+              "options": [
+                "while (cin >> a >> b && a != 0 && b != 0)",
+                "while (cin >> a >> b && (a != 0 || b != 0))",
+                "while (cin >> a >> b || (a == 0 && b == 0))",
+                "while (a != 0 && b != 0)"
+              ],
+              "answer": 1,
+              "explanation": "「皆為 0 才停」代表「只要 a 不為 0 或 b 不為 0 就要繼續」，所以條件是 (a != 0 || b != 0)！如果寫成 &&，輸入 (0, 5) 就會提早停掉！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊「讀取 N 筆測資並判斷成績是否在 0~100 之間」：",
+              "template": "int N, score;\ncin >> N;\nwhile ({{0}}) {\n    cin >> score;\n    cout << (score >= 0 {{1}} score <= 100) << \"\\n\";\n}",
+              "blanks": [
+                "N--",
+                "&&"
+              ],
+              "choices": [
+                "N--",
+                "++N",
+                "&&",
+                "||",
+                "<="
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：雙零中止測資讀取與較大值輸出",
+              "prompt": "連續輸入多組兩個整數 a 與 b，直到 a 與 b **皆為 0** 時結束（0 0 不處理）。\n對於每一組有效輸入，輸出兩者較大的數（每行一個）。\n（注意：測資可能包含其中一個是 0 而另一個不是 0，例如 `0 5` 仍必須正常輸出 `5`！）",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    // TODO: 連續讀取直到 a 與 b 皆為 0，輸出較大值\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    while (cin >> a >> b && (a != 0 || b != 0)) {\n        cout << (a > b ? a : b) << \"\\n\";\n    }\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "3 7\n0 5\n-4 0\n0 0\n",
+                  "output": "7\n5\n0\n"
+                },
+                {
+                  "input": "10 10\n-8 -2\n0 0\n",
+                  "output": "10\n-2\n"
                 }
               ]
             }
@@ -361,6 +514,174 @@
               ]
             }
           ]
+        },
+        {
+          "id": "u1_l3",
+          "type": "lesson",
+          "title": "1.4 整數拆位模板、無窮級數收斂與閏年日期推算",
+          "subtitle": "while (n > 0) 拆個位反轉、n! 尾數零、無窮級數收斂停機與閏年判斷",
+          "xp": 70,
+          "est_min": 8,
+          "steps": [
+            {
+              "type": "concept",
+              "title": "整數拆位萬用模板：各位和、反轉數字、位數與 n! 尾數零",
+              "body": "想把一個整數 `n` 一位一位拆開（從個位數開始），大一最經典的模板就是 **`% 10` 取個位＋`/ 10` 砍掉個位**：\n- **各位數字和**：`sum += n % 10;`\n- **數字反轉（如 123 → 321）**：`rev = rev * 10 + (n % 10);`\n- **位數統計**：特別小心 **`n == 0` 有 1 位數**，可用 `do { cnt++; n /= 10; } while (n > 0);`！\n- **數位平方和反覆迭代（方和個位）**：外層 `while (n >= 10)`，內層拆位算平方和再指派回 `n`。\n- **超常見數學題：$n!$ 尾端有幾個 0？** 尾端一個 0 來自一組 $2 \\times 5$，因為 2 遠比 5 多，只要數 $1 \\sim n$ 裡有幾個因數 5：`while (n > 0) { n /= 5; zeros += n; }`！",
+              "code_example": "// 1. 一次完成：各位和 + 數字反轉 + 位數統計\nint n = 12345;\nint sum = 0, rev = 0, digits = 0;\ndo {\n    int d = n % 10;\n    sum += d;\n    rev = rev * 10 + d;\n    digits++;\n    n /= 10;\n} while (n > 0);\n// sum = 15, rev = 54321, digits = 5\n\n// 2. 計算 n! 尾端有幾個 0（完全不會溢位！）\nlong long zeros = 0, m = 100;\nwhile (m > 0) {\n    m /= 5;\n    zeros += m; // 100/5 + 20/5 = 24 個零\n}",
+              "key_points": [
+                "`n % 10` 永遠拿到最後一位數，`n /= 10` 永遠砍掉最後一位數。",
+                "若題目輸入可能為 `0`，用 `do-while` 能自動正確處理 `n == 0` 的 1 位數特例。",
+                "算 `n!` 尾數零千萬別真的乘出 `n!`（21! 就溢位了），直接累加 `n/5 + n/25 + ...` 才快又準。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "無窮級數收斂停機 & 平年／閏年日期推算",
+              "body": "CPC08 與 CPC12 還會遇到兩類實戰迴圈模擬：\n1. **無窮級數求極限（尤拉常數 $e^x$、萊布尼茲、巴塞爾級數）**：\n   - 每一項用**遞推更新**（例如 `term *= x / k;` 避免直接算 `k!` 溢位！），加到 **`fabs(term) < 1e-9`**（小到不會影響輸出小數位數）就 `break` 停止！\n   - 遇到有封閉公式的題（如 $1 + 2 + \\dots + n = \\frac{n(n+1)}{2}$、平方和 $\\frac{n(n+1)(2n+1)}{6}$、等比 $\\frac{1 - r^{n+1}}{1 - r}$）直接套公式更防 TLE。\n2. **平年／閏年判斷與日期模擬（萬時專家）**：\n   - 閏年公式（四年一閏、百年不閏、四百年再閏）：\n     **`bool isLeap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);`**\n   - 每月天數表：`int md[13] = {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};`，閏年時 2 月為 `29` 天，加天數時若 `d > daysInMonth` 就 `d -= daysInMonth; m++;`（若 `m > 12` 則 `m = 1; y++;`）。",
+              "code_example": "// 1. 遞推計算 e^x = sum(x^k / k!)，不需直接算 k! 防溢位\ndouble x = 1.0, sum = 1.0, term = 1.0;\nfor (int k = 1; ; ++k) {\n    term = term * x / k;\n    if (fabs(term) < 1e-9) break;\n    sum += term;\n}\n\n// 2. 閏年判斷函式\nbool isLeap(int y) {\n    return (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);\n}",
+              "key_points": [
+                "算級數不要每項重算 `pow(x, k) / fact(k)`，改用前一項遞推 `term = term * x / k` 既不溢位又超快。",
+                "閏年口訣：「4 的倍數且非 100 的倍數，或者 400 的倍數」（2000 是閏年、1900 不是閏年！）。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "關於閏年判斷與整數反轉，下列哪一項敘述「完全正確」？",
+              "options": [
+                "只要 y % 4 == 0 就是閏年，所以 1900 年是閏年",
+                "(y % 4 == 0 && y % 100 != 0) || (y % 400 == 0) 中，2000 年是閏年、1900 年是平年",
+                "要算 100! 尾端有幾個 0，要先用 long long 算出 100! 再不斷 % 10",
+                "反轉整數時每圈應該寫 rev = rev + n % 10;"
+              ],
+              "answer": 1,
+              "explanation": "1900 是 100 的倍數但非 400 的倍數（平年），2000 是 400 的倍數（閏年）；100! 遠超 long long 上限，只能數因數 5 的個數；反轉整數要寫 rev = rev * 10 + n % 10。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊整數反轉與閏年判斷條件：",
+              "template": "int rev = 0;\nwhile (n > 0) {\n    rev = rev * 10 + {{0}};\n    n {{1}} 10;\n}\nbool leap = (y % 4 == 0 && y % 100 != 0) || ({{2}});",
+              "blanks": [
+                "n % 10",
+                "/=",
+                "y % 400 == 0"
+              ],
+              "choices": [
+                "n % 10",
+                "n / 10",
+                "/=",
+                "%=",
+                "y % 400 == 0",
+                "y % 400 != 0"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：整數拆位反轉＋各位和＋閏年判定",
+              "prompt": "輸入一個非負整數 n 與一個西元年份 y。\n第一行輸出 `各位數字和 反轉後的數字`（空白隔開；若 n 為 0 則輸出 `0 0`）。\n第二行若 y 為閏年輸出 `Leap`，否則輸出 `Common`。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n, y;\n    cin >> n >> y;\n    // TODO 1: 用拆位迴圈計算各位和 sum 與反轉數字 rev\n    // TODO 2: 判斷 y 是否為閏年\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n, y;\n    cin >> n >> y;\n    int sum = 0, rev = 0;\n    do {\n        int d = n % 10;\n        sum += d;\n        rev = rev * 10 + d;\n        n /= 10;\n    } while (n > 0);\n    cout << sum << \" \" << rev << \"\\n\";\n    if ((y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)) cout << \"Leap\\n\";\n    else cout << \"Common\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "12340 2000\n",
+                  "output": "10 4321\nLeap\n"
+                },
+                {
+                  "input": "0 1900\n",
+                  "output": "0 0\nCommon\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u1_l4",
+          "type": "lesson",
+          "title": "1.5 巢狀迴圈深造：對稱圖形、雙層跳脫旗標與枚舉解方程",
+          "subtitle": "右下三角／菱形／空心矩形公式、break 只跳內層的旗標技巧與雞兔同籠／百錢百雞",
+          "xp": 70,
+          "est_min": 8,
+          "steps": [
+            {
+              "type": "concept",
+              "title": "圖形列印三大黃金規則：空白數、星號數與邊界條件",
+              "body": "遇到右下三角、空心矩形、實心菱形（CPC12）時，不要硬湊，先寫出第 `i` 列（0-based）的規律表：\n1. **右下直角三角（高度 `n`）**：第 `i` 列（`0..n-1`）先印 `n - 1 - i` 個空白，再印 `i + 1` 個 `*`。\n2. **空心矩形（`n` 列 × `m` 欄）**：只要在四周邊界 **`(i == 0 || i == n - 1 || j == 0 || j == m - 1)`** 就印 `*`，其餘印空白 `' '`！\n3. **實心菱形（總高 `2n - 1`）**：拆成上半（`i = 0..n-1`）與下半（`i = n-2..0`），每一列印 `n - 1 - i` 個空白與 `2 * i + 1` 個 `*`，左右自然完美對稱！",
+              "code_example": "// 1. 空心矩形（邊界判斷超好記！）\nfor (int i = 0; i < n; ++i) {\n    for (int j = 0; j < m; ++j) {\n        if (i == 0 || i == n - 1 || j == 0 || j == m - 1) cout << '*';\n        else cout << ' ';\n    }\n    cout << '\\n';\n}\n\n// 2. 實心菱形（共用列印邏輯，上半 0..n-1、下半 n-2..0）\nfor (int i = 0; i < n; ++i)\n    cout << string(n - 1 - i, ' ') << string(2 * i + 1, '*') << '\\n';\nfor (int i = n - 2; i >= 0; --i)\n    cout << string(n - 1 - i, ' ') << string(2 * i + 1, '*') << '\\n';",
+              "key_points": [
+                "`string(k, '*')` 可以一行產生 `k` 個重複字元，寫對稱圖形超乾淨！",
+                "空心圖形的核心都是寫出「邊界條件」：`i == 0 || i == n - 1 || j == 0 || j == m - 1`。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "雙層迴圈 break 只跳一層！用布林旗標跳脫＋枚舉解方程",
+              "body": "寫雙層迴圈搜尋矩陣或暴力解方程時，有兩個必會觀念：\n1. **`break` 只會跳出「最內層」那一個迴圈**：\n   - 在二維矩陣找目標數字 `target`，內層 `break` 後外層還會繼續跑下一列！\n   - 標準解法：在外面放一個 **`bool found = false;`**，找到時設 `found = true; break;`，外層迴圈條件加上 **`!found`**（或寫 `if (found) break;`）就能立刻整組跳出！\n2. **用迴圈暴力枚舉解應用題（雞兔同籠／百錢百雞）**：\n   - 像雞兔同籠（頭數 `H`、腳數 `F`）：只要枚舉雞的數量 `c = 0..H`，兔的數量直接用減法算出 **`r = H - c`**，檢查 `2 * c + 4 * r == F` 即可——少寫一層迴圈（從 $O(H^2)$ 降成 $O(H)$），又快又乾淨！",
+              "code_example": "// 1. 用 bool found 旗標一次跳出雙層迴圈\nbool found = false;\nint ansR = -1, ansC = -1;\nfor (int i = 0; i < 3 && !found; ++i) {\n    for (int j = 0; j < 3; ++j) {\n        if (mat[i][j] == target) {\n            ansR = i; ansC = j;\n            found = true;\n            break; // 跳出內層，接著外層因 !found 為假也立刻結束！\n        }\n    }\n}\n\n// 2. 雞兔同籠枚舉（已知總頭數 H、總腳數 F）\nfor (int c = 0; c <= H; ++c) {\n    int r = H - c;\n    if (2 * c + 4 * r == F) {\n        cout << c << \" \" << r << \"\\n\";\n        break;\n    }\n}",
+              "key_points": [
+                "單獨一個 `break` 永遠只能跳出「包含它的最近一層迴圈」，想跳兩層要配 `bool found` 旗標（或包進函式用 `return`）。",
+                "枚舉多變數方程時，最後一個變數永遠用總數相減（例如小雞 `z = n - x - y`）來省去一層迴圈。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "在雙層 `for` 迴圈的內層執行 `break;` 時，程式流程會發生什麼事？",
+              "options": [
+                "立刻結束整個 main() 函式",
+                "同時跳出內層與外層兩層迴圈",
+                "只跳出最內層迴圈，外層迴圈仍會繼續下一次迭代（除非外層也有檢查旗標）",
+                "會跳到內層迴圈的下一次迭代"
+              ],
+              "answer": 2,
+              "explanation": "break 只跳出最近的一層迴圈；若要一次跳出雙層迴圈，需在外層條件加入 !found 旗標（或在內層後補上 if (found) break;）。"
+            },
+            {
+              "type": "trace",
+              "prompt": "執行以下雙層迴圈，總共會印出幾個數字？",
+              "code": "for (int i = 0; i < 3; ++i) {\n    for (int j = 0; j < 5; ++j) {\n        if (j == 2) break;\n        cout << j;\n    }\n}",
+              "options": [
+                "2 個（01）",
+                "6 個（010101）",
+                "9 個（012012012）",
+                "15 個"
+              ],
+              "answer": 1,
+              "explanation": "每次內層走到 j == 2 就跳出內層（該列印出 01 共 2 個），但外層 i = 0, 1, 2 會跑 3 輪，總共印出 3 × 2 = 6 個（010101）。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊 3×3 矩陣尋找目標值並跳出雙層迴圈的旗標寫法：",
+              "template": "bool found = false;\nfor (int i = 0; i < 3 && {{0}}; ++i) {\n    for (int j = 0; j < 3; ++j) {\n        if (mat[i][j] == target) {\n            found = {{1}};\n            {{2}};\n        }\n    }\n}",
+              "blanks": [
+                "!found",
+                "true",
+                "break"
+              ],
+              "choices": [
+                "!found",
+                "found",
+                "true",
+                "false",
+                "break",
+                "continue"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：雞兔同籠枚舉＋3×3 矩陣旗標搜尋",
+              "prompt": "第一行輸入總頭數 H 與總腳數 F（保證有唯一非負整數解）；第二行輸入目標整數 target；接下來三行輸入一個 3×3 整數矩陣。\n1. 第一行輸出 `雞的數量 兔的數量`（空白隔開）。\n2. 第二行輸出 target 在矩陣中**首次出現**的 0-based 座標 `(r, c)`（例如 `(1, 2)`）；若找不到輸出 `NOT FOUND`。",
+              "starter_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int H, F, target, mat[3][3];\n    cin >> H >> F >> target;\n    for (int i = 0; i < 3; ++i)\n        for (int j = 0; j < 3; ++j)\n            cin >> mat[i][j];\n\n    // TODO 1: 枚舉雞兔數量並輸出\n    // TODO 2: 用雙層迴圈 + bool found 旗標搜尋 target\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int H, F, target, mat[3][3];\n    cin >> H >> F >> target;\n    for (int i = 0; i < 3; ++i)\n        for (int j = 0; j < 3; ++j)\n            cin >> mat[i][j];\n\n    for (int c = 0; c <= H; ++c) {\n        int r = H - c;\n        if (2 * c + 4 * r == F) {\n            cout << c << \" \" << r << \"\\n\";\n            break;\n        }\n    }\n\n    bool found = false;\n    int ar = -1, ac = -1;\n    for (int i = 0; i < 3 && !found; ++i) {\n        for (int j = 0; j < 3; ++j) {\n            if (mat[i][j] == target) {\n                ar = i; ac = j;\n                found = true;\n                break;\n            }\n        }\n    }\n    if (found) cout << \"(\" << ar << \", \" << ac << \")\\n\";\n    else cout << \"NOT FOUND\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "10 28\n7\n1 2 3\n4 7 6\n7 8 9\n",
+                  "output": "6 4\n(1, 1)\n"
+                },
+                {
+                  "input": "5 20\n99\n1 2 3\n4 5 6\n7 8 9\n",
+                  "output": "0 5\nNOT FOUND\n"
+                }
+              ]
+            }
+          ]
         }
       ],
       "track": "cpp"
@@ -451,7 +772,8 @@
               "code_example": "#include <bitset>\ncout << bitset<8>(13) << \"\\n\"; // 00001101\n\n#include <cstdlib>\nsrand(seed);\nint r = rand() % 6; // 0 ~ 5\n\n#include <fstream>\nofstream fout(\"square.txt\");\nfout << x * x << \"\\n\";",
               "key_points": [
                 "bitset<8>(x) 的長度必須是編譯期常數。",
-                "不同 OS 的 rand() 序列不同，題庫 P11 / 1312-B09 以 Windows g++ 標準庫為準。"
+                "不同 OS 的 rand() 序列不同，題庫 P11 / 1312-B09 以 Windows g++ 標準庫為準。",
+                "區間亂數與機率模板：產生 `[A, B]` 亂數寫 `rand() % (B - A + 1) + A`；模擬 `p%` 機率事件寫 `if (rand() % 100 < p)`（CPC10 必考）。"
               ]
             },
             {
@@ -564,6 +886,98 @@
                 {
                   "input": "01000001\n",
                   "output": "65\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u2_l4",
+          "type": "lesson",
+          "title": "2.4 進制轉換大全（2/5/8/16/62 進制）、二補數與子網路遮罩",
+          "subtitle": "霍納法則 B 進轉 10、短除法 10 進轉 B、二↔八／十六速轉、4-bit 溢位截斷與 IP 遮罩",
+          "xp": 75,
+          "est_min": 9,
+          "visualizer": "bitsetViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "萬用任意 B 進制 ↔ 十進制（2、5、8、16 乃至 62 進制通用！）",
+              "body": "CPC09 一整章都在考進制轉換，其實核心只需要兩個 5 行模板：\n1. **任意 $B$ 進制字串 → 十進制（霍納法則）**：\n   - 從左到右掃過每個字元 `c`，先轉成對應數值 `d`（`'0'..'9'` → `0..9`、`'A'..'Z'` → `10..35`、`'a'..'z'` → `36..61`），然後執行：**`val = val * B + d;`**！\n2. **十進制非負整數 → 任意 $B$ 進制字串（短除法）**：\n   - 準備字元對照表 `string tbl = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\";`\n   - 特判 `if (n == 0) return \"0\";`；其餘不斷做 **`ans.push_back(tbl[n % B]); n /= B;`**，最後 **`reverse(ans.begin(), ans.end());`**！\n3. **2 ↔ 8 與 2 ↔ 16 速轉**：\n   - 因為 $8 = 2^3$、$16 = 2^4$，二進位字串左邊補 `'0'` 到長度為 3（或 4）的倍數後，每 3 位直接轉成 1 位八進位、每 4 位直接轉成 1 位十六進位！",
+              "visualizer": "bitsetViz",
+              "code_example": "// 1. B 進制字串 -> 十進制 (支援 2~16 進制大寫)\nlong long toDec(string s, int B) {\n    long long val = 0;\n    for (char c : s) {\n        int d = isdigit((unsigned char)c) ? (c - '0') : (c - 'A' + 10);\n        val = val * B + d;\n    }\n    return val;\n}\n\n// 2. 十進制 -> B 進制字串 (短除法 + 反轉)\nstring fromDec(long long n, int B) {\n    if (n == 0) return \"0\";\n    string tbl = \"0123456789ABCDEF\", ans = \"\";\n    while (n > 0) {\n        ans.push_back(tbl[n % B]);\n        n /= B;\n    }\n    reverse(ans.begin(), ans.end());\n    return ans;\n}",
+              "key_points": [
+                "十進制轉 B 進制一定要記得特判 `n == 0` 輸出 `\"0\"`，否則 `while (n > 0)` 會印出空字串！",
+                "遇到 2~62 進制題（`0999 進位求偶`），把字元表擴充為 `0-9A-Za-z`，找出字串中最大數位 `maxD`，最小可能進制就是 `max(2, maxD + 1)`。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "固定位元溢位截斷（4-bit 無號／有號二補數）與 IPv4 子網路遮罩",
+              "body": "計算機底層的整數只有固定位元數，超出範圍時會發生**高位截斷（環繞）**：\n1. **4-bit 無號整數（範圍 `0 ~ 15`）**：\n   - 只保留最低 4 個 bit → **`int u = res & 15;`**（等價對 16 取非負餘數 `((res % 16) + 16) % 16`）。例如 `12 + 7 = 19` → `19 & 15 = 3`！\n2. **4-bit 有號二補數（範圍 `-8 ~ 7`）**：\n   - 先截斷成低 4 位 `int u = res & 15;`；若最高位為 1（即 **`u >= 8`**），代表負數，減去 16 變成 **`u - 16`**！例如 `5 + 4 = 9` → `9 - 16 = -7`！\n3. **IPv4 子網路遮罩 `/k`（`0999 網路遮罩`）**：\n   - 32 位元無號整數中，前 `k` 個位元為 `1`、後面 `32 - k` 個位元為 `0`：\n   - `unsigned int mask = (k == 0) ? 0u : (~0u << (32 - k));`\n   - 再右移並 `& 255` 取出四組 8-bit：`(mask >> 24) & 255`、`(mask >> 16) & 255`、`(mask >> 8) & 255`、`mask & 255`！",
+              "code_example": "// 1. 4-bit 無號與有號二補數截斷\nint sum = 5 + 4;              // 9\nint u4 = sum & 15;            // 無號 4-bit = 9\nint s4 = (u4 >= 8) ? u4 - 16 : u4; // 有號 4-bit = -7\n\n// 2. 子網路遮罩 /24 -> 255.255.255.0\nint k = 24;\nunsigned int mask = (k == 0) ? 0u : (~0u << (32 - k));\ncout << ((mask >> 24) & 255) << '.' << ((mask >> 16) & 255) << '.'\n     << ((mask >> 8) & 255)  << '.' << (mask & 255) << '\\n';",
+              "key_points": [
+                "在 4-bit 二補數裡，最大值 `7` 加 `1` 會繞回 `-8`（因為二進位 `0111 + 1 = 1000`）。",
+                "注意 C++ 中 `unsigned int` 左移 32 位是未定義行為，所以 `/0` 一定要特判 `k == 0 ? 0u : (~0u << (32 - k))`！"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "在 4-bit 有號二補數（範圍 -8 ~ 7）系統中，計算 `6 + 5` 經過 4-bit 溢位截斷後的十進位結果是多少？",
+              "options": [
+                "11",
+                "3",
+                "-5",
+                "-3"
+              ],
+              "answer": 2,
+              "explanation": "6 + 5 = 11，保留低 4 位是 11（二進位 1011）。因為 11 >= 8（符號位為 1），減去 16 得 11 - 16 = -5！"
+            },
+            {
+              "type": "trace",
+              "prompt": "把十進制數字 26 轉成 16 進制大寫字串，輸出會是什麼？",
+              "code": "string tbl = \"0123456789ABCDEF\", ans = \"\";\nint n = 26;\nwhile (n > 0) { ans.push_back(tbl[n % 16]); n /= 16; }\nreverse(ans.begin(), ans.end());\ncout << ans;",
+              "options": [
+                "A1",
+                "1A",
+                "1B",
+                "26"
+              ],
+              "answer": 1,
+              "explanation": "26 % 16 = 10 ('A')，n = 1；接著 1 % 16 = 1 ('1')，n = 0；反轉 \"A1\" 得到 \"1A\"（1×16 + 10 = 26）。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊將任意 B 進制數字字串（0~9）轉為十進制整數的霍納法則，以及 4-bit 無號截斷：",
+              "template": "long long val = 0;\nfor (char c : s) val = val * {{0}} + (c - '{{1}}');\nint u4 = res & {{2}};",
+              "blanks": [
+                "B",
+                "0",
+                "15"
+              ],
+              "choices": [
+                "B",
+                "10",
+                "0",
+                "A",
+                "15",
+                "16"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：十進制轉 B 進制＋二進制字串轉十進制",
+              "prompt": "輸入一個十進制非負整數 n、目標進制 B（2 <= B <= 16），以及一個二進位字串 bin。\n第一行輸出 n 轉成 B 進制後的大寫字串（n 為 0 時輸出 `0`）。\n第二行輸出 bin 對應的十進制整數值。",
+              "starter_code": "#include <iostream>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    long long n;\n    int B;\n    string bin;\n    cin >> n >> B >> bin;\n    // TODO 1: 將 n 轉為 B 進制大寫字串並輸出\n    // TODO 2: 將二進位字串 bin 轉為十進制並輸出\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <string>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n    long long n;\n    int B;\n    string bin;\n    cin >> n >> B >> bin;\n\n    string tbl = \"0123456789ABCDEF\", out = \"\";\n    if (n == 0) out = \"0\";\n    else {\n        while (n > 0) {\n            out.push_back(tbl[n % B]);\n            n /= B;\n        }\n        reverse(out.begin(), out.end());\n    }\n    cout << out << \"\\n\";\n\n    long long dec = 0;\n    for (char c : bin) dec = dec * 2 + (c - '0');\n    cout << dec << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "255 16 10110\n",
+                  "output": "FF\n22\n"
+                },
+                {
+                  "input": "0 5 11111111\n",
+                  "output": "0\n255\n"
                 }
               ]
             }
@@ -763,6 +1177,160 @@
                 {
                   "input": "a\n",
                   "output": "YES\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u3_l3",
+          "type": "lesson",
+          "title": "3.4 std::string 工具箱：substr、find、insert/erase 與凱撒輪轉",
+          "subtitle": "擷取子字串、關鍵字搜尋 (string::npos)、定點插刪、+ 拼接與字母環狀偏移",
+          "xp": 70,
+          "est_min": 8,
+          "visualizer": "stringOpsViz",
+          "steps": [
+            {
+              "type": "concept",
+              "title": "std::string 五大日常操作：substr、find、insert、erase 與 +",
+              "body": "除了用 `s[i]` 存取字元，`std::string` 內建五個大一考試幾乎必考的超方便方法（CPC03 / CPC09 / CPC10 / CPC11）：\n1. **`s.substr(pos, len)`**：從索引 `pos` 開始擷取 `len` 個字元（省略 `len` 則取到結尾）。去頭去尾只要一行：**`s.substr(1, s.size() - 2)`**！\n2. **`s.find(sub)`**：回傳子字串 `sub` **首次出現的索引**；若找不到會回傳 **`string::npos`**（記得先用 `if (pos == string::npos)` 判斷！）。\n3. **`s.insert(k, 1, c)` 與 `s.erase(k, 1)`**：在索引 `k` 插入 1 個字元 `c`，或移除索引 `k` 的 1 個字元。\n4. **`+` 拼接與 `s.front()` / `s.back()`**：用 `prot + \"://\" + domain + \"/\"` 直接串接字串；`s.front()` 取首字、`s.back()` 取尾字。",
+              "visualizer": "stringOpsViz",
+              "code_example": "string id = \"20260315\";\ncout << id.substr(0, 4) << \" \" << id.substr(4, 4) << \"\\n\"; // 2026 0315\n\nstring s = \"AmberAcademy\";\nauto pos = s.find(\"Academy\");\nif (pos != string::npos) cout << \"Found at \" << pos << \"\\n\"; // 5\nelse cout << -1 << \"\\n\";\n\ns.insert(5, 1, '-'); // \"Amber-Academy\"\ns.erase(5, 1);       // \"AmberAcademy\"\ncout << s.front() << \" \" << s.back() << \"\\n\"; // A y",
+              "key_points": [
+                "`s.substr(pos, len)` 的第二個參數是「長度」不是「結束索引」！",
+                "`s.find(t)` 找不到時回傳 `string::npos`（無號極大值），判斷找不到請寫 `pos == string::npos`。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "ASCII 強制轉型與字母環狀位移（凱撒輪轉公式）",
+              "body": "在字元與數字編碼之間自由切換是 CPC03、CPC07、CPC09、CPC11 的高頻考點：\n1. **字元 ↔ ASCII 內碼互轉**：\n   - 字元轉十進位內碼：**`(int)c`**（例如 `(int)'A'` 是 `65`）。\n   - 整數內碼轉字元：**`(char)code`**（例如 `(char)67` 是 `'C'`；甚至能不寫任何引號印出字串！）。\n2. **字母環狀位移（大英輪轉／三格跳轉／凱撒加密）**：\n   - 如果直接寫 `c + 3`，`'Z' + 3` 會變成 `']'` 而不是 `'C'`！\n   - 正確做法：先減掉基準 `'A'` 歸零成 `0 ~ 25` → 加上偏移 `k` 再 `% 26` 繞回圈內 → 最後加回 `'A'`：\n     **`char nextC = (char)((c - 'A' + k) % 26 + 'A');`**\n   - （小寫字母把 `'A'` 換成 `'a'`；若 `k` 可能為負數或很大，寫 `((c - 'a' + k) % 26 + 26) % 26 + 'a'` 永不出错！）",
+              "code_example": "// 1. ASCII 內碼與字元互轉\nchar ch = 'A';\ncout << ch << \":\" << (int)ch << \"\\n\"; // A:65\ncout << (char)67 << (char)43 << (char)43 << \"\\n\"; // C++\n\n// 2. 大寫字母向右輪轉 k 格（'X' + 3 -> 'A'）\nchar c = 'X';\nint k = 3;\nchar shifted = (char)((c - 'A' + k) % 26 + 'A'); // 'A'",
+              "key_points": [
+                "字母輪轉三步驟：「減 `'A'` 歸零 → 加 `k` 取 `% 26` → 加回 `'A'`」。",
+                "`cout << (char)65;` 會印出字元 `'A'`；`cout << (int)'A';` 會印出整數 `65`。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "已知 `string s = \"ABCDEF\";`，執行 `cout << s.substr(1, 3);` 會輸出什麼？",
+              "options": [
+                "ABC",
+                "BCD",
+                "BC",
+                "CDE"
+              ],
+              "answer": 1,
+              "explanation": "substr(pos, len) 從索引 1 ('B') 開始取長度 3 個字元，即 'B', 'C', 'D' -> \"BCD\"！"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊大寫字母向右輪轉 k 格公式，以及檢查子字串是否存在：",
+              "template": "char ans = (char)((c - '{{0}}' + k) % {{1}} + 'A');\nif (s.find(t) != {{2}}) cout << \"YES\";",
+              "blanks": [
+                "A",
+                "26",
+                "string::npos"
+              ],
+              "choices": [
+                "A",
+                "a",
+                "26",
+                "25",
+                "string::npos",
+                "-1"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：find 搜尋＋去頭去尾 substr＋凱撒輪轉",
+              "prompt": "輸入一行三個值：大寫英文字串 s（長度 >= 3）、目標子字串 t、非負整數偏移 k。\n1. 第一行輸出 t 在 s 中首次出現的 0-based 索引（找不到輸出 `-1`）。\n2. 第二行輸出將 s 去掉第一個與最後一個字元後的中間子字串。\n3. 第三行輸出將 s 每個大寫字母向右輪轉 k 格後的字串。",
+              "starter_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s, t;\n    int k;\n    cin >> s >> t >> k;\n    // TODO: 依序輸出 3 行結果\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n    string s, t;\n    int k;\n    cin >> s >> t >> k;\n    auto pos = s.find(t);\n    if (pos == string::npos) cout << -1 << \"\\n\";\n    else cout << pos << \"\\n\";\n    cout << s.substr(1, s.size() - 2) << \"\\n\";\n    for (char& c : s) {\n        c = (char)((c - 'A' + k) % 26 + 'A');\n    }\n    cout << s << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "XYZAB YZ 3\n",
+                  "output": "1\nYZA\nABCDE\n"
+                },
+                {
+                  "input": "HELLO WW 1\n",
+                  "output": "-1\nELL\nIFMMP\n"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "u3_l4",
+          "type": "lesson",
+          "title": "3.5 跳脫字元 (\\x / \\\")、C 字串 (<cstring>) 與 C 風格 I/O",
+          "subtitle": "跳脫反斜線與十六進位 \\x 編碼、strlen/strcpy/手動 '\\0' 截斷、cin.getline、printf 與 puts",
+          "xp": 65,
+          "est_min": 7,
+          "steps": [
+            {
+              "type": "concept",
+              "title": "跳脫字元（Escape Sequences）：印出引號、路徑與 \\x 十六進位",
+              "body": "在字串中直接打 `\"` 會提早結束字串、直接打 `\\` 會被當成跳脫前綴！想把這些特殊字元安全印出來，必須在前面加上反斜線 **`\\`**（CPC09 必考）：\n- **`\\n`**：換行｜**`\\t`**：Tab 定位鍵\n- **`\\\\`**：印出一個真正的反斜線 `\\`（例如 Windows 路徑 `C:\\\\CodingPass`）\n- **`\\\"` 與 `\\'`**：印出雙引號 `\"` 與單引號 `'`\n- **`\\xHH`（十六進位字元跳脫）**：直接用 2 位十六進位 ASCII 碼表示字元！例如 `'C'` 是 `0x43`、`'+'` 是 `0x2B`，寫 **`\"\\x43\\x2B\\x2B\"`** 就能不出現任何英文字母直接印出 `C++`！",
+              "code_example": "// 1. 跳脫反斜線與雙引號（印出路徑與網址引號）\ncout << \"C:\\\\CodingPass>app.exe --url \\\"https://example.com\\\"\\n\";\n\n// 2. 用 \\x 十六進位跳脫印出 \"Hi\" ('H'=0x48, 'i'=0x69)\ncout << \"\\x48\\x69\\n\"; // 輸出 Hi",
+              "key_points": [
+                "每一個反斜線在字串裡都要打兩次 `\\\\`；裡面的雙引號要打 `\\\"`。",
+                "`\\x43` 代表 ASCII 0x43（十進位 67，即大寫 `'C'`）。"
+              ]
+            },
+            {
+              "type": "concept",
+              "title": "C 字串 (<cstring>) 與 C 風格 I/O：strlen、strcpy、cin.getline、printf、puts",
+              "body": "有些老師或舊題庫（CPC03 / CPC09）會要求操作傳統 C 字元陣列 `char s[105]` 與 `<cstdio>`：\n1. **手動找 `'\\0'` 計長 vs `strlen(s)`**：C 字串以 `'\\0'` 結尾，因此 `while (s[len] != '\\0') len++;` 就是 `strlen(s)` 的底層原理；把 **`s[k] = '\\0';`** 就會立刻把字串從索引 `k` 截斷！\n2. **複製 C 字串 `strcpy(dst, src)`**（`#include <cstring>`）：陣列不能寫 `b = a`，要用 `strcpy(b, a)`。\n3. **讀取整行到字元陣列：`cin.getline(buf, 105)`**：讀含空白整行並自動補 `'\\0'`（對照 `std::string` 是用 `getline(cin, str)`）。\n4. **`printf` 與 `puts`**（`#include <cstdio>`）：\n   - `printf(\"%.0f\\n\", p * n);` 可把浮點數四捨五入到整數位。\n   - `puts(buf);` 會印出 C 字串並**自動附加換行**！",
+              "code_example": "#include <iostream>\n#include <cstring>\n#include <cstdio>\nusing namespace std;\n\nchar a[105] = \"CodingPass\", b[105];\n// 1. 手寫走訪 '\\0' 算長度（等價 strlen(a)）\nint len = 0;\nwhile (a[len] != '\\0') len++;\n\n// 2. 複製與截半（把中點設為 '\\0'）\nstrcpy(b, a);\nb[len / 2] = '\\0';\nputs(b);                    // 印出 \"Codin\" 並自動換行\n\n// 3. printf 四捨五入到整數\nprintf(\"%.0f\\n\", 12.6);     // 13",
+              "key_points": [
+                "`cin.getline(buf, sizeof(buf))` 用於 `char[]`；`getline(cin, s)` 用於 `std::string`，別搞混了！",
+                "將 `buf[k] = '\\0'` 是 C 字串最快「原地截斷」的技巧，之後 `puts(buf)` 與 `strlen(buf)` 都會只看到前 `k` 個字元。"
+              ]
+            },
+            {
+              "type": "quiz",
+              "prompt": "已知 `char s[20] = \"ABCDEF\";`，執行 `s[2] = '\\0'; puts(s);` 後會輸出什麼？",
+              "options": [
+                "ABCDEF",
+                "AB",
+                "ABC",
+                "CDEF"
+              ],
+              "answer": 1,
+              "explanation": "把索引 2 的 'C' 改成結尾符號 '\\0' 後，puts(s) 印到索引 2 就會停止，因此只輸出索引 0、1 的 \"AB\"（並自動換行）。"
+            },
+            {
+              "type": "fill_blank",
+              "prompt": "補齊手寫計算 C 字串長度與印出含雙引號字串的程式碼：",
+              "template": "int len = 0;\nwhile (s[len] != '{{0}}') len++;\ncout << \"Say {{1}}Hi{{1}}\" << \"\\n\";",
+              "blanks": [
+                "\\0",
+                "\\\""
+              ],
+              "choices": [
+                "\\0",
+                "0",
+                "\\\"",
+                "\"",
+                "\\\\"
+              ]
+            },
+            {
+              "type": "mini_code",
+              "title": "微實作：手寫計長＋'\\0' 截半＋puts 輸出",
+              "prompt": "輸入一個不含空白的字串存入 `char buf[105]`。\n1. 請不使用 `strlen`，改用 `while (buf[len] != '\\0')` 算出原字串長度 `len`。\n2. 將 `buf[len / 2]` 設為 `'\\0'`（把字串截成前半段）。\n3. 用 `puts(buf)` 輸出截半後的字串，下一行再輸出截半後的長度 `len / 2`。",
+              "starter_code": "#include <iostream>\n#include <cstdio>\nusing namespace std;\n\nint main() {\n    char buf[105];\n    cin >> buf;\n    // TODO: 手寫偵測 '\\0' 算長度、截半並以 puts 輸出\n    return 0;\n}\n",
+              "reference_code": "#include <iostream>\n#include <cstdio>\nusing namespace std;\n\nint main() {\n    char buf[105];\n    cin >> buf;\n    int len = 0;\n    while (buf[len] != '\\0') len++;\n    buf[len / 2] = '\\0';\n    puts(buf);\n    cout << (len / 2) << \"\\n\";\n    return 0;\n}\n",
+              "testcases": [
+                {
+                  "input": "CodingPass\n",
+                  "output": "Codin\n5\n"
+                },
+                {
+                  "input": "HelloWorld!\n",
+                  "output": "Hello\n5\n"
                 }
               ]
             }
