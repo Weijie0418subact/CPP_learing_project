@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag name'
         required: true
-        default: 'v1.5.2'
+        default: 'v1.6.0'
 
 permissions:
   contents: write
@@ -104,18 +104,15 @@ jobs:
           body: |
             ## Amber Academy（琥珀書房・互動學院）${{ steps.meta.outputs.tag }}
 
-            ### 本版更新重點
-            - **Liquid Glass 液態玻璃美學升級（參考 `glassapp.dev/liquid-glass`）**：
-              - 導入 **Regular（柔霧液態玻璃）** 與 **Clear（澄澈折射玻璃）** 雙材質切換、5 層漸進式模糊頂部列（Progressive Blur）、非對稱鏡面邊緣高光（Specular Rim Bevel）、游標動態反光、膠囊按鈕、跳動抬升式透鏡導覽膠囊（Lifted Lens Pill）與液態玻璃開關。
-              - **全域下拉選單全面升級 Liquid Glass 懸浮選單（`LiquidSelect`）**：AI 模型選擇、單元篩選、編譯器選擇與互動視覺化教具選單皆套用液態玻璃懸浮卡片與滑動懸停膠囊，徹底告別系統原生白框。
-              - 優化 **Clear 材質在淺色主題下的彈窗與選單水晶底色**，消除暗灰遮罩透出問題。
-            - **淺色模式預設維持深色程式碼編輯器**：
-              - 切換為淺色主題（琥珀書房・淺／和紙晨霧）時，程式碼編輯器、範例程式碼與測資區塊預設仍維持護眼深色語法配色，並可於「⚙️ 設定 → 🎨 外觀與主題」隨時切換。
-            - **修正題庫穩定性**：補齊 `CPE26D6` 四元樹隱藏測資字串完整性，並強化 Windows 評測引擎 stdout 回收穩定性。
+            ### 本版更新重點（v1.6.0 大一全攻略完整版）
+            - **120 題完整實戰題庫（新增 `A01`～`A17` 共 17 道單元補強題）**：完整涵蓋 `<cmath>` 與浮點誤差、雙零中止邏輯、拆位反轉與閏年、矩陣雙層跳脫與百錢百雞、對稱圖形、任意 2～36 進制、二補數與子網路遮罩、凱撒輪轉、二維矩陣轉置、C 字串截斷與跳脫路徑、遞迴 GCD/LCM/費氏數列、`new/delete[]` 動態陣列、迭代器安全刪除與 `map` 結構化綁定、`next_permutation`/`prev_permutation`、`struct` 多條件排行、`stack`/`queue` 以及 `const` 補充單元實戰題。
+            - **57 堂互動微課程**：新增大一迭代器完全攻略（`char c : s`）、`next_permutation`、`const` 獨立補充單元與 7 堂 CPC03～CPC12 全缺口課程。
+            - **Liquid Glass 液態玻璃介面完整版**：柔霧 `Regular` / 澄澈 `Clear` 雙材質、全域懸浮玻璃選單（`LiquidSelect`）、6 套主題與主／副雙色調自訂、淺色模式預設維持深色程式碼編輯器、純圖示收合左側欄與點擊 Logo 回主頁。
+            - **雙平台支援**：本版同步編譯 Windows x64 與 macOS Universal（Apple Silicon & Intel）原生應用程式（皆通過全題庫 120 題評測驗證）。
 
             ### 下載與更新方式
-            - **Windows x64**：已安裝 `v1.4.0` 以上版本可直接在左下角「⚙️ 設定 → 同步與更新」一鍵下載更新並重啟；或手動下載 `CPPLearningAcademy-Windows-x64.zip` 解壓後執行 `CPPLearningAcademy.exe`（既有紀錄與程式碼會自動保留）。
-            - **macOS**：無須重新下載主程式，開啟既有 `CPPLearningAcademy.app` 即可自動透過熱更新同步最新題庫、單元與全新介面。
+            - **Windows x64**：已安裝 `v1.4.0` 以上版本可直接在左下角「⚙️ 設定 → 同步與更新」一鍵下載更新並重啟；或下載 `CPPLearningAcademy-Windows-x64.zip` 解壓執行 `CPPLearningAcademy.exe`。
+            - **macOS (Universal)**：下載 `CPPLearningAcademy-macOS.zip` 解壓後雙擊 `CPPLearningAcademy.app`（首次開啟若遭 Gatekeeper 擋下，請於終端機執行 `xattr -cr CPPLearningAcademy.app start_mac.command`）。
           files: |
             release_assets/CPPLearningAcademy-Windows-x64.zip
             release_assets/CPPLearningAcademy.exe

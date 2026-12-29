@@ -125,7 +125,7 @@ private func runSelfTest(resourcesDir: String) -> Int32 {
 
         guard let hRes = postJSON(url: baseURL.appendingPathComponent("api/health"), body: [:]),
               let hData = hRes["data"] as? [String: Any],
-              let pCount = hData["problem_count"] as? Int, pCount >= 103 else {
+              let pCount = hData["problem_count"] as? Int, pCount >= 120 else {
             fputs("Health check failed\n", stderr); return 2
         }
         print("Health OK: problem_count=\(pCount), clang=\(hData["clang_available"] ?? false)")
@@ -183,7 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             backing: .buffered,
             defer: false
         )
-        win.title = "Amber C++ & CPE Academy"
+        win.title = "Amber Academy"
         win.minSize = NSSize(width: 1024, height: 660)
         win.appearance = NSAppearance(named: .darkAqua)
         win.backgroundColor = NSColor(red: 0.094, green: 0.075, blue: 0.063, alpha: 1.0)
@@ -237,7 +237,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "結束 Amber C++ Academy", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "結束 Amber Academy", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         let editItem = NSMenuItem()
